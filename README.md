@@ -2,7 +2,7 @@
 
 Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, nhật ký và bình luận.
 
-Mở app: <https://lethanhtrung95ee.github.io/memories-calendar/>
+Mở app: <https://lethanhtrung95ee.github.io/ky-niem-cua-trung-va-chau/>
 
 Repo này chỉ có code và vài hình nền tự vẽ. Hình thật nằm trong các repo **private** riêng, mỗi năm một repo: `memories-2026`, `memories-2027`…
 
@@ -72,11 +72,11 @@ Giải thích từng mốc và bài tự luyện: [docs/bai-hoc.md](docs/bai-hoc
 
 ## Nhật ký cập nhật
 
-Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/memories-calendar/commits/main).
+Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/ky-niem-cua-trung-va-chau/commits/main).
 
 **22/12/2026**
 
-- Tên mới: Kỷ niệm của Trung và Châu.
+- Tên mới: Kỷ niệm của Trung và Châu, repo và link app đổi theo. Icon mới kiểu chibi (`public/icon.svg`).
 - App có tiếng Anh và tiếng Việt, đổi trong **Cài đặt**. Font tiêu đề mới, các khung thành kính mờ.
 - Viết tiêu đề và nhật ký ngay lúc thêm hình. Xóa hết hình của một ngày. Chọn lại nhanh những nơi đã dùng.
 - Khung bên phải giống nhau ở mọi tháng, thêm châm ngôn mỗi ngày.
