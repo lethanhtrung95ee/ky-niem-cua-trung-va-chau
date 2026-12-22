@@ -14,7 +14,7 @@ Repo này chỉ có code và vài hình nền tự vẽ. Hình thật nằm tron
 
 Xóa hình trong app là xóa hẳn: hình biến mất khỏi mọi commit, và lịch sử của repo năm đó được gộp lại thành một commit. Không lấy lại được.
 
-App không có mật khẩu: ai dùng được trình duyệt của bạn thì mở được lịch. Trên máy lạ, bấm **⋯ → Xóa token khỏi máy này** khi xong.
+App không có mật khẩu: ai dùng được trình duyệt của bạn thì mở được lịch. Trên máy lạ, bấm **Cài đặt → Thoát trên máy này** khi xong.
 
 Muốn thêm người dùng chung thì tạo cho mỗi người một token riêng, để có thể thu hồi từng token.
 

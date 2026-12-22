@@ -5,13 +5,11 @@ import { background } from "./bits.tsx";
 import { toAppError } from "../storage/errors.ts";
 import { whoAmI } from "../storage/github.ts";
 import { External, newRepoUrl, newTokenUrl } from "./Problem.tsx";
-import { useSettings, useTheme } from "../lib/settings.ts";
+import { sceneOf } from "../lib/settings.ts";
 
 interface Props { onOpen: (secrets: Secrets) => void; onForget: () => void }
 
 export function Login({ onOpen, onForget }: Props) {
-  const [settings] = useSettings();
-  useTheme(settings.theme);
   const [old] = useState(hasOldVault);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +37,7 @@ export function Login({ onOpen, onForget }: Props) {
 
   return (
     <div className="login">
-      <div className="wallpaper"><i style={background(sceneUrl(settings.fallback))} /></div>
+      <div className="wallpaper"><i style={background(sceneUrl(sceneOf(new Date().getMonth() + 1)))} /></div>
       <div className="veil" />
       <form noValidate className="login-card" onSubmit={submit}>
         <h1>Memories Calendar</h1>
@@ -62,7 +60,7 @@ export function Login({ onOpen, onForget }: Props) {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="button primary" disabled={busy}>{busy ? "Đang mở…" : "Lưu và mở"}</button>
         {old && <button type="button" className="link" onClick={onForget}>Quên mật khẩu, nhập token mới</button>}
-        {!old && <p className="muted small">Token được lưu trong trình duyệt này và chỉ gửi tới GitHub. Ai dùng được trình duyệt này thì xem và sửa được hình, nên trên máy lạ nhớ bấm “Xóa token khỏi máy này” khi xong.</p>}
+        {!old && <p className="muted small">Token được lưu trong trình duyệt này và chỉ gửi tới GitHub. Ai dùng được trình duyệt này thì xem và sửa được hình, nên trên máy lạ nhớ bấm “Thoát trên máy này” khi xong.</p>}
       </form>
     </div>
   );

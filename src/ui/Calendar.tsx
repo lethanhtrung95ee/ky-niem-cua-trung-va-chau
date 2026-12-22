@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { addMonths, type DateKey, formatShort, monthGrid, monthOf, today as todayKey, yearOf } from "../lib/dates.ts";
 import { exportYear } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
-import { useSettings, useTheme } from "../lib/settings.ts";
+import { sceneOf, useSettings } from "../lib/settings.ts";
 import { type Library, useImage, useLibrary } from "../library.ts";
 import { AddPhotos, type Incoming } from "./AddPhotos.tsx";
 import { Appearance, sceneUrl } from "./Appearance.tsx";
@@ -10,11 +10,10 @@ import { FadeImage, Icon } from "./bits.tsx";
 import { DayCell } from "./DayCell.tsx";
 import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
-import { Menu } from "./Menu.tsx";
 import { MonthPane } from "./MonthPane.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
-import { useRotation } from "./useRotation.ts";
+import { type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
 import { YearView } from "./YearView.tsx";
 
 const WEEKDAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
@@ -30,15 +29,13 @@ function useToday(): DateKey {
 
 interface Props {
   library: Library;
-  login: string;
   onForget: () => void;
 }
 
-export function Calendar({ library, login, onForget }: Props) {
+export function Calendar({ library, onForget }: Props) {
   useLibrary(library);
   const today = useToday();
   const [settings, update] = useSettings();
-  useTheme(settings.theme);
   const [view, setView] = useState<View>(() => ({ year: yearOf(today), month: monthOf(today), mode: "month" }));
   const [selected, setSelected] = useState<{ date: DateKey; photoId?: string; wholeMonth?: boolean } | null>(null);
   const [own, setOwn] = useState<string | null>(); // undefined while loading, null when there is none
@@ -53,10 +50,12 @@ export function Calendar({ library, login, onForget }: Props) {
   const { year, month } = view;
 
   const index = library.month(year, month);
+  const missing = library.missingYears.has(year);
   const day = selected ? library.day(selected.date) : undefined;
   useEffect(() => {
     library.loadMonth(year, month);
     if (selected) library.loadDay(selected.date);
+    if (index || missing) for (let m = 1; m <= 12; m++) library.loadMonth(year, m); // for the row of months; the one on show goes first
   });
 
   // Look for changes from another computer when coming back to this window.
@@ -93,14 +92,13 @@ export function Calendar({ library, login, onForget }: Props) {
     setSelected((open) => (open && dates.length === 1 && open.date === first ? open : null));
     setFresh({ dates, text: `Đã thêm ${count} hình vào ${dates.toSorted().map(formatShort).join(", ")}` });
   };
-  const missing = library.missingYears.has(year);
 
   const { wall, hero } = useRotation(index, settings.minutes);
   const wallThumb = useImage(library, wall?.date, wall?.photo, "thumb");
   const wallLarge = useImage(library, settings.wallpaper === "month" ? wall?.date : undefined, wall?.photo, "preview");
   // The built-in picture is only for a month known to have no photos, not for one that is still loading.
-  const scenery = index || missing || library.problem ? sceneUrl(settings.fallback) : undefined;
-  const wallpaper = settings.wallpaper === "own" ? (own === null ? sceneUrl(settings.fallback) : own)
+  const scenery = index || missing || library.problem ? sceneUrl(sceneOf(month)) : undefined;
+  const wallpaper = settings.wallpaper === "own" ? (own === null ? sceneUrl(sceneOf(month)) : own)
     : settings.wallpaper !== "month" ? sceneUrl(settings.wallpaper)
     : wall ? (wallLarge ?? wallThumb)
     : index?.days.length ? undefined : scenery;
@@ -186,6 +184,15 @@ export function Calendar({ library, login, onForget }: Props) {
     }
   };
 
+  // All at once, so that the row of photos does not jump while the months load.
+  const indexes = Array.from({ length: 12 }, (_, i) => library.month(year, i + 1));
+  const yearPhotos = indexes.every((i) => i) ? indexes.flatMap(photosOf) : [];
+  const openPhoto = (p: MonthPhoto) => {
+    if (!mayLeave()) return;
+    setView({ year, month: monthOf(p.date), mode: "month" });
+    setSelected({ date: p.date, photoId: p.photo.id, wholeMonth: true });
+  };
+
   const byDate = new Map(index?.days.map((d) => [d.date, d]));
   const grid = monthGrid(year, month);
 
@@ -194,15 +201,14 @@ export function Calendar({ library, login, onForget }: Props) {
       <FadeImage className="wallpaper" url={wallpaper} look={look} />
       <div className="veil" />
       <main>
-        <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
+        <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday}>
-          <Menu login={login} onForget={onForget}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
-          <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own ?? undefined} onOwn={chooseOwn} />
-          <button className="button primary round" aria-label="Thêm hình" title="Thêm hình" onClick={() => add("")}><Icon name="plus" /></button>
+          <Appearance settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
+          <button className="button add-button" onClick={() => add("")}><Icon name="plus" />Thêm hình</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
         {missing && <MissingRepo year={year} onRetry={() => library.retry()} />}
-        {view.mode === "year" ? <YearView library={library} year={year} onOpen={(m) => go({ year, month: m, mode: "month" })} onPhoto={(p) => { go({ year, month: monthOf(p.date), mode: "month" }); setSelected({ date: p.date, photoId: p.photo.id, wholeMonth: true }); }} /> : <>
+        {view.mode === "year" ? <YearView library={library} year={year} onOpen={(m) => go({ year, month: m, mode: "month" })} photos={yearPhotos} onPhoto={openPhoto} /> : <>
           <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
           <div className="grid">
           {grid.map((date, i) => date
@@ -212,7 +218,7 @@ export function Calendar({ library, login, onForget }: Props) {
         </>}
       </main>
       <section className="pane" aria-label="Tổng hợp tháng">
-        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} />
+        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} yearPhotos={yearPhotos} onYearPhoto={openPhoto} onAdd={() => add("")} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}

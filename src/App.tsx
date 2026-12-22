@@ -10,7 +10,7 @@ import { Login } from "./ui/Login.tsx";
 const restart = () => location.reload();
 
 async function forget() {
-  if (!confirm("Xóa token và dữ liệu lưu tạm khỏi máy này? Hình trên GitHub vẫn còn nguyên. Lần sau bạn cần nhập lại token.")) return;
+  if (!confirm("Thoát và xóa token cùng dữ liệu lưu tạm khỏi máy này? Hình trên GitHub vẫn còn nguyên. Lần sau bạn cần nhập lại token.")) return;
   await removeToken();
   await deleteCache();
   restart();
@@ -18,11 +18,11 @@ async function forget() {
 
 export function App() {
   const [checked, setChecked] = useState(false);
-  const [session, setSession] = useState<{ library: Library; login: string } | null>(null);
+  const [session, setSession] = useState<{ library: Library } | null>(null);
 
   const open = async ({ token, login, cacheKey }: Secrets) => {
     const cache = await openCache(cacheKey);
-    setSession({ login, library: new Library(new GitHubStorageProvider({ token, owner: login, cache }), cache) });
+    setSession({ library: new Library(new GitHubStorageProvider({ token, owner: login, cache }), cache) });
   };
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function App() {
     });
   }, []);
 
-  if (session) return <Calendar library={session.library} login={session.login} onForget={forget} />;
+  if (session) return <Calendar library={session.library} onForget={forget} />;
   if (!checked) return null;
   return <Login onOpen={open} onForget={forget} />;
 }

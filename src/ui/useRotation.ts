@@ -18,6 +18,12 @@ export function choose(pool: MonthPhoto[], avoid: (MonthPhoto | undefined)[], ra
 export const photosOf = (index: MonthIndex | undefined): MonthPhoto[] =>
   index?.days.flatMap((d) => d.photos.map((photo) => ({ date: d.date, title: d.title, photo }))) ?? [];
 
+/** The photo that stands for a month: the first of a day with a title, else simply the first. */
+export function coverOf(index: MonthIndex | undefined): MonthPhoto | undefined {
+  const all = photosOf(index);
+  return all.find((p) => p.title) ?? all[0];
+}
+
 /** Picks the wallpaper and the month picture from the month's photos and changes them on a timer. */
 export function useRotation(index: MonthIndex | undefined, wallpaperMinutes: number) {
   const pool = useMemo(() => photosOf(index), [index]);

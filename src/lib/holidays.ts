@@ -1,4 +1,4 @@
-import { type DateKey, dayOf, daysInMonth, monthOf, today, yearOf } from "./dates.ts";
+import { type DateKey, dayOf, daysInMonth, monthOf, yearOf } from "./dates.ts";
 import { toLunar } from "./lunar.ts";
 
 export interface Holiday { name: string; country: "US" | "VN" }
@@ -27,18 +27,6 @@ export function easter(y: number): [number, number] {
   const m = f((a + 11 * h + 22 * l) / 451);
   const n = h + l - 7 * m + 114;
   return [f(n / 31), (n % 31) + 1];
-}
-
-const BIG_VN = new Set(["Mùng 1 Tết", "Giỗ Tổ Hùng Vương", ...["4-30", "5-1", "9-2"].map((d) => VN_SOLAR[d]), "Tết Trung thu"]);
-
-/** The first big Vietnamese holiday on or after a day. */
-export function nextBigVietnamese(from: DateKey): { date: DateKey; holiday: Holiday } | undefined {
-  for (let i = 0; i < 400; i++) {
-    const date = today(new Date(yearOf(from), monthOf(from) - 1, dayOf(from) + i));
-    const holiday = holidaysOn(date).find((h) => BIG_VN.has(h.name));
-    if (holiday) return { date, holiday };
-  }
-  return undefined;
 }
 
 /** US holidays keep their English names. On a day that both countries celebrate, only the US one is named. */

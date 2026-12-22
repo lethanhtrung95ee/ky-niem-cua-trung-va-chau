@@ -36,6 +36,17 @@ const pine = (x: number, y: number, s: number, fill: string) =>
 const boat = (x: number, y: number, s: number, hull: string) =>
   `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-110 0h220l-34 46h-150z" fill="${hull}"/><path d="M-110 0h220l-7 10h-206z" fill="#fff" opacity=".7"/><path d="M4-10v-190l96 176z" fill="#fff7e8"/><path d="M-6-14v-150l-72 138z" fill="#f3dcc0"/><ellipse cy="58" rx="130" ry="8" fill="#000" opacity=".18"/></g>`;
 
+/** Misty rows of pines, one behind the other. */
+function woods(r: Rand, top: string, low: string, colors: string[]): string {
+  let out = gradient("s", top, low) + rect("url(#s)");
+  colors.forEach((c, i) => {
+    out += ridge(r, 620 + i * 125, 40, c);
+    for (let x = -40; x < W + 60; x += 62 + i * 17) out += pine(x + r() * 50, 660 + i * 125 + r() * 40, 150 + i * 52 + r() * 80, c);
+    if (i < 4) out += `<rect y="${560 + i * 125}" width="${W}" height="240" fill="#eaf1ee" opacity=".16" filter="url(#b)"/>`;
+  });
+  return blur("b", 40) + out;
+}
+
 const SCENES: Record<string, (r: Rand) => string> = {
   sea: (r) => {
     const horizon = 520 + r() * 120;
@@ -52,14 +63,28 @@ const SCENES: Record<string, (r: Rand) => string> = {
     return gradient("s", sky, haze) + rect("url(#s)") + `<circle cx="${1050 + r() * 300}" cy="280" r="70" fill="#fff8e0" opacity=".85"/>` +
       colors.map((c, i) => ridge(r, 560 + i * 130, 170 - i * 22, c, i < 3)).join("");
   },
-  forest: (r) => {
-    let out = gradient("s", "#dfe9e4", "#9fb8b0") + rect("url(#s)");
-    ["#a9c1b8", "#7b9b90", "#4d7266", "#2b4e43", "#12302a"].forEach((c, i) => {
-      out += ridge(r, 620 + i * 125, 40, c);
-      for (let x = -40; x < W + 60; x += 62 + i * 17) out += pine(x + r() * 50, 660 + i * 125 + r() * 40, 150 + i * 52 + r() * 80, c);
-      if (i < 4) out += `<rect y="${560 + i * 125}" width="${W}" height="240" fill="#eaf1ee" opacity=".16" filter="url(#b)"/>`;
-    });
-    return blur("b", 40) + out;
+  forest: (r) => woods(r, "#dfe9e4", "#9fb8b0", ["#a9c1b8", "#7b9b90", "#4d7266", "#2b4e43", "#12302a"]),
+  autumn: (r) => woods(r, "#ffd9a0", "#f2a86b", ["#e8a45f", "#d97f3c", "#b9552b", "#7f3322", "#43201d"]),
+  winter: (r) => woods(r, "#24406f", "#a9c4e4", ["#93b0d3", "#6f91bd", "#486c9c", "#27487a", "#122a52"]) +
+    Array.from({ length: 260 }, () => `<circle cx="${(r() * W).toFixed()}" cy="${(r() * H).toFixed()}" r="${(1.5 + r() * 5).toFixed(1)}" fill="#fff" opacity="${(0.35 + r() * 0.6).toFixed(2)}"/>`).join(""),
+  blossom: (r) => {
+    let wood = "", petals = "";
+    const flower = (x: number, y: number, s: number) => {
+      const color = ["#ff9dbb", "#ffb9cd", "#f77fa5"][Math.floor(r() * 3)], turn = r() * 72;
+      petals += `<g transform="translate(${x.toFixed()} ${y.toFixed()}) rotate(${turn.toFixed()}) scale(${s.toFixed(2)})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-15" rx="11" ry="15" fill="${color}" transform="rotate(${a})"/>`).join("")}<circle r="6" fill="#ffe08a"/></g>`;
+    };
+    const branch = (x: number, y: number, angle: number, length: number, width: number) => {
+      const ex = x + Math.cos(angle) * length, ey = y + Math.sin(angle) * length;
+      wood += `<path d="M${x.toFixed()} ${y.toFixed()}L${ex.toFixed()} ${ey.toFixed()}" stroke="#5b3a33" stroke-width="${width.toFixed(1)}" stroke-linecap="round"/>`;
+      if (width < 14) for (let i = 0; i < 4; i++) flower(x + (ex - x) * r() + (r() - 0.5) * 50, y + (ey - y) * r() + (r() - 0.5) * 50, 0.8 + r() * 0.9);
+      if (width < 4) return;
+      branch(ex, ey, angle + (r() - 0.5) * 0.5, length * 0.86, width * 0.74);
+      branch(ex, ey, angle + (r() > 0.5 ? 1 : -1) * (0.5 + r() * 0.4), length * 0.7, width * 0.52);
+    };
+    branch(-30, 190, 0.12, 300, 34);
+    branch(W + 30, 760, Math.PI + 0.35, 260, 28);
+    for (let i = 0; i < 46; i++) petals += `<ellipse cx="${(r() * W).toFixed()}" cy="${(r() * H).toFixed()}" rx="9" ry="5" fill="#ff9dbb" opacity=".7" transform="rotate(${(r() * 30).toFixed()})"/>`;
+    return gradient("s", "#8fc7ea", "#fde3e6") + rect("url(#s)") + ridge(r, 960, 90, "#c5b3d6") + ridge(r, 1070, 60, "#a08bbd") + wood + petals;
   },
   city: (r) => {
     let out = gradient("s", "#141a3c", "#4a3a72", "#e2795f") + rect("url(#s)") + stars(r, 70, 480);
