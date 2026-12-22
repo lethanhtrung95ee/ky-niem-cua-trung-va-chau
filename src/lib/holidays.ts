@@ -12,8 +12,9 @@ const VN_LUNAR: Record<string, string> = {
   "1-1": "Mùng 1 Tết", "1-2": "Mùng 2 Tết", "1-3": "Mùng 3 Tết", "1-15": "Rằm tháng Giêng", "3-10": "Giỗ Tổ Hùng Vương",
   "5-5": "Tết Đoan Ngọ", "7-15": "Lễ Vu Lan", "8-15": "Tết Trung thu", "12-23": "Ông Công Ông Táo",
 };
+// New Year's Day is left out: it is the same day as Tết Dương lịch.
 const US_FIXED: Record<string, string> = {
-  "1-1": "New Year's Day", "2-14": "Valentine's Day", "3-17": "St. Patrick's Day", "6-19": "Juneteenth",
+  "2-14": "Valentine's Day", "3-17": "St. Patrick's Day", "6-19": "Juneteenth",
   "7-4": "Independence Day", "10-31": "Halloween", "11-11": "Veterans Day", "12-24": "Christmas Eve",
   "12-25": "Christmas Day", "12-31": "New Year's Eve",
 };

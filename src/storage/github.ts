@@ -12,6 +12,7 @@ export const repoForYear = (year: number) => `memories-${year}`;
 export const repoForDate = (date: DateKey) => repoForYear(yearOf(date));
 
 interface Entry { sha: string; size: number }
+const isPhotoFile = (path: string) => /\/(originals|thumbs|previews)\//.test(path);
 interface Repo { year: number; branch: string; commit: string | null; files: Map<string, Entry>; etag: string | null; isPrivate: boolean }
 interface TreeItem { path: string; mode: "100644"; type: "blob"; sha?: string | null; content?: string }
 interface Options {
@@ -76,8 +77,8 @@ export class GitHubStorageProvider implements StorageProvider {
   // --- Requests ---
 
   /** Statuses listed in `expect` are returned to the caller; other failures throw. */
-  private async request(year: number, path: string, init: { method?: string; body?: unknown; raw?: boolean; etag?: string | null; expect?: number[] } = {}): Promise<Response> {
-    const { method = "GET", body, raw, etag, expect = [] } = init;
+  private async request(year: number, path: string, init: { method?: string; body?: unknown; raw?: boolean; etag?: string | null; expect?: number[]; graphql?: boolean } = {}): Promise<Response> {
+    const { method = "GET", body, raw, etag, expect = [], graphql } = init;
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.options.token}`,
       Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
@@ -88,7 +89,7 @@ export class GitHubStorageProvider implements StorageProvider {
     let response: Response;
     try {
       // no-store: the browser would otherwise reuse an answer for a minute and hide new commits
-      response = await this.options.fetch(`${API}/repos/${this.options.owner}/${repoForYear(year)}${path}`, {
+      response = await this.options.fetch(graphql ? `${API}/graphql` : `${API}/repos/${this.options.owner}/${repoForYear(year)}${path}`, {
         method, headers, cache: "no-store", body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(body ? 300_000 : 60_000),
       });
     } catch {
@@ -165,8 +166,8 @@ export class GitHubStorageProvider implements StorageProvider {
     const commit: string = (await ref.json()).object.sha, etag = ref.headers.get("etag");
     if (commit === repo.commit) return Object.assign(repo, { etag });
     const saved = await this.options.cache.get(`repo:${repo.year}`);
-    if (saved) {
-      const old = JSON.parse(fromUtf8(saved));
+    const old: { commit: string; files: [string, Entry][] } | null = saved && JSON.parse(fromUtf8(saved));
+    if (old) {
       if (old.commit === commit) return { ...repo, commit, etag, files: new Map(old.files) };
     }
     const tree = await (await this.request(repo.year, `/git/trees/${commit}?recursive=1`)).json();
@@ -174,12 +175,20 @@ export class GitHubStorageProvider implements StorageProvider {
     const files = new Map<string, Entry>();
     for (const item of tree.tree) if (item.type === "blob") files.set(item.path, { sha: item.sha, size: item.size });
     const next = { ...repo, commit, etag, files };
+    await this.dropDeleted([...repo.files, ...(old?.files ?? [])], files);
     await this.remember(next);
     return next;
   }
 
   private remember({ year, branch, commit, isPrivate, files }: Repo) {
     return this.options.cache.put(`repo:${year}`, utf8(JSON.stringify({ year, branch, commit, isPrivate, files: [...files] })));
+  }
+
+  /** Photos deleted here or on another computer must not stay in this computer's cache. */
+  private async dropDeleted(before: Iterable<[string, Entry]>, now: Map<string, Entry>) {
+    const used = new Set([...now.values()].map((e) => e.sha));
+    const gone = new Set([...before].filter(([path, e]) => isPhotoFile(path) && !used.has(e.sha)).map(([, e]) => e.sha));
+    await Promise.all([...gone].map((sha) => this.options.cache.delete(sha)));
   }
 
   async refresh(year: number): Promise<boolean> {
@@ -379,16 +388,36 @@ export class GitHubStorageProvider implements StorageProvider {
     }
     if (!items.size) return { repo, days };
 
+    // Git keeps every file of every earlier commit. To really delete a photo, the year starts over from
+    // one commit with today's content, and the commits that still held the photo are dropped.
+    const purge = [...changed].some(([path, entry]) => !entry && isPhotoFile(path));
+
     const post = async (path: string, body: unknown) => (await this.patiently(() => this.request(year, path, { method: "POST", body }), progress)).json();
     const parent = await (await this.request(year, `/git/commits/${repo.commit}`)).json();
     const tree = await post("/git/trees", { base_tree: parent.tree.sha, tree: [...items.values()] });
-    const commit = await post("/git/commits", { message, tree: tree.sha, parents: [repo.commit] });
+    const commit = await post("/git/commits", { message, tree: tree.sha, parents: purge ? [] : [repo.commit] });
     // force: false makes GitHub refuse if the branch moved, which is how conflicts are noticed.
-    const moved = await this.patiently(() => this.request(year, `/git/refs/heads/${repo.branch}`, { method: "PATCH", body: { sha: commit.sha, force: false }, expect: [409, 422] }), progress);
+    const moved = purge ? { ok: await this.replaceHistory(repo, commit.sha, progress) } : await this.patiently(() => this.request(year, `/git/refs/heads/${repo.branch}`, { method: "PATCH", body: { sha: commit.sha, force: false }, expect: [409, 422] }), progress);
     if (!moved.ok) return null;
 
     const next = new Map(repo.files);
     for (const [path, entry] of changed) if (entry) next.set(path, entry); else next.delete(path);
+    if (purge) await this.dropDeleted(repo.files, next);
     return { repo: { ...repo, commit: commit.sha as string, etag: null, files: next }, days };
+  }
+
+  /** Points the branch at a commit without a past. Returns false when someone else saved in between. */
+  private async replaceHistory(repo: Repo, sha: string, progress?: SaveProgress): Promise<boolean> {
+    const { year, branch } = repo;
+    // The REST API cannot replace history and check for other people's commits in one step; GraphQL can.
+    const { node_id } = await (await this.request(year, "")).json();
+    const query = "mutation($id: ID!, $ref: GitRefname!, $from: GitObjectID!, $to: GitObjectID!) { updateRefs(input: { repositoryId: $id, refUpdates: [{ name: $ref, beforeOid: $from, afterOid: $to, force: true }] }) { clientMutationId } }";
+    const reply = await this.patiently(() => this.request(year, "", { method: "POST", graphql: true, expect: [400, 401, 403, 404, 422], body: { query, variables: { id: node_id, ref: `refs/heads/${branch}`, from: repo.commit, to: sha } } }), progress);
+    if (reply.ok && !(await reply.json()).errors) return true;
+    // GraphQL does not say why it refused, so look.
+    const now = (await (await this.request(year, `/git/ref/heads/${branch}`)).json()).object.sha;
+    if (now !== repo.commit) return now === sha;
+    await this.patiently(() => this.request(year, `/git/refs/heads/${branch}`, { method: "PATCH", body: { sha, force: true } }), progress);
+    return true;
   }
 }

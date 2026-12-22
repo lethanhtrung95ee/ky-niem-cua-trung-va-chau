@@ -1,54 +1,69 @@
-import { useState } from "react";
-import { type DateKey, dayOf, formatDate, monthOf, weekday, yearOf } from "../lib/dates.ts";
+import { useEffect, useRef, useState } from "react";
+import { type DateKey, dayOf, formatDate, formatShort, monthOf, weekday, yearOf } from "../lib/dates.ts";
 import { downloadBlob } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { placeLabel } from "../lib/places.ts";
 import { type Library, useImage } from "../library.ts";
 import { toAppError } from "../storage/errors.ts";
 import type { Comment, Day, Photo, PhotoLocation, PhotoRef } from "../storage/types.ts";
-import { background, Dialog, Icon } from "./bits.tsx";
+import { background, Dialog, HolidayName, Icon } from "./bits.tsx";
 import { LocationDialog } from "./LocationDialog.tsx";
 import { TextForm } from "./TextForm.tsx";
 
-function StripPhoto({ library, date, photo, on, index, onPick }: { library: Library; date: DateKey; photo: PhotoRef; on: boolean; index: number; onPick: () => void }) {
-  return <button className={on ? "on" : ""} aria-label={`Hình ${index + 1}`} aria-pressed={on} style={background(useImage(library, date, photo, "thumb"))} onClick={onPick} />;
+/** One photo in the viewer's list, which is either one day or a whole month. */
+export interface Item { date: DateKey; photo: PhotoRef }
+
+function StripPhoto({ library, item, on, near, label, onPick }: { library: Library; item: Item; on: boolean; near: boolean; label: string; onPick: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const wanted = useRef(near); // only photos near the current one are fetched
+  if (near) wanted.current = true;
+  const url = useImage(library, item.date, wanted.current ? item.photo : undefined, "thumb");
+  useEffect(() => {
+    const el = button.current!, strip = el.parentElement!;
+    if (on) strip.scrollTo({ left: el.offsetLeft - strip.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [on]);
+  return <button ref={button} className={on ? "on" : ""} aria-label={label} title={label} aria-pressed={on} style={background(url)} onClick={onPick} />;
 }
 
 interface Props {
   library: Library;
-  date: DateKey;
-  day: Day | null | undefined;
-  photos: PhotoRef[]; // known before the day itself has loaded
+  items: Item[];
   index: number;
+  day: Day | null | undefined; // the day of the photo on show
   onPick: (i: number) => void;
   onAdd: () => void;
   onClose: () => void;
   onDirty: (dirty: boolean) => void;
 }
 
-/** One day over the whole window: the photo, and beside it everything written about it. */
-export function DayViewer({ library, date, day, photos, index, onPick, onAdd, onClose, onDirty }: Props) {
-  const shown = photos[index], photo = day?.photos.find((p) => p.id === shown?.id);
+/** Photos over the whole window, and beside each one everything written about it. */
+export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, onDirty }: Props) {
+  const { date, photo: shown } = items[index], next = items[index + 1];
+  const photo = day?.photos.find((p) => p.id === shown.id);
   const thumb = useImage(library, date, shown, "thumb"), large = useImage(library, date, shown, "preview");
-  const holidays = holidaysOn(date).map((h) => h.name).join(" · ");
-  const add = `Thêm hình vào ${dayOf(date)}/${monthOf(date)}`;
+  useImage(library, next?.date, next?.photo, "preview"); // ready before it is asked for
+  const add = `Thêm hình vào ${formatShort(date)}`;
   return (
     <Dialog className="viewer" label={`${weekday(date)}, ${formatDate(date)}`} onClose={onClose}>
       <div className="stage">
         <i className="blurred" style={background(thumb)} />
         {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={photo?.note || day?.title || `Hình ${index + 1}`} />}
-        {photos.length > 1 && <>
-          <button className="nav previous" aria-label="Hình trước" title="Hình trước" onClick={() => onPick(index - 1)}><Icon name="left" /></button>
-          <button className="nav next" aria-label="Hình sau" title="Hình sau" onClick={() => onPick(index + 1)}><Icon name="right" /></button>
-        </>}
+        {index > 0 && <button className="nav previous" aria-label="Hình trước" title="Hình trước" onClick={() => onPick(index - 1)}><Icon name="left" /></button>}
+        {next && <button className="nav next" aria-label="Hình sau" title="Hình sau" onClick={() => onPick(index + 1)}><Icon name="right" /></button>}
+        {items.length > 1 && <span className="counter">{index + 1} / {items.length}</span>}
       </div>
       <div className="viewer-side">
         <button className="close" aria-label="Đóng" title="Đóng" onClick={onClose}><Icon name="cross" /></button>
+        <div className="date-head">
+          <b>{dayOf(date)}</b>
+          <p><strong>{weekday(date)}</strong>Tháng {monthOf(date)}, {yearOf(date)}{photo?.takenAt && ` · ${photo.takenAt.slice(11, 16)}`}</p>
+        </div>
+        {holidaysOn(date).length > 0 && <p className="date-holidays">{holidaysOn(date).map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
         {day && photo
-          ? <DayDetails key={photo.id} library={library} day={day} photo={photo} holidays={holidays} onDirty={onDirty} />
-          : <div className="caption"><h2>{holidays || weekday(date)}</h2><p>{weekday(date)}, {formatDate(date)}</p><p>{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p></div>}
+          ? <DayDetails key={photo.id} library={library} day={day} photo={photo} onDirty={onDirty} />
+          : <p className="details muted">{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p>}
         <div className="strip">
-          {photos.map((p, i) => <StripPhoto key={p.id} library={library} date={date} photo={p} index={i} on={i === index} onPick={() => onPick(i)} />)}
+          <div>{items.map((item, i) => <StripPhoto key={item.date + item.photo.id} library={library} item={item} label={`Hình ${i + 1}, ngày ${formatShort(item.date)}`} on={i === index} near={Math.abs(i - index) < 9} onPick={() => onPick(i)} />)}</div>
           <button className="strip-add" aria-label={add} title={add} onClick={onAdd}><Icon name="plus" /></button>
         </div>
       </div>
@@ -56,18 +71,18 @@ export function DayViewer({ library, date, day, photos, index, onPick, onAdd, on
   );
 }
 
-type Editing = { what: "title" | "note" | "new-comment" } | { what: "comment"; id: string } | null;
-
-function DayDetails({ library, day, photo, holidays, onDirty }: { library: Library; day: Day; photo: Photo; holidays: string; onDirty: (dirty: boolean) => void }) {
+function DayDetails({ library, day, photo, onDirty }: { library: Library; day: Day; photo: Photo; onDirty: (dirty: boolean) => void }) {
   const { date } = day;
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditing] = useState(""); // the id of the comment being changed
   const [placing, setPlacing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const comments = day.comments.filter((c) => c.photoId === photo.id);
-  const stop = () => {
-    setEditing(null);
-    onDirty(false);
+  // Several boxes can hold unsaved text at once
+  const unsaved = useRef(new Set<string>());
+  const mark = (box: string) => (dirty: boolean) => {
+    if (dirty) unsaved.current.add(box); else unsaved.current.delete(box);
+    onDirty(unsaved.current.size > 0);
   };
 
   /** Saves a changed copy of the day. `day` is kept as the base, so edits from another computer can be merged. */
@@ -78,7 +93,6 @@ function DayDetails({ library, day, photo, holidays, onDirty }: { library: Libra
     setError("");
     try {
       await library.save(yearOf(date), [{ base: day, mine }], [], message);
-      stop();
     } catch (e) {
       setError(toAppError(e).message);
       throw e;
@@ -101,7 +115,7 @@ function DayDetails({ library, day, photo, holidays, onDirty }: { library: Libra
   };
   const removePhoto = () => {
     const more = comments.length || photo.note ? " Ghi chú và lời bình của hình cũng bị xóa." : "";
-    if (!confirm(`Xóa hình này khỏi lịch?${more}\n\nHình vẫn còn trong lịch sử Git của repo.`)) return;
+    if (!confirm(`Xóa hình này?${more}\n\nHình bị xóa hẳn khỏi lịch và khỏi Git, không lấy lại được.`)) return;
     quietly(save("Delete photo", (d) => {
       d.photos = d.photos.filter((p) => p.id !== photo.id);
       d.comments = d.comments.filter((c) => c.photoId !== photo.id);
@@ -118,31 +132,26 @@ function DayDetails({ library, day, photo, holidays, onDirty }: { library: Libra
   const authors = [...library.authors];
 
   return (
-    <>
-      <div className="caption">
-        {editing?.what === "title"
-          ? <TextForm label="Tiêu đề của ngày" initial={day.title} onDirty={onDirty} onCancel={stop} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
-          : <h2>{day.title || holidays || weekday(date)} <button className="link edit-title" onClick={() => setEditing({ what: "title" })}>{day.title ? "Sửa" : "Đặt tiêu đề"}</button></h2>}
-        <p>{[`${weekday(date)}, ${formatDate(date)}`, photo.takenAt?.slice(11, 16), day.title && holidays].filter(Boolean).join(" · ")}</p>
-        {photo.location && <button className="place-name" title="Đổi vị trí" disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" />{placeLabel(photo.location)}</button>}
-      </div>
-      <div className="details">
-        {error && <p className="error" role="alert">{error}</p>}
-        {editing?.what === "note"
-          ? <TextForm label="Hôm đó có chuyện gì?" initial={photo.note} multiline onDirty={onDirty} onCancel={stop} onSave={setNote} />
-          : <p className="story">{photo.note ? <>{photo.note} <button className="link small" onClick={() => setEditing({ what: "note" })}>Sửa</button></> : <button className="link" onClick={() => setEditing({ what: "note" })}>Hôm đó có chuyện gì?</button>}</p>}
-        {comments.map((c) => editing?.what === "comment" && editing.id === c.id
-          ? <TextForm key={c.id} label="Lời bình" initial={c.text} author={c.author} authors={authors} multiline required onDirty={onDirty} onCancel={stop} onSave={(text, author) => editComment(c, text, author)} />
-          : <div key={c.id} className="comment"><b>{c.author}</b>{c.text}<span><button className="link small" onClick={() => setEditing({ what: "comment", id: c.id })}>Sửa</button> <button className="link small" disabled={busy} onClick={() => removeComment(c)}>Xóa</button></span></div>)}
-        {editing?.what === "new-comment" && <TextForm label="Lời bình" authors={authors} multiline required onDirty={onDirty} onCancel={stop} onSave={addComment} />}
-        <div className="actions">
-          <button className="link" onClick={() => setEditing({ what: "new-comment" })}>Thêm lời bình</button>
-          {!photo.location && <button className="link" disabled={busy} onClick={() => setPlacing(true)}>Thêm vị trí</button>}
-          <button className="link" onClick={download}>Tải ảnh</button>
-          <button className="link danger" disabled={busy} onClick={removePhoto}>Xóa hình</button>
-        </div>
+    <div className="details">
+      {error && <p className="error" role="alert">{error}</p>}
+      <TextForm className="title-box" label="Tiêu đề của ngày" placeholder="Đặt tiêu đề cho ngày này" initial={day.title} onDirty={mark("title")} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
+      <section>
+        <h3>Hôm đó có chuyện gì?</h3>
+        <TextForm label="Hôm đó có chuyện gì?" placeholder="Viết vài dòng về tấm hình này…" initial={photo.note} multiline onDirty={mark("note")} onSave={setNote} />
+      </section>
+      <section>
+        <h3>Lời bình{comments.length > 0 && <small>{comments.length}</small>}</h3>
+        {comments.map((c) => editing === c.id
+          ? <TextForm key={c.id} label="Sửa lời bình" placeholder="Lời bình" initial={c.text} author={c.author} authors={authors} multiline required autoFocus onDirty={mark(c.id)} onCancel={() => setEditing("")} onSave={async (text, author) => { await editComment(c, text, author); setEditing(""); }} />
+          : <div key={c.id} className="comment"><b>{c.author}</b><p>{c.text}</p><span><button className="link small" onClick={() => setEditing(c.id)}>Sửa</button><button className="link small" disabled={busy} onClick={() => removeComment(c)}>Xóa</button></span></div>)}
+        <TextForm label="Thêm lời bình" placeholder="Viết lời bình…" authors={authors} multiline required clears saveLabel="Gửi" onDirty={mark("new")} onSave={addComment} />
+      </section>
+      <div className="actions">
+        <button className="place-box" disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" /><span>{placeLabel(photo.location) || "Thêm vị trí"}</span></button>
+        <button title="Tải ảnh" aria-label="Tải ảnh" onClick={download}><Icon name="download" /></button>
+        <button className="danger" title="Xóa hình" aria-label="Xóa hình" disabled={busy} onClick={removePhoto}><Icon name="trash" /></button>
       </div>
       {placing && <LocationDialog current={photo.location} count={1} onClose={() => setPlacing(false)} onPick={setLocation} />}
-    </>
+    </div>
   );
 }

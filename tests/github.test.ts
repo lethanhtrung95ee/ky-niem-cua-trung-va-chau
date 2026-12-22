@@ -178,6 +178,63 @@ describe("opening again on the same computer", () => {
   });
 });
 
+describe("deleting a photo", () => {
+  const drop = (app: GitHubStorageProvider, day: Day, id: string) => app.save(2026, [change(day, { photos: day.photos.filter((p) => p.id !== id) })], [], "Delete photo");
+  const file = "12/21/originals/aa.jpg";
+
+  it("removes it from every commit and keeps the rest", async () => {
+    const app = computer();
+    const [day] = await add(app, "2026-12-21", ["aa", "bb"], "Tiệc");
+    await add(app, "2026-12-22", ["cc"]);
+    await drop(app, day, "aa");
+    expect(hub.holds("memories-2026", file)).toBe(false);
+    expect(hub.history("memories-2026")).toEqual(["Delete photo"]);
+    expect((await computer().getMonth(2026, 12)).days.map((d) => [d.date, d.title, d.count])).toEqual([["2026-12-21", "Tiệc", 1], ["2026-12-22", "", 1]]);
+    await add(app, "2026-12-23", ["dd"]); // saving goes on as usual
+    expect(hub.history("memories-2026")).toEqual(["Add photos", "Delete photo"]);
+  });
+  it("keeps what another computer saves at the same moment", async () => {
+    const app = computer();
+    const [day] = await add(app, "2026-12-21", ["aa", "bb"]);
+    let raced = false;
+    const plain = hub.fetch;
+    const slow = new GitHubStorageProvider({ token: hub.token, owner: "tester", cache: memoryCache(), sleep: async () => {}, fetch: async (url, init) => {
+      if (String(url).endsWith("/graphql") && !raced) { raced = true; await add(computer(), "2026-12-24", ["ee"]); }
+      return plain(url, init);
+    } });
+    await drop(slow, day, "aa");
+    expect(hub.holds("memories-2026", file)).toBe(false);
+    expect((await computer().getMonth(2026, 12)).days.map((d) => d.date)).toEqual(["2026-12-21", "2026-12-24"]);
+  });
+  it("lets a computer that was behind save again without bringing the photo back", async () => {
+    const a = computer(), b = computer();
+    const [day] = await add(a, "2026-12-21", ["aa", "bb"]);
+    const seen = (await b.getDay("2026-12-21"))!;
+    await drop(a, day, "aa");
+    const [merged] = await b.save(2026, [change(seen, { title: "Mới" })], [], "Edit title");
+    expect([merged.title, merged.photos.map((p) => p.id)]).toEqual(["Mới", ["bb"]]);
+    expect(hub.holds("memories-2026", file)).toBe(false);
+  });
+  it("still works when the token may not use GraphQL", async () => {
+    const app = computer();
+    const [day] = await add(app, "2026-12-21", ["aa", "bb"]);
+    hub.intercept = (call) => (call.path === "/graphql" ? { status: 403, body: { message: "Resource not accessible by personal access token" } } : undefined);
+    await drop(app, day, "aa");
+    expect(hub.holds("memories-2026", file)).toBe(false);
+  });
+  it("clears the photo from the cache of every computer", async () => {
+    const here = memoryCache(), there = memoryCache();
+    const a = computer(here), b = computer(there);
+    const [day] = await add(a, "2026-12-21", ["aa", "bb"]);
+    const sha = hub.files("memories-2026").get("12/21/thumbs/aa.jpg")!;
+    await b.getImage("2026-12-21", photo("aa"), "thumb");
+    expect([await here.get(sha), await there.get(sha)].every(Boolean)).toBe(true);
+    await drop(a, day, "aa");
+    await b.refresh(2026);
+    expect([await here.get(sha), await there.get(sha)]).toEqual([null, null]);
+  });
+});
+
 describe("problems", () => {
   it("names each one", async () => {
     await expect(computer().getMonth(2019, 1)).rejects.toMatchObject({ kind: "missing-repo", year: 2019 });

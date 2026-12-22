@@ -3,7 +3,7 @@ import { type DateKey, formatLong, formatShort, today as todayKey, dayOf, monthO
 import { type Holiday, holidaysOn } from "../lib/holidays.ts";
 import { type Library, useImage } from "../library.ts";
 import type { MonthIndex } from "../storage/types.ts";
-import { FadeImage, HolidayName } from "./bits.tsx";
+import { FadeImage, HolidayName, Icon } from "./bits.tsx";
 import type { MonthPhoto } from "./useRotation.ts";
 
 function upcoming(today: DateKey, limit = 6) {
@@ -15,7 +15,7 @@ function upcoming(today: DateKey, limit = 6) {
   return out.slice(0, limit);
 }
 
-interface Props { library: Library; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: (date: DateKey, photoId?: string) => void }
+interface Props { library: Library; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: () => void }
 
 export function MonthPane({ library, month, missing, index, hero, scenery, today, onOpen }: Props) {
   const holidays = useMemo(() => upcoming(today), [today]);
@@ -34,7 +34,7 @@ export function MonthPane({ library, month, missing, index, hero, scenery, today
   );
   return (
     <div className="card month-card">
-      {hero ? <button className="month-hero" onClick={() => onOpen(hero.date, hero.photo.id)}>{body}</button> : <div className="month-hero">{body}</div>}
+      {hero ? <button className="month-hero" onClick={onOpen}>{body}<span className="play"><Icon name="play" />Xem từ đầu</span></button> : <div className="month-hero">{body}</div>}
       <div className="upcoming">
         <h3>Ngày lễ sắp tới</h3>
         {holidays.map((h) => (

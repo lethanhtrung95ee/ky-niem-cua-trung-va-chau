@@ -8,7 +8,7 @@ import { AddPhotos, type Incoming } from "./AddPhotos.tsx";
 import { Appearance, sceneUrl } from "./Appearance.tsx";
 import { FadeImage, Icon } from "./bits.tsx";
 import { DayCell } from "./DayCell.tsx";
-import { DayViewer } from "./DayViewer.tsx";
+import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { Menu } from "./Menu.tsx";
 import { MonthPane } from "./MonthPane.tsx";
@@ -40,7 +40,7 @@ export function Calendar({ library, login, onForget }: Props) {
   const [settings, update] = useSettings();
   useTheme(settings.theme);
   const [view, setView] = useState<View>(() => ({ year: yearOf(today), month: monthOf(today), mode: "month" }));
-  const [selected, setSelected] = useState<{ date: DateKey; photoId?: string } | null>(null);
+  const [selected, setSelected] = useState<{ date: DateKey; photoId?: string; wholeMonth?: boolean } | null>(null);
   const [own, setOwn] = useState<string | null>(); // undefined while loading, null when there is none
   useEffect(() => {
     library.personal.get("own-wallpaper").then((bytes) => setOwn(bytes ? URL.createObjectURL(new Blob([bytes])) : null));
@@ -54,9 +54,6 @@ export function Calendar({ library, login, onForget }: Props) {
 
   const index = library.month(year, month);
   const day = selected ? library.day(selected.date) : undefined;
-  useEffect(() => {
-    if (selected && day === null) setSelected(null); // its last photo was deleted
-  }, [selected, day]);
   useEffect(() => {
     library.loadMonth(year, month);
     if (selected) library.loadDay(selected.date);
@@ -111,8 +108,21 @@ export function Calendar({ library, login, onForget }: Props) {
   // A photo first shows as a soft blur, then sharp; only drawn scenes may be stretched to any size.
   const look = settings.wallpaper === "own" && own ? "fit" : settings.wallpaper === "month" && wall ? (wallLarge ? "fit" : "soft") : "cover";
 
-  const photos = day?.photos ?? index?.days.find((d) => d.date === selected?.date)?.photos ?? [];
-  const photoIndex = Math.max(0, photos.findIndex((p) => p.id === selected?.photoId));
+  // What the viewer goes through: one day, or the month from its first photo to its last.
+  const inMonth: Item[] = index?.days.flatMap((d) => d.photos.map((photo) => ({ date: d.date, photo }))) ?? [];
+  const items: Item[] = !selected ? [] : selected.wholeMonth ? inMonth
+    : day === undefined ? inMonth.filter((i) => i.date === selected.date) : (day?.photos ?? []).map((photo) => ({ date: selected.date, photo }));
+  const found = selected && !selected.photoId ? 0 : items.findIndex((i) => i.photo.id === selected?.photoId && i.date === selected.date);
+  const lastFound = useRef(0);
+  if (found >= 0) lastFound.current = found;
+  const itemIndex = Math.max(0, Math.min(lastFound.current, items.length - 1));
+  const loaded = selected?.wholeMonth ? !!index : day !== undefined;
+  useEffect(() => {
+    if (!selected || !loaded || (found >= 0 && items.length)) return;
+    // The photo on show was deleted: go on with the one that took its place, or close.
+    const next = items[itemIndex];
+    setSelected(next ? { ...selected, date: next.date, photoId: next.photo.id } : null);
+  });
   // Text typed in the day pane but not saved yet
   const dirty = useRef(false);
   const mayLeave = () => {
@@ -128,7 +138,7 @@ export function Calendar({ library, login, onForget }: Props) {
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
   }, []);
-  const pick = (i: number) => selected && photos.length > 1 && open({ ...selected, photoId: photos[(i + photos.length) % photos.length].id });
+  const pick = (i: number) => selected && items[i] && open({ ...selected, date: items[i].date, photoId: items[i].photo.id });
   const go = (next: View) => {
     if (!mayLeave()) return;
     setSelected(null);
@@ -143,7 +153,7 @@ export function Calendar({ library, login, onForget }: Props) {
       const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
       if (step) {
         e.preventDefault();
-        if (selected) pick(photoIndex + step);
+        if (selected) pick(itemIndex + step);
         else if (view.mode === "year") go({ ...view, year: year + step });
         else {
           const [y, m] = addMonths(year, month, step);
@@ -197,9 +207,9 @@ export function Calendar({ library, login, onForget }: Props) {
         </>}
       </main>
       <section className="pane" aria-label="Tổng hợp tháng">
-        <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(date, photoId) => open({ date, photoId })} />
+        <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={() => open({ date: inMonth[0].date, photoId: inMonth[0].photo.id, wholeMonth: true })} />
       </section>
-      {selected && photos.length > 0 && <DayViewer key={selected.date} library={library} date={selected.date} day={day} photos={photos} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
+      {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.</div>}
       <div className="toast" role="status">{exporting || fresh.text}</div>

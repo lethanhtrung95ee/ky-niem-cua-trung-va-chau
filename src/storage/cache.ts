@@ -3,6 +3,7 @@ import { fromBase64 } from "../lib/bytes.ts";
 export interface Cache {
   get(key: string): Promise<Uint8Array<ArrayBuffer> | null>;
   put(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<void>;
+  delete(key: string): Promise<void>;
 }
 
 const DATABASE = "memories-cache", STORE = "entries";
@@ -45,6 +46,11 @@ export async function openCache(cacheKey: string): Promise<Cache> {
         await done((await store("readwrite")).put({ iv, data }, name));
       } catch { /* full disk or private window */ }
     },
+    async delete(name) {
+      try {
+        await done((await store("readwrite")).delete(name));
+      } catch { /* nothing kept, nothing to delete */ }
+    },
   };
 }
 
@@ -56,5 +62,5 @@ export const deleteCache = () =>
 
 export function memoryCache(): Cache {
   const entries = new Map<string, Uint8Array<ArrayBuffer>>();
-  return { get: async (k) => entries.get(k) ?? null, put: async (k, v) => void entries.set(k, v) };
+  return { get: async (k) => entries.get(k) ?? null, put: async (k, v) => void entries.set(k, v), delete: async (k) => void entries.delete(k) };
 }

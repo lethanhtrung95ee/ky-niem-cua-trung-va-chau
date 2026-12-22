@@ -54,6 +54,13 @@ export class FakeGitHub {
     return out;
   }
 
+  /** Whether a file can still be reached from the branch, in any commit. */
+  holds(name: string, path: string) {
+    const repo = this.repos.get(name)!;
+    for (let at = repo.refs.get("main"); at; at = repo.commits.get(at)!.parents[0]) if (repo.trees.get(repo.commits.get(at)!.tree)!.has(path)) return true;
+    return false;
+  }
+
   handle(call: Call): Reply | "offline" {
     this.calls.push(call);
     const own = this.intercept?.(call);
@@ -61,10 +68,16 @@ export class FakeGitHub {
     const { method, headers, body } = call, [path] = call.path.split("?");
     if (headers.authorization !== `Bearer ${this.token}`) return { status: 401, body: { message: "Bad credentials" } };
     if (path === "/user") return { status: 200, body: { login: "tester" } };
+    if (path === "/graphql") {
+      const { id, ref, from, to } = body.variables, target = this.repos.get(id)!;
+      if (ref !== "refs/heads/main" || target.refs.get("main") !== from) return { status: 200, body: { errors: [{ message: "Something went wrong" }] } };
+      target.refs.set("main", to);
+      return { status: 200, body: { data: { updateRefs: { clientMutationId: null } } } };
+    }
     const m = /^\/repos\/tester\/([^/]+)(\/.*)?$/.exec(path), repo = m && this.repos.get(m[1]), rest = m?.[2] ?? "";
     if (!repo) return { status: 404, body: { message: "Not Found" } };
     const head = repo.refs.get("main"), empty = { status: 409, body: { message: "Git Repository is empty." } };
-    if (rest === "") return { status: 200, body: { private: repo.private, default_branch: "main" } };
+    if (rest === "") return { status: 200, body: { private: repo.private, default_branch: "main", node_id: m[1] } };
     if (method === "PUT" && rest.startsWith("/contents/")) {
       this.commit(repo, new Map(this.files(m[1])).set(rest.slice(10), this.addBlob(repo, Buffer.from(body.content, "base64"))), body.message);
       return { status: 201, body: {} };
@@ -75,7 +88,7 @@ export class FakeGitHub {
       return headers["if-none-match"] === etag ? { status: 304 } : { status: 200, headers: { etag }, body: { object: { sha: head } } };
     }
     if (method === "PATCH" && rest === "/git/refs/heads/main") {
-      if (repo.commits.get(body.sha)?.parents[0] !== head) return { status: 422, body: { message: "Update is not a fast forward" } };
+      if (!body.force && repo.commits.get(body.sha)?.parents[0] !== head) return { status: 422, body: { message: "Update is not a fast forward" } };
       repo.refs.set("main", body.sha);
       return { status: 200, body: {} };
     }

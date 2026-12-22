@@ -36,7 +36,7 @@ describe("holidays", () => {
     expect(toLunar(2025, 7, 25)).toEqual({ day: 1, month: 6, leap: true });
   });
   it("puts US holidays first, in English", () => {
-    expect(names("2026-01-01")).toEqual(["New Year's Day", "Tết Dương lịch"]);
+    expect(names("2026-01-01")).toEqual(["Tết Dương lịch"]);
     expect(names("2026-06-19")).toEqual(["Juneteenth", "Tết Đoan Ngọ"]);
   });
   it("finds US holidays that move", () => {
