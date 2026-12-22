@@ -1,16 +1,21 @@
 import { useMemo } from "react";
-import { type DateKey, formatLong, formatShort, monthGrid, weekday } from "../lib/dates.ts";
-import { holidaysOn } from "../lib/holidays.ts";
+import { type DateKey, formatLong, formatShort, daysBetween, monthGrid } from "../lib/dates.ts";
+import { holidaysOn, nextBigVietnamese } from "../lib/holidays.ts";
 import { type Library, useImage } from "../library.ts";
 import type { MonthIndex } from "../storage/types.ts";
 import { FadeImage, HolidayName, Icon } from "./bits.tsx";
 import { ENOUGH, PhotoRail } from "./PhotoRail.tsx";
 import { type MonthPhoto, photosOf } from "./useRotation.ts";
 
-/** The holidays of the month on show that are not over yet. */
+/** What is left of the month's holidays. Without a Vietnamese one among them, the next big one follows. */
 function holidaysLeft(year: number, month: number, today: DateKey) {
-  return monthGrid(year, month).flatMap((date) => (date && date >= today ? holidaysOn(date).map((holiday) => ({ date, holiday })) : []));
+  const days = monthGrid(year, month).filter((date) => date !== null), end = days.at(-1)!;
+  if (end < today) return [];
+  const left = days.filter((date) => date >= today).flatMap((date) => holidaysOn(date).map((holiday) => ({ date, holiday })));
+  const next = left.some((h) => h.holiday.country === "VN") ? undefined : nextBigVietnamese(end);
+  return next ? [...left, next] : left;
 }
+const countdown = (days: number) => (days ? `còn ${days} ngày` : "Hôm nay");
 
 interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void }
 
@@ -39,9 +44,9 @@ export function MonthPane({ library, year, month, missing, index, hero, scenery,
         </div>
       ) : hero ? <button className="month-hero" onClick={() => onOpen()}>{body}<span className="play"><Icon name="play" />Xem từ đầu</span></button> : <div className="month-hero">{body}</div>}
       {holidays.length > 0 && <div className="upcoming">
-        <h3>Ngày lễ tháng {month}</h3>
+        <h3>Ngày lễ sắp tới</h3>
         {holidays.map((h) => (
-          <div key={h.date + h.holiday.name}><i>{formatShort(h.date)}</i><HolidayName holiday={h.holiday} /><span>{h.date === today ? "Hôm nay" : weekday(h.date)}</span></div>
+          <div key={h.date + h.holiday.name}><i>{formatShort(h.date)}</i><HolidayName holiday={h.holiday} /><span>{countdown(daysBetween(today, h.date))}</span></div>
         ))}
       </div>}
     </div>

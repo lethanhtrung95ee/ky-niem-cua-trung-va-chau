@@ -23,7 +23,7 @@ export function YearView({ library, year, onOpen, onPhoto }: { library: Library;
   const indexes = months.map((m) => library.month(year, m));
   const photos = indexes.every((i) => i) ? indexes.flatMap(photosOf) : []; // all at once, so that the row does not jump
   return <>
-    {photos.length >= ENOUGH && <PhotoRail key={year} library={library} photos={photos} withMonth onPick={onPhoto} />}
+    {photos.length >= ENOUGH && <PhotoRail key={year} library={library} photos={photos} onPick={onPhoto} />}
     <div className="year-grid">{months.map((m) => <MonthTile key={`${year}-${m}`} library={library} year={year} month={m} onOpen={() => onOpen(m)} />)}</div>
   </>;
 }

@@ -40,6 +40,9 @@ export const formatDate = (key: DateKey) => key.split("-").reverse().join("/");
 export const formatShort = (key: DateKey) => formatDate(key).slice(0, 5);
 export const formatLong = (key: DateKey) => `${weekday(key)}, ${formatDate(key)}`;
 
+/** Whole days from one date to another. */
+export const daysBetween = (from: DateKey, to: DateKey) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+
 export function today(now = new Date()): DateKey {
   return dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }

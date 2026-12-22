@@ -90,12 +90,19 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
 
   return (
     <Dialog className="viewer" label={`${weekday(date)}, ${formatDate(date)}`} onClose={onClose}>
+      <i className="blurred" style={background(thumb)} />
       <div className="stage">
-        <i className="blurred" style={background(thumb)} />
         <div className="picture">
           {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={day?.title || `Hình ${index + 1}`} />}
           {index > 0 && <button className="nav previous" aria-label="Hình trước" title="Hình trước" onClick={() => onPick(index - 1)}><Icon name="left" /></button>}
           {next && <button className="nav next" aria-label="Hình sau" title="Hình sau" onClick={() => onPick(index + 1)}><Icon name="right" /></button>}
+        </div>
+        <div className="tools">
+          {photo && <>
+            <button aria-label="Vị trí" title={place ? "Đổi vị trí" : "Thêm vị trí"} disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" /></button>
+            <button aria-label="Tải ảnh" title="Tải ảnh" onClick={download}><Icon name="download" /></button>
+            <button aria-label="Xóa hình" title="Xóa hình" disabled={busy} onClick={removePhoto}><Icon name="trash" /></button>
+          </>}
         </div>
         <div className="strip">
           <div>{items.map((item, i) => <StripPhoto key={item.date + item.photo.id} library={library} item={item} label={`Hình ${i + 1}, ngày ${formatShort(item.date)}`} on={i === index} near={Math.abs(i - index) < 9} onPick={() => onPick(i)} />)}</div>
@@ -105,13 +112,6 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
       </div>
       <button className="close" aria-label="Đóng" title="Đóng" onClick={onClose}><Icon name="cross" /></button>
       <div className="viewer-side">
-        <div className="tools">
-          {photo && <>
-            <button aria-label="Vị trí" title={place ? "Đổi vị trí" : "Thêm vị trí"} disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" /></button>
-            <button aria-label="Tải ảnh" title="Tải ảnh" onClick={download}><Icon name="download" /></button>
-            <button aria-label="Xóa hình" title="Xóa hình" disabled={busy} onClick={removePhoto}><Icon name="trash" /></button>
-          </>}
-        </div>
         {day
           ? <DayPage key={date} library={library} day={day} busy={busy} error={error} save={save} onDirty={onDirty} where={(place || time) && <button className="where" title="Đổi vị trí" disabled={busy} onClick={() => setPlacing(true)}>{place && <><Icon name="pin" />{place}</>}{time && <time>{time}</time>}</button>} />
           : <div className="page"><header><DateLine date={date} /></header><p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p></div>}
@@ -150,10 +150,10 @@ function DayPage({ library, day, busy, error, save, onDirty, where }: { library:
           {editing === "title"
             ? <TextForm className="title-form" label="Tiêu đề" placeholder="Tiêu đề" initial={day.title} onDirty={(d) => mark("title", d)} onClose={() => setEditing("")} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
             : <button className={`day-title ${day.title ? "" : "empty"}`} title="Bấm để sửa tiêu đề" onClick={() => setEditing("title")}>{day.title || "Thêm tiêu đề"}<Icon name="pencil" /></button>}
-          <h3>Mô tả</h3>
+          <h3>Nhật ký</h3>
           {editing === "note"
-            ? <TextForm className="note-form" label="Mô tả" placeholder="Hôm đó đi đâu, với ai, có gì vui?" initial={day.note ?? ""} multiline onDirty={(d) => mark("note", d)} onClose={() => setEditing("")} onSave={(text) => save("Edit note", (d) => { if (text) d.note = text; else delete d.note; })} />
-            : <button className={`day-note ${day.note ? "" : "empty"}`} title="Bấm để sửa mô tả" onClick={() => setEditing("note")}>{day.note || "Thêm mô tả"}<Icon name="pencil" /></button>}
+            ? <TextForm className="note-form" label="Nhật ký" placeholder="Hôm đó đi đâu, với ai, có gì vui?" initial={day.note ?? ""} multiline onDirty={(d) => mark("note", d)} onClose={() => setEditing("")} onSave={(text) => save("Edit note", (d) => { if (text) d.note = text; else delete d.note; })} />
+            : <button className={`day-note ${day.note ? "" : "empty"}`} title="Bấm để sửa nhật ký" onClick={() => setEditing("note")}>{day.note || "Viết nhật ký"}<Icon name="pencil" /></button>}
           {holidays.length > 0 && <p className="date-holidays">{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
         </header>
         {error && <p className="error" role="alert">{error}</p>}

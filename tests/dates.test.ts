@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addMonths, dayOf, daysInMonth, isDateKey, isWeekend, monthGrid, weekday } from "../src/lib/dates.ts";
-import { holidaysOn } from "../src/lib/holidays.ts";
+import { holidaysOn, nextBigVietnamese } from "../src/lib/holidays.ts";
 import { toLunar } from "../src/lib/lunar.ts";
 
 describe("month grid", () => {
@@ -43,6 +43,10 @@ describe("holidays", () => {
     expect(names("2027-02-05")).toEqual(["Giao thừa"]);
     expect(names("2026-06-19")).toEqual(["Tết Đoan Ngọ"]);
     expect(names("2026-10-20")).toEqual(["Phụ nữ Việt Nam"]);
+  });
+  it("finds the next big Vietnamese holiday", () => {
+    expect(nextBigVietnamese("2026-12-31")).toEqual({ date: "2027-02-06", holiday: { name: "Mùng 1 Tết", country: "VN" } });
+    expect(nextBigVietnamese("2026-09-02")?.date).toBe("2026-09-02");
   });
   it("leaves out the smaller ones", () => {
     for (const day of ["2026-12-22", "2026-06-28", "2027-01-18", "2026-11-27"]) expect(names(day)).toEqual([]);

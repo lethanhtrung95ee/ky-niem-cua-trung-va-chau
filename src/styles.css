@@ -3,14 +3,14 @@
   --text: #17181b; --dim: #4d5159; --surface: #fff; --solid: #fff; --cell: #ffffffd1; --edge: #ffffffb3; --glow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #fff; --veil: linear-gradient(#f4f6f8d0, #f4f6f88c 30%, #f4f6f873);
   --line: #00000017; --frame: #0000002e; --hover: #0000000d; --track: #00000014;
   --button: #17181b; --on-button: #fff; --red: #b3221c; --us: #1b4c9c; --vn: #7a4100;
-  --bubble: #eef0f3; --mat: #e6e7ea;
+  --bubble: #eef0f3;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   --text: #f5f5f6; --dim: #b9bcc4; --surface: #17181cf2; --solid: #1c1d22; --cell: #12151cb0; --edge: #ffffff57; --glow: 0 0 2px #000c, 0 1px 6px #000c; --veil: linear-gradient(#0b0d12d0, #0b0d1299 40%, #0b0d1280);
   --line: #ffffff1f; --frame: #ffffff38; --hover: #ffffff14; --track: #ffffff14;
   --button: #f5f5f6; --on-button: #17181b; --red: #ff9a91; --us: #aecbff; --vn: #ffcb7d;
-  --bubble: #2a2c33; --mat: #08090b;
+  --bubble: #2a2c33;
   color-scheme: dark;
 }
 
@@ -157,11 +157,12 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .upcoming h3 { font-size: 18px; font-weight: 800; }
 .upcoming div { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; font-weight: 600; }
 .upcoming i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
-/* One day: the photo and the page about it are two separate cards */
-.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 14px; overflow: hidden; background: var(--mat); }
+/* One day: the photo and the page about it are two cards, lying on a blurred copy of the photo */
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 14px; overflow: hidden; background: #16181c; }
+.viewer > .blurred { position: fixed; filter: blur(48px) brightness(.62) saturate(1.15); transition: background-image .6s; }
 .viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 450px; gap: 14px; }
-.stage { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: #16181c; color: #fff; }
-.stage .blurred { opacity: .45; }
+.stage, .viewer-side { position: relative; }
+.stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: #0000003d; color: #fff; }
 .picture { position: relative; min-height: 0; }
 .picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .picture .loading { filter: blur(14px); }
@@ -180,15 +181,19 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .strip .strip-add:hover { border-color: #fff; background: #fff2; }
 .counter { position: absolute; right: 18px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .close { position: absolute; top: 28px; right: 30px; z-index: 1; }
-.close, .tools button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
-:is(.close, .tools button):hover { background: var(--track); }
-.tools button:disabled { opacity: .4; cursor: default; }
-:is(.close, .tools) .icon { width: 24px; height: 24px; }
+.close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.close:hover { background: var(--track); }
+.close .icon { width: 24px; height: 24px; }
+.tools { position: absolute; top: 16px; right: 16px; display: flex; gap: 2px; border-radius: 99px; background: #0009; }
+.tools:empty { display: none; }
+.tools button { display: grid; place-items: center; width: 48px; height: 44px; border-radius: 99px; }
+.tools button:hover { background: #000d; }
+.tools button:last-child:hover { background: #c22f28; }
+.tools .icon { width: 21px; height: 21px; }
 
 /* The page of a day */
 .viewer-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--solid); box-shadow: 0 0 0 1px var(--line); }
-.tools { display: flex; flex: none; gap: 6px; min-height: 58px; padding: 14px 14px 0; }
-.page { display: grid; flex: 1; align-content: start; gap: 24px; min-height: 0; padding: 14px 26px 24px; overflow: auto; scrollbar-width: thin; }
+.page { display: grid; flex: 1; align-content: start; gap: 24px; min-height: 0; padding: 26px 26px 24px; overflow: auto; scrollbar-width: thin; }
 .page h3 { font: 700 16px/1.4 "Manrope Variable", sans-serif; }
 .page header h3 { margin-top: 18px; }
 .page h3 button { display: flex; align-items: center; justify-content: space-between; width: 100%; }
@@ -197,6 +202,7 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .page section { padding-top: 20px; border-top: 1px solid var(--line); }
 .page section > .muted { margin-top: 6px; }
 .date-line, .where { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--dim); font-size: 14px; }
+.date-line { padding-right: 44px; }
 .date-line b { color: var(--text); font-weight: 700; }
 .where { gap: 6px; margin-top: 3px; font-weight: 600; }
 .where:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
@@ -262,7 +268,6 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .rail button > i { width: calc(var(--height) * .75); }
 .rail button:hover img { transform: scale(1.04); }
 .rail button:focus-visible { outline-offset: -3px; }
-.rail b { position: absolute; top: 10px; left: 10px; min-width: 38px; padding: 0 8px; border-radius: 11px; background: #fff; color: #17181b; font: 700 17px/38px var(--display); text-align: center; box-shadow: 0 2px 8px #0003; }
 main > .rail { --height: 190px; margin-bottom: 10px; border-radius: 20px; }
 
 /* Year */
@@ -384,15 +389,16 @@ dialog::backdrop { background: #000b; }
   .pane { padding: 0 8px 8px; }
   .month-card { display: block; }
   .month-photo { aspect-ratio: 4 / 3; }
-  .viewer { padding: 0; overflow: auto; background: var(--solid); }
+  .viewer { padding: 0; overflow: auto; }
   .viewer[open] { grid-template: 68dvh auto / minmax(0, 1fr); gap: 0; }
-  .stage { border-radius: 0 0 22px 22px; }
+  .stage { border-radius: 0; }
   .viewer .close { position: fixed; top: 12px; right: 12px; background: #000a; color: #fff; }
   .strip { justify-content: start; padding: 10px 62px 10px 10px; }
   .counter { right: 12px; }
-  .viewer-side { min-height: max-content; overflow: visible; border-radius: 0; box-shadow: none; }
-  .tools { padding: 8px 8px 0; }
-  .page { flex: 1 0 auto; padding: 8px 18px 18px; overflow: visible; }
+  .viewer-side { min-height: max-content; overflow: visible; border-radius: 22px 22px 0 0; }
+  .tools { top: 12px; right: 66px; }
+  .date-line { padding-right: 0; }
+  .page { flex: 1 0 auto; padding: 20px 18px 18px; overflow: visible; }
   .composer { position: sticky; bottom: 0; padding: 10px 12px 14px; background: var(--solid); }
   .year-grid { grid-template-columns: 1fr 1fr; }
   .notice { flex-wrap: wrap; }
