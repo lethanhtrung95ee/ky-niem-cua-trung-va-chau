@@ -1,0 +1,168 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { memoryCache } from "../src/storage/cache.ts";
+import { GitHubStorageProvider, repoForDate, whoAmI } from "../src/storage/github.ts";
+import type { Day, DayEdit, NewFile, Photo } from "../src/storage/types.ts";
+import { FakeGitHub } from "./fake-github.ts";
+
+let hub: FakeGitHub;
+const slept: number[] = [];
+const computer = (cache = memoryCache()) => new GitHubStorageProvider({ token: hub.token, owner: "tester", cache, fetch: hub.fetch, sleep: async (s) => void slept.push(s) });
+
+const photo = (id: string, more: Partial<Photo> = {}): Photo => ({ id, original: `originals/${id}.jpg`, thumb: `thumbs/${id}.jpg`, ...more });
+function added(date: string, ids: string[], title = ""): { edit: DayEdit; files: NewFile[] } {
+  const folder = date.slice(5).replace("-", "/");
+  return {
+    edit: { base: null, mine: { date, title, photos: ids.map((i) => photo(i)), comments: [] } },
+    files: ids.flatMap((id) => ["originals", "thumbs"].map((kind) => ({ path: `${folder}/${kind}/${id}.jpg`, blob: new Blob([kind + id]), photoId: id }))),
+  };
+}
+const add = (p: GitHubStorageProvider, date: string, ids: string[], title = "") => {
+  const { edit, files } = added(date, ids, title);
+  return p.save(Number(date.slice(0, 4)), [edit], files, "Add photos");
+};
+const change = (day: Day, more: Partial<Day>): DayEdit => ({ base: day, mine: { ...structuredClone(day), ...more } });
+
+beforeEach(() => {
+  hub = new FakeGitHub();
+  hub.create("memories-2026");
+  slept.length = 0;
+});
+
+describe("choosing the repository", () => {
+  it("follows the year of the day", () => {
+    expect(repoForDate("2026-12-31")).toBe("memories-2026");
+    expect(repoForDate("2027-01-01")).toBe("memories-2027");
+  });
+  it("reads and writes only that year's repository", async () => {
+    hub.create("memories-2027");
+    const app = computer();
+    await add(app, "2026-12-31", ["aa"]);
+    await add(app, "2027-01-01", ["bb"]);
+    expect([...hub.files("memories-2026").keys()].sort()).toEqual(["12/31/day.json", "12/31/originals/aa.jpg", "12/31/thumbs/aa.jpg", "12/index.json", "README.md"]);
+    expect(hub.files("memories-2027").has("01/01/originals/bb.jpg")).toBe(true);
+    expect((await computer().getMonth(2027, 1)).days[0].count).toBe(1);
+  });
+});
+
+describe("saving", () => {
+  it("puts photos and JSON in one commit that another computer can read", async () => {
+    await add(computer(), "2026-12-21", ["aa", "bb"], "Tiệc cuối năm");
+    expect(hub.history("memories-2026")).toEqual(["Add photos", "init"]);
+    const other = computer();
+    expect((await other.getMonth(2026, 12)).days).toMatchObject([{ date: "2026-12-21", title: "Tiệc cuối năm", count: 2 }]);
+    expect(await (await other.getImage("2026-12-21", photo("bb"), "thumb")).text()).toBe("thumbsbb");
+    expect(await other.findPhoto(2026, "aa")).toBe("2026-12-21");
+    expect(await other.findPhoto(2026, "zz")).toBeNull();
+  });
+  it("starts an empty repository", async () => {
+    hub.create("memories-2025", { empty: true });
+    const app = computer();
+    expect((await app.getMonth(2025, 3)).days).toEqual([]);
+    await add(app, "2025-03-02", ["aa"]);
+    expect(hub.files("memories-2025").has("03/02/day.json")).toBe(true);
+  });
+  it("refuses a public repository", async () => {
+    hub.create("memories-2024", { isPrivate: false });
+    await expect(add(computer(), "2024-01-01", ["aa"])).rejects.toMatchObject({ kind: "public-repo" });
+    expect(hub.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+  it("removes files of a deleted photo, and the whole day with the last one", async () => {
+    const app = computer();
+    const [day] = await add(app, "2026-12-21", ["aa", "bb"]);
+    const [left] = await app.save(2026, [change(day, { photos: [photo("aa")] })], [], "Delete");
+    expect(hub.files("memories-2026").has("12/21/originals/bb.jpg")).toBe(false);
+    await app.save(2026, [change(left, { photos: [] })], [], "Delete");
+    expect([...hub.files("memories-2026").keys()]).toEqual(["README.md"]);
+  });
+  it("commits nothing when a photo fails, then retries only that photo", async () => {
+    const app = computer(), { edit, files } = added("2026-12-21", ["aa", "bb"]), states: string[] = [];
+    let broken = true;
+    hub.intercept = (c) => (broken && c.path.endsWith("/git/blobs") && Buffer.from(c.body.content, "base64").toString() === "originalsbb" ? { status: 502 } : undefined);
+    await expect(app.save(2026, [edit], files, "Add", { photo: (id, s) => states.push(`${id} ${s}`) })).rejects.toMatchObject({ kind: "upload" });
+    expect(states).toContain("aa done");
+    expect(states).toContain("bb failed");
+    expect(hub.history("memories-2026")).toEqual(["init"]);
+    broken = false;
+    hub.calls = [];
+    await app.save(2026, [edit], files, "Add");
+    expect(hub.calls.filter((c) => c.path.endsWith("/git/blobs"))).toHaveLength(2);
+  });
+  it("waits when GitHub asks it to slow down", async () => {
+    let times = 2;
+    hub.intercept = (c) => (c.method === "POST" && times-- > 0 ? { status: 403, headers: { "retry-after": "30" }, body: { message: "You have exceeded a secondary rate limit" } } : undefined);
+    await add(computer(), "2026-12-21", ["aa"]);
+    expect(slept.filter((s) => s === 30)).toHaveLength(2);
+  });
+});
+
+describe("two computers", () => {
+  it("keeps both sides when they save at the same moment", async () => {
+    const a = computer(), b = computer();
+    const [day] = await add(a, "2026-12-21", ["aa"], "Cũ");
+    await b.getDay("2026-12-21");
+    // b saves just before a moves the branch, so a is refused once and has to merge
+    let raced = false;
+    const saved: Promise<unknown>[] = [];
+    hub.intercept = (c) => {
+      if (raced || c.method !== "PATCH") return;
+      raced = true;
+      saved.push(b.save(2026, [change(day, { photos: [photo("aa", { note: "Từ máy B" })] })], [], "B"));
+      return { status: 422, body: { message: "Update is not a fast forward" } };
+    };
+    const [result] = await a.save(2026, [change(day, { title: "Mới" })], [], "A");
+    await Promise.all(saved);
+    const final = (await computer().getDay("2026-12-21"))!;
+    expect(final.title).toBe("Mới");
+    expect(final.photos[0].note).toBe("Từ máy B");
+    expect(result.title).toBe("Mới");
+  });
+  it("merges with a version it had not seen yet, and updates the month", async () => {
+    const a = computer(), b = computer();
+    await b.getMonth(2026, 12);
+    await add(a, "2026-12-21", ["aa"]);
+    await add(b, "2026-12-21", ["bb"]);
+    await add(a, "2026-12-22", ["cc"]);
+    expect((await computer().getMonth(2026, 12)).days.map((d) => [d.date, d.count])).toEqual([["2026-12-21", 2], ["2026-12-22", 1]]);
+  });
+  it("drops a photo whose files were deleted on the other computer", async () => {
+    const a = computer(), b = computer();
+    const [day] = await add(a, "2026-12-21", ["aa", "bb"]);
+    await b.save(2026, [change(day, { photos: [photo("aa")] })], [], "Delete bb");
+    const [result] = await a.save(2026, [change(day, { photos: [photo("aa"), photo("bb", { note: "x" })] })], [], "Note");
+    expect(result.photos.map((p) => p.id)).toEqual(["aa"]);
+  });
+  it("notices new commits on refresh", async () => {
+    const a = computer(), b = computer();
+    await b.getMonth(2026, 12);
+    expect(await b.refresh(2026)).toBe(false);
+    await add(a, "2026-12-21", ["aa"]);
+    expect(await b.refresh(2026)).toBe(true);
+    expect((await b.getMonth(2026, 12)).days).toHaveLength(1);
+  });
+});
+
+describe("problems", () => {
+  it("names each one", async () => {
+    await expect(computer().getMonth(2019, 1)).rejects.toMatchObject({ kind: "missing-repo", year: 2019 });
+    hub.intercept = () => "offline";
+    await expect(computer().getMonth(2026, 1)).rejects.toMatchObject({ kind: "network" });
+    hub.intercept = () => ({ status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1798000000" } });
+    await expect(computer().getMonth(2026, 1)).rejects.toMatchObject({ kind: "rate" });
+    hub.intercept = () => ({ status: 403, body: { message: "Resource not accessible by personal access token" } });
+    await expect(computer().getMonth(2026, 1)).rejects.toMatchObject({ kind: "no-write" });
+    hub.intercept = undefined;
+    await expect(whoAmI("wrong", hub.fetch)).rejects.toMatchObject({ kind: "auth" });
+    expect(await whoAmI(hub.token, hub.fetch)).toBe("tester");
+  });
+  it("shows saved data while offline and says so", async () => {
+    const cache = memoryCache();
+    const first = computer(cache);
+    await add(first, "2026-12-21", ["aa"], "Tiệc");
+    await first.getMonth(2026, 12);
+    hub.intercept = () => "offline";
+    const later = computer(cache), warnings: string[] = [];
+    later.onWarning = (e) => warnings.push(e.kind);
+    expect((await later.getMonth(2026, 12)).days[0].title).toBe("Tiệc");
+    expect(warnings).toEqual(["network"]);
+  });
+});

@@ -1,4 +1,5 @@
 import type { DateKey } from "../lib/dates.ts";
+import type { AppError } from "./errors.ts";
 
 export interface PhotoLocation {
   lat?: number; // decimal degrees, WGS84; missing when only a name was typed
@@ -56,13 +57,16 @@ export interface StorageProvider {
   /** Looks for changes made elsewhere. Resolves to true when cached months and days are out of date. */
   refresh(year: number): Promise<boolean>;
   listForExport(year: number): Promise<ExportFile[]>;
+  /** Called for problems that did not stop the work, such as showing saved data while offline. */
+  onWarning?: (error: AppError) => void;
 }
 
 export const dayFolder = (date: DateKey) => `${date.slice(5, 7)}/${date.slice(8, 10)}`;
 
 export function sortPhotos(photos: Photo[]): Photo[] {
   // Array.sort is stable, so photos without a time keep the order they were added in, at the end.
-  return [...photos].sort((a, b) => (a.takenAt ?? "~").localeCompare(b.takenAt ?? "~"));
+  const time = (p: Photo) => p.takenAt ?? "~";
+  return [...photos].sort((a, b) => (time(a) < time(b) ? -1 : time(a) > time(b) ? 1 : 0));
 }
 
 export function summarize(day: Day): DaySummary {

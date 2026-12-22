@@ -1,0 +1,371 @@
+import { fromUtf8, gitBlobSha, toBase64, utf8 } from "../lib/bytes.ts";
+import { type DateKey, dateKey, pad, yearOf } from "../lib/dates.ts";
+import { mergeDay } from "../lib/merge.ts";
+import type { Cache } from "./cache.ts";
+import { AppError } from "./errors.ts";
+import { type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize } from "./types.ts";
+
+export const API = import.meta.env?.VITE_API_BASE ?? "https://api.github.com";
+
+/** Each year lives in its own repository. */
+export const repoForYear = (year: number) => `memories-${year}`;
+export const repoForDate = (date: DateKey) => repoForYear(yearOf(date));
+
+interface Entry { sha: string; size: number }
+interface Repo { year: number; branch: string; commit: string | null; files: Map<string, Entry>; etag: string | null; isPrivate: boolean }
+interface TreeItem { path: string; mode: "100644"; type: "blob"; sha?: string | null; content?: string }
+interface Options {
+  token: string;
+  owner: string;
+  cache: Cache;
+  fetch?: typeof fetch;
+  sleep?: (seconds: number) => Promise<void>;
+}
+
+const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic" };
+const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+const offlineError = () => new AppError("network", "Không kết nối được tới GitHub. Bạn kiểm tra lại mạng rồi thử lại.");
+
+/** GitHub asks clients that write quickly to pause; this carries how long. */
+class SlowDown extends Error {
+  readonly seconds: number;
+  constructor(seconds: number) {
+    super("slow down");
+    this.seconds = seconds;
+  }
+}
+
+async function toError(response: Response): Promise<Error> {
+  const { status, headers } = response;
+  const message: string = await response.json().then((b) => b.message ?? "", () => "");
+  if (status === 401) return new AppError("auth", "GitHub không nhận token này. Token có thể đã hết hạn hoặc bị thu hồi.");
+  if (status === 403 || status === 429) {
+    if (headers.get("x-ratelimit-remaining") === "0") {
+      const reset = new Date(Number(headers.get("x-ratelimit-reset")) * 1000);
+      return new AppError("rate", `Đã chạm giới hạn 5.000 lượt mỗi giờ của GitHub. Dùng lại được từ ${clock(reset)}.`);
+    }
+    if (headers.has("retry-after") || /secondary rate limit/i.test(message)) return new SlowDown(Number(headers.get("retry-after")) || 60);
+    return new AppError("no-write", "Token chưa được cấp quyền cho việc này. Token cần quyền Contents: Read and write trên repo của năm đó.");
+  }
+  return new AppError("other", `GitHub báo lỗi ${status}${message ? `: ${message}` : ""}`);
+}
+
+export async function whoAmI(token: string, call: typeof fetch = (...a) => fetch(...a)): Promise<string> {
+  let response: Response;
+  try {
+    response = await call(`${API}/user`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
+  } catch {
+    throw offlineError();
+  }
+  if (!response.ok) throw await toError(response);
+  return (await response.json()).login;
+}
+
+export class GitHubStorageProvider implements StorageProvider {
+  readonly kind = "github";
+  onWarning?: (error: AppError) => void;
+  private repos = new Map<number, Promise<Repo>>();
+  private uploaded = new WeakMap<Blob, Entry>(); // lets a retry skip what already went up
+  private options: Required<Options>;
+
+  constructor(options: Options) {
+    this.options = { fetch: (...a) => fetch(...a), sleep: (s) => new Promise((r) => setTimeout(r, s * 1000)), ...options };
+  }
+
+  // --- Requests ---
+
+  /** Statuses listed in `expect` are returned to the caller; other failures throw. */
+  private async request(year: number, path: string, init: { method?: string; body?: unknown; raw?: boolean; etag?: string | null; expect?: number[] } = {}): Promise<Response> {
+    const { method = "GET", body, raw, etag, expect = [] } = init;
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${this.options.token}`,
+      Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (etag) headers["If-None-Match"] = etag;
+    if (body) headers["Content-Type"] = "application/json";
+    let response: Response;
+    try {
+      // no-store: the browser would otherwise reuse an answer for a minute and hide new commits
+      response = await this.options.fetch(`${API}/repos/${this.options.owner}/${repoForYear(year)}${path}`, {
+        method, headers, cache: "no-store", body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(body ? 300_000 : 60_000),
+      });
+    } catch {
+      throw offlineError();
+    }
+    if (!response.ok && !expect.includes(response.status)) throw await toError(response);
+    return response;
+  }
+
+  /** Runs a write, waiting when GitHub asks to slow down. */
+  private async patiently<T>(work: () => Promise<T>, progress?: SaveProgress): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await work();
+      } catch (e) {
+        if (!(e instanceof SlowDown)) throw e;
+        if (attempt === 5) throw new AppError("rate", "GitHub đang yêu cầu ghi chậm lại. Bạn chờ vài phút rồi thử lại.");
+        progress?.status?.(`GitHub yêu cầu tạm nghỉ ${e.seconds} giây, app sẽ tự làm tiếp…`);
+        await this.options.sleep(e.seconds);
+        progress?.status?.("");
+      }
+    }
+  }
+
+  // --- Repositories ---
+
+  private repo(year: number): Promise<Repo> {
+    let repo = this.repos.get(year);
+    if (!repo) {
+      repo = this.open(year);
+      repo.catch(() => this.repos.delete(year));
+      this.repos.set(year, repo);
+    }
+    return repo;
+  }
+
+  private async open(year: number): Promise<Repo> {
+    try {
+      const response = await this.request(year, "", { expect: [404] });
+      if (response.status === 404) throw new AppError("missing-repo", `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`, year);
+      const info = await response.json();
+      return await this.sync({ year, branch: info.default_branch, commit: null, files: new Map(), etag: null, isPrivate: info.private === true });
+    } catch (e) {
+      const saved = e instanceof AppError && e.kind === "network" ? await this.options.cache.get(`repo:${year}`) : null;
+      if (!saved) throw e;
+      this.onWarning?.(e as AppError); // offline: show what this computer already has
+      const { files, ...rest } = JSON.parse(fromUtf8(saved));
+      return { ...rest, files: new Map(files), etag: null };
+    }
+  }
+
+  /** Returns the same object when nothing changed, or a new one matching the latest commit. */
+  private async sync(repo: Repo): Promise<Repo> {
+    const ref = await this.request(repo.year, `/git/ref/heads/${repo.branch}`, { etag: repo.etag, expect: [304, 404, 409] });
+    if (ref.status === 304) return repo;
+    if (ref.status !== 200) return repo.commit === null ? repo : { ...repo, commit: null, files: new Map(), etag: null }; // empty repository
+    const commit: string = (await ref.json()).object.sha, etag = ref.headers.get("etag");
+    if (commit === repo.commit) return Object.assign(repo, { etag });
+    const saved = await this.options.cache.get(`repo:${repo.year}`);
+    if (saved) {
+      const old = JSON.parse(fromUtf8(saved));
+      if (old.commit === commit) return { ...repo, commit, etag, files: new Map(old.files) };
+    }
+    const tree = await (await this.request(repo.year, `/git/trees/${commit}?recursive=1`)).json();
+    if (tree.truncated) throw new AppError("other", `Repo ${repoForYear(repo.year)} có quá nhiều file nên GitHub không trả về đủ danh sách.`);
+    const files = new Map<string, Entry>();
+    for (const item of tree.tree) if (item.type === "blob") files.set(item.path, { sha: item.sha, size: item.size });
+    const next = { ...repo, commit, etag, files };
+    await this.remember(next);
+    return next;
+  }
+
+  private remember({ year, branch, commit, isPrivate, files }: Repo) {
+    return this.options.cache.put(`repo:${year}`, utf8(JSON.stringify({ year, branch, commit, isPrivate, files: [...files] })));
+  }
+
+  async refresh(year: number): Promise<boolean> {
+    const known = await this.repos.get(year)?.catch(() => undefined);
+    if (!known) return true; // it failed to open before, so let the screens try again
+    const next = await this.sync(known);
+    this.repos.set(year, Promise.resolve(next));
+    return next !== known;
+  }
+
+  // --- Reading ---
+
+  private async read(repo: Repo, path: string, keep = true): Promise<Uint8Array<ArrayBuffer> | null> {
+    const entry = repo.files.get(path);
+    if (!entry) return null;
+    // A Git id describes the content, so a cached copy can never be out of date.
+    const cached = await this.options.cache.get(entry.sha);
+    if (cached) return cached;
+    const response = await this.patiently(() => this.request(repo.year, `/git/blobs/${entry.sha}`, { raw: true }));
+    const bytes = new Uint8Array(await response.arrayBuffer().catch(() => { throw offlineError(); }));
+    if (keep) await this.options.cache.put(entry.sha, bytes);
+    return bytes;
+  }
+  private async readJson<T>(repo: Repo, path: string): Promise<T | null> {
+    const bytes = await this.read(repo, path);
+    if (!bytes) return null;
+    try {
+      return JSON.parse(fromUtf8(bytes));
+    } catch {
+      throw new AppError("other", `File ${path} trong repo ${repoForYear(repo.year)} bị hỏng, không đọc được.`);
+    }
+  }
+
+  private readDay(repo: Repo, date: DateKey) {
+    return this.readJson<Day>(repo, `${dayFolder(date)}/day.json`);
+  }
+
+  private async readMonth(repo: Repo, month: string): Promise<DaySummary[]> {
+    const index = await this.readJson<MonthIndex>(repo, `${month}/index.json`);
+    if (index) return index.days;
+    // No summary: rebuild it from the days themselves.
+    const dates = [...repo.files.keys()].map((p) => /^(\d\d)\/(\d\d)\/day\.json$/.exec(p)).filter((m) => m?.[1] === month).map((m) => dateKey(repo.year, Number(m![1]), Number(m![2])));
+    const days = await Promise.all(dates.map((d) => this.readDay(repo, d)));
+    return days.filter((d) => d !== null).map(summarize);
+  }
+
+  async getMonth(y: number, m: number): Promise<MonthIndex> {
+    return { days: await this.readMonth(await this.repo(y), pad(m)) };
+  }
+
+  async getDay(date: DateKey): Promise<Day | null> {
+    return this.readDay(await this.repo(yearOf(date)), date);
+  }
+
+  async getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob> {
+    const repo = await this.repo(yearOf(date));
+    const file = size === "thumb" ? photo.thumb : size === "preview" ? (photo.preview ?? photo.original) : photo.original;
+    const bytes = await this.read(repo, `${dayFolder(date)}/${file}`, size !== "original");
+    if (!bytes) throw new AppError("other", `Không tìm thấy file ${file} của ngày ${date}.`);
+    return new Blob([bytes], { type: MIME[file.split(".").pop()!] ?? "application/octet-stream" });
+  }
+
+  async findPhoto(year: number, id: string): Promise<DateKey | null> {
+    for (const path of (await this.repo(year)).files.keys()) {
+      const m = /^(\d\d)\/(\d\d)\/originals\/([0-9a-f]+)\./.exec(path);
+      if (m?.[3] === id) return `${year}-${m[1]}-${m[2]}`;
+    }
+    return null;
+  }
+
+  async listForExport(year: number): Promise<ExportFile[]> {
+    const repo = await this.repo(year);
+    return [...repo.files].filter(([path]) => !/\/(thumbs|previews)\//.test(path)).map(([path, { size }]) => ({
+      path, size, read: async () => new Blob([(await this.read(repo, path, false))!]),
+    }));
+  }
+
+  // --- Saving ---
+
+  private async upload(year: number, file: NewFile, progress?: SaveProgress): Promise<Entry> {
+    const known = this.uploaded.get(file.blob);
+    if (known) return known;
+    const bytes = new Uint8Array(await file.blob.arrayBuffer());
+    const response = await this.patiently(() => this.request(year, "/git/blobs", { method: "POST", body: { content: toBase64(bytes), encoding: "base64" } }), progress);
+    const entry = { sha: (await response.json()).sha, size: bytes.length };
+    this.uploaded.set(file.blob, entry);
+    if (!file.path.includes("/originals/")) await this.options.cache.put(entry.sha, bytes);
+    return entry;
+  }
+
+  /** Uploads photo by photo, two at a time. One bad photo does not stop the others. */
+  private async uploadAll(year: number, files: NewFile[], progress?: SaveProgress): Promise<Map<string, Entry>> {
+    const byPhoto = Object.entries(Object.groupBy(files, (f) => f.photoId));
+    const out = new Map<string, Entry>();
+    const failed: unknown[] = [];
+    const worker = async () => {
+      for (let next = byPhoto.shift(); next; next = byPhoto.shift()) {
+        const [id, group] = next;
+        progress?.photo?.(id, "uploading");
+        try {
+          for (const file of group!) out.set(file.path, await this.upload(year, file, progress));
+          progress?.photo?.(id, "done");
+        } catch (e) {
+          failed.push(e);
+          progress?.photo?.(id, "failed");
+        }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    if (failed.length) {
+      const reason = failed[0] instanceof AppError && failed[0].kind !== "other" ? `${failed[0].message} ` : "";
+      throw new AppError("upload", `${reason}Có ${failed.length} hình chưa tải lên được nên chưa lưu gì. Bấm "Thử lại": những hình đã lên rồi không phải tải lại.`);
+    }
+    return out;
+  }
+
+  async save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
+    // Checked every time: photos must never reach a repository that was made public.
+    const response = await this.request(year, "", { expect: [404] });
+    if (response.status === 404) throw new AppError("missing-repo", `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`, year);
+    if ((await response.json()).private !== true) throw new AppError("public-repo", `Repo ${repoForYear(year)} đang để công khai nên app không lưu vào đó. Hãy đổi repo sang Private trong Settings của GitHub.`);
+
+    let repo = await this.repo(year);
+    if (repo.commit === null) {
+      // The Git Data API needs a first commit; the Contents API can create one.
+      await this.patiently(() => this.request(year, "/contents/README.md", { method: "PUT", expect: [409, 422], body: { message: "Start the year", content: toBase64(utf8(`# ${repoForYear(year)}\n\nPhotos and notes saved by Memories Calendar. Keep this repository private.\n`)) } }));
+      repo = await this.sync(repo);
+    }
+    const uploads = await this.uploadAll(year, files, progress);
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      repo = await this.sync(repo);
+      const result = await this.commit(repo, edits, uploads, message, progress);
+      if (result) {
+        this.repos.set(year, Promise.resolve(result.repo));
+        await this.remember(result.repo);
+        return result.days;
+      }
+      // Another computer saved first: read its version, merge again, retry.
+      repo.etag = null;
+      await this.options.sleep(attempt * 0.5);
+    }
+    throw new AppError("other", "Repo đang được máy khác ghi liên tục nên chưa lưu được. Bạn thử lại sau ít phút.");
+  }
+
+  /** Writes everything as one commit. Returns null when someone else committed in between. */
+  private async commit(repo: Repo, edits: DayEdit[], uploads: Map<string, Entry>, message: string, progress?: SaveProgress) {
+    const { year } = repo;
+    const items = new Map<string, TreeItem>();
+    const changed = new Map<string, Entry | null>();
+    const write = async (path: string, value: unknown) => {
+      const content = `${JSON.stringify(value, null, 2)}\n`, bytes = utf8(content), sha = await gitBlobSha(bytes);
+      if (repo.files.get(path)?.sha === sha) return;
+      items.set(path, { path, mode: "100644", type: "blob", content });
+      changed.set(path, { sha, size: bytes.length });
+      await this.options.cache.put(sha, bytes);
+    };
+    const remove = (path: string) => {
+      if (!repo.files.has(path)) return;
+      items.set(path, { path, mode: "100644", type: "blob", sha: null });
+      changed.set(path, null);
+    };
+
+    const days: Day[] = [];
+    for (const { base, mine } of edits) {
+      const folder = dayFolder(mine.date), theirs = await this.readDay(repo, mine.date);
+      const day = mergeDay(base, mine, theirs);
+      // A photo whose file was deleted elsewhere cannot be kept.
+      day.photos = day.photos.filter((p) => uploads.has(`${folder}/${p.original}`) || repo.files.has(`${folder}/${p.original}`));
+      day.comments = day.comments.filter((c) => day.photos.some((p) => p.id === c.photoId));
+      days.push(day);
+
+      const kept = new Set(day.photos.map((p) => p.id));
+      for (const p of day.photos) for (const file of [p.original, p.thumb, p.preview]) {
+        const path = `${folder}/${file}`, entry = file && uploads.get(path);
+        if (!entry || repo.files.get(path)?.sha === entry.sha) continue;
+        items.set(path, { path, mode: "100644", type: "blob", sha: entry.sha });
+        changed.set(path, entry);
+      }
+      for (const p of [...(base?.photos ?? []), ...(theirs?.photos ?? [])]) {
+        if (!kept.has(p.id)) for (const file of [p.original, p.thumb, p.preview]) if (file) remove(`${folder}/${file}`);
+      }
+      if (day.photos.length) await write(`${folder}/day.json`, day);
+      else remove(`${folder}/day.json`);
+    }
+    for (const month of new Set(days.map((d) => d.date.slice(5, 7)))) {
+      const mine = days.filter((d) => d.date.slice(5, 7) === month);
+      const others = (await this.readMonth(repo, month)).filter((s) => !mine.some((d) => d.date === s.date));
+      const summaries = [...others, ...mine.filter((d) => d.photos.length).map(summarize)].sort((a, b) => a.date.localeCompare(b.date));
+      if (summaries.length) await write(`${month}/index.json`, { days: summaries });
+      else remove(`${month}/index.json`);
+    }
+    if (!items.size) return { repo, days };
+
+    const post = async (path: string, body: unknown) => (await this.patiently(() => this.request(year, path, { method: "POST", body }), progress)).json();
+    const parent = await (await this.request(year, `/git/commits/${repo.commit}`)).json();
+    const tree = await post("/git/trees", { base_tree: parent.tree.sha, tree: [...items.values()] });
+    const commit = await post("/git/commits", { message, tree: tree.sha, parents: [repo.commit] });
+    // force: false makes GitHub refuse if the branch moved, which is how conflicts are noticed.
+    const moved = await this.patiently(() => this.request(year, `/git/refs/heads/${repo.branch}`, { method: "PATCH", body: { sha: commit.sha, force: false }, expect: [409, 422] }), progress);
+    if (!moved.ok) return null;
+
+    const next = new Map(repo.files);
+    for (const [path, entry] of changed) if (entry) next.set(path, entry); else next.delete(path);
+    return { repo: { ...repo, commit: commit.sha as string, etag: null, files: next }, days };
+  }
+}

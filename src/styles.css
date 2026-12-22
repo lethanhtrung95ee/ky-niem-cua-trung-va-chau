@@ -61,6 +61,25 @@ h1 { min-width: 4.5em; margin-right: 4px; font-size: 38px; font-weight: 800; lin
 .months-strip button:hover { background: var(--hover); }
 .months-strip .on { background: var(--button); color: var(--on-button); font-weight: 800; }
 
+/* Notices */
+a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+.small { font-size: 13px; }
+.error { color: var(--red); font-weight: 700; }
+.notice { display: flex; flex: none; align-items: center; gap: 10px; margin-bottom: 8px; padding: 12px 16px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.notice p { flex: 1; font-weight: 600; }
+.notice.column { flex-direction: column; align-items: flex-start; }
+.notice.column p { flex: none; font-weight: 500; }
+ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
+
+/* Login */
+.login { display: grid; place-items: center; min-height: 100dvh; padding: 16px; isolation: isolate; }
+.login-card { display: grid; gap: 14px; width: min(460px, 100%); padding: 28px; border-radius: 22px; background: var(--surface); box-shadow: 0 10px 50px #0005; }
+.login-card h1 { font-size: 30px; }
+.login-card label { display: grid; gap: 4px; font-weight: 700; }
+.login-card .primary { padding: 12px; text-align: center; }
+.login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.field, .login-card input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--dim); border-radius: 11px; background: none; font-weight: 500; }
+
 /* Month grid */
 .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .weekdays { flex: none; margin-bottom: 8px; padding: 3px 0; border-radius: 10px; background: var(--surface); font-size: 13px; font-weight: 600; }
@@ -142,6 +161,11 @@ dialog::backdrop { background: #000b; }
 .appearance h3 { margin-top: 16px; font-size: 15px; }
 .appearance .segments { margin: 12px 0 6px; }
 .appearance .segments button { flex: 1; text-align: center; }
+.menu { position: fixed; inset: auto; width: 280px; margin: 0; padding: 10px; border: 1px solid var(--frame); border-radius: 16px; background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #0007; }
+.menu p { padding: 6px 12px; }
+.menu button { display: block; width: 100%; padding: 9px 12px; border-radius: 9px; font-weight: 600; }
+.menu button:hover { background: var(--track); }
+.menu .danger { color: var(--red); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 10px; margin-top: 12px; }
 .tile { display: block; font-size: 14px; font-weight: 600; cursor: pointer; }
 .tile i { display: grid; place-items: center; height: 58px; margin-bottom: 4px; border: 1px solid var(--frame); border-radius: 10px; background: var(--track) center / cover; font: 600 26px "Manrope Variable"; }

@@ -15,14 +15,14 @@ function upcoming(today: DateKey, limit = 6) {
   return out.slice(0, limit);
 }
 
-interface Props { library: Library; month: number; index?: MonthIndex; hero?: MonthPhoto; today: DateKey; onOpen: (date: DateKey, photoId?: string) => void }
+interface Props { library: Library; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; today: DateKey; onOpen: (date: DateKey, photoId?: string) => void }
 
-export function MonthPane({ library, month, index, hero, today, onOpen }: Props) {
+export function MonthPane({ library, month, missing, index, hero, today, onOpen }: Props) {
   const holidays = useMemo(() => upcoming(today), [today]);
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, hero?.date, hero?.photo, "preview");
   const total = index?.days.reduce((n, d) => n + d.count, 0) ?? 0;
-  const heading = !index ? "Đang tải…" : total ? `${total} hình trong tháng ${month}` : `Tháng ${month} chưa có hình`;
+  const heading = !index && !missing ? "Đang tải…" : total ? `${total} hình trong tháng ${month}` : `Tháng ${month} chưa có hình`;
   const body = (
     <>
       <FadeImage className="month-photo" url={large ?? thumb} />

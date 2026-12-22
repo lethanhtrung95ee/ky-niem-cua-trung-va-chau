@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
+import { type Cache, memoryCache } from "./storage/cache.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
 import type { Day, DayEdit, MonthIndex, NewFile, PhotoRef, PhotoSize, SaveProgress, StorageProvider } from "./storage/types.ts";
 
@@ -10,6 +11,11 @@ export class Library {
   readonly provider: StorageProvider;
   problem: AppError | null = null;
   readonly authors = new Set<string>();
+  /** Years whose repository does not exist or cannot be reached with this token. */
+  readonly missingYears = new Set<number>();
+  /** Where personal things that do not belong in a repository are kept, such as the chosen wallpaper. */
+  readonly personal: Cache;
+  private failed = new Set<string>();
   private months = new Map<string, MonthIndex>();
   private days = new Map<DateKey, Day | null>();
   private pending = new Map<string, Promise<unknown>>();
@@ -17,8 +23,10 @@ export class Library {
   private listeners = new Set<() => void>();
   version = 0;
 
-  constructor(provider: StorageProvider) {
+  constructor(provider: StorageProvider, personal: Cache = memoryCache()) {
     this.provider = provider;
+    this.personal = personal;
+    provider.onWarning = (e) => this.report(e);
   }
 
   subscribe = (fn: () => void) => {
@@ -39,9 +47,13 @@ export class Library {
     this.changed();
   }
 
-  private load<T>(id: string, read: () => Promise<T>, store: (value: T) => void) {
-    if (this.pending.has(id)) return;
-    const work = read().then(store, (e) => this.report(e)).finally(() => {
+  private load<T>(id: string, year: number, read: () => Promise<T>, store: (value: T) => void) {
+    if (this.pending.has(id) || this.failed.has(id) || this.missingYears.has(year)) return;
+    const work = read().then(store, (e) => {
+      this.failed.add(id); // not asked for again until retry() or refresh()
+      if (toAppError(e).kind === "missing-repo") this.missingYears.add(year);
+      else this.report(e);
+    }).finally(() => {
       this.pending.delete(id);
       this.changed();
     });
@@ -53,10 +65,10 @@ export class Library {
 
   loadMonth(y: number, m: number) {
     const id = monthId(y, m);
-    if (!this.months.has(id)) this.load(`m${id}`, () => this.provider.getMonth(y, m), (v) => this.months.set(id, v));
+    if (!this.months.has(id)) this.load(`m${id}`, y, () => this.provider.getMonth(y, m), (v) => this.months.set(id, v));
   }
   loadDay(date: DateKey) {
-    if (!this.days.has(date)) this.load(`d${date}`, () => this.provider.getDay(date), (v) => this.setDay(date, v));
+    if (!this.days.has(date)) this.load(`d${date}`, yearOf(date), () => this.provider.getDay(date), (v) => this.setDay(date, v));
   }
   private setDay(date: DateKey, day: Day | null) {
     this.days.set(date, day);
@@ -86,10 +98,21 @@ export class Library {
     return saved;
   }
 
+  retry() {
+    this.failed.clear();
+    this.missingYears.clear();
+    this.problem = null;
+    this.changed();
+  }
+
   async refresh(year: number) {
     try {
-      if (await this.provider.refresh(year)) this.forget(year);
-      else if (this.problem?.kind === "network") this.dismissProblem();
+      if (await this.provider.refresh(year)) {
+        this.failed.clear();
+        this.missingYears.delete(year);
+        this.forget(year);
+      }
+      if (this.problem?.kind === "network") this.dismissProblem();
     } catch (e) {
       this.report(e);
     }
