@@ -1,0 +1,73 @@
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Holiday } from "../lib/holidays.ts";
+
+const PATHS = {
+  left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", plus: "M12 5v14M5 12h14", cross: "M6 6l12 12M18 6L6 18",
+  pin: "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z",
+};
+export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
+);
+
+export const background = (url?: string): CSSProperties => (url ? { backgroundImage: `url("${url}")` } : {});
+
+/** Shows a picture and cross-fades whenever the address changes, once the new one has loaded. */
+export function FadeImage({ url, className }: { url?: string; className: string }) {
+  const [layers, setLayers] = useState<{ id: number; url: string }[]>([]);
+  const next = useRef(0);
+  useEffect(() => {
+    if (!url) return setLayers([]);
+    let live = true;
+    const image = new Image();
+    image.onload = () => live && setLayers((l) => (l.at(-1)?.url === url ? l : [...l, { id: next.current++, url }]));
+    image.src = url;
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  return (
+    <div className={className}>
+      {layers.map((layer) => (
+        <i key={layer.id} style={background(layer.url)} onAnimationEnd={() => setLayers((l) => l.slice(Math.max(0, l.findIndex((x) => x.id === layer.id))))} />
+      ))}
+    </div>
+  );
+}
+
+/** One line of text that slowly runs back and forth when it does not fit. */
+export function Ticker({ children, className = "", title }: { children: ReactNode; className?: string; title: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!, text = el.firstElementChild as HTMLElement;
+    const measure = () => {
+      const extra = text.offsetWidth - el.clientWidth;
+      el.classList.toggle("moving", extra > 2);
+      el.style.setProperty("--shift", `${-extra}px`);
+      el.style.setProperty("--time", `${Math.max(4, extra / 10)}s`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, []);
+  return <span ref={box} className={`ticker ${className}`} title={title}><span>{children}</span></span>;
+}
+
+export const HolidayName = ({ holiday }: { holiday: Holiday }) => (
+  <span className={holiday.country === "US" ? "us" : "vn"}><b className="country">{holiday.country}</b>{holiday.name}</span>
+);
+
+/** A native modal dialog that is open for as long as it is rendered. */
+export function Dialog({ children, className, label, onClose }: { children: ReactNode; className?: string; label: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    if (!el.open) el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog ref={ref} className={className} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      {children}
+    </dialog>
+  );
+}

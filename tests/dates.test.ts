@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { addMonths, dayOf, daysInMonth, isDateKey, isWeekend, monthGrid, weekday } from "../src/lib/dates.ts";
+import { holidaysOn } from "../src/lib/holidays.ts";
+import { toLunar } from "../src/lib/lunar.ts";
+
+describe("month grid", () => {
+  it("has 42 slots and only days of that month, for 30 years", () => {
+    for (let y = 2010; y < 2040; y++)
+      for (let m = 1; m <= 12; m++) {
+        const grid = monthGrid(y, m), days = grid.filter((d) => d !== null);
+        expect(grid).toHaveLength(42);
+        expect(days.map(dayOf)).toEqual(Array.from({ length: daysInMonth(y, m) }, (_, i) => i + 1));
+        grid.forEach((d, i) => d && expect(isWeekend(d)).toBe(i % 7 > 4));
+      }
+  });
+  it("starts on Monday", () => {
+    expect(monthGrid(2026, 12).indexOf("2026-12-01")).toBe(1); // a Tuesday
+    expect(monthGrid(2026, 11).indexOf("2026-11-01")).toBe(6); // a Sunday
+    expect(weekday("2026-12-21")).toBe("Thứ Hai");
+  });
+  it("handles leap years and year ends", () => {
+    expect(daysInMonth(2028, 2)).toBe(29);
+    expect(addMonths(2026, 12, 1)).toEqual([2027, 1]);
+    expect(addMonths(2026, 1, -1)).toEqual([2025, 12]);
+    expect(isDateKey("2026-02-29")).toBe(false);
+    expect(isDateKey("2028-02-29")).toBe(true);
+  });
+});
+
+describe("holidays", () => {
+  const names = (k: string) => holidaysOn(k).map((h) => h.name);
+  it("knows the lunar new year", () => {
+    expect(names("2025-01-29")).toEqual(["Mùng 1 Tết"]);
+    expect(names("2026-02-17")).toEqual(["Mùng 1 Tết"]);
+    expect(names("2027-02-06")).toEqual(["Mùng 1 Tết"]);
+    expect(toLunar(2025, 7, 25)).toEqual({ day: 1, month: 6, leap: true });
+  });
+  it("puts US holidays first, in English", () => {
+    expect(names("2026-01-01")).toEqual(["New Year's Day", "Tết Dương lịch"]);
+    expect(names("2026-06-19")).toEqual(["Juneteenth", "Tết Đoan Ngọ"]);
+  });
+  it("finds US holidays that move", () => {
+    expect(names("2026-11-26")).toEqual(["Thanksgiving"]);
+    expect(names("2026-11-27")).toEqual(["Black Friday"]);
+    expect(names("2026-05-25")).toEqual(["Memorial Day"]);
+    expect(names("2027-05-31")).toEqual(["Memorial Day"]);
+    expect(names("2026-04-05")).toEqual(["Easter Sunday"]);
+  });
+});

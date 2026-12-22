@@ -1,0 +1,45 @@
+// Dates are plain "YYYY-MM-DD" strings: the local day where a photo was taken.
+export type DateKey = string;
+
+export const pad = (n: number) => String(n).padStart(2, "0");
+export const dateKey = (y: number, m: number, d: number): DateKey => `${y}-${pad(m)}-${pad(d)}`;
+export const yearOf = (key: DateKey) => Number(key.slice(0, 4));
+export const monthOf = (key: DateKey) => Number(key.slice(5, 7));
+export const dayOf = (key: DateKey) => Number(key.slice(8, 10));
+
+export const daysInMonth = (y: number, m: number) => new Date(y, m, 0).getDate();
+
+export function isDateKey(text: string): boolean {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return y >= 1900 && mo >= 1 && mo <= 12 && d >= 1 && d <= daysInMonth(y, mo);
+}
+
+export function addMonths(y: number, m: number, n: number): [number, number] {
+  const index = y * 12 + (m - 1) + n;
+  return [Math.floor(index / 12), (((index % 12) + 12) % 12) + 1];
+}
+
+/** Always 42 slots, Monday first, so the grid keeps its shape. Slots outside the month are null. */
+export function monthGrid(y: number, m: number): (DateKey | null)[] {
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const total = daysInMonth(y, m);
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = i - lead + 1;
+    return d >= 1 && d <= total ? dateKey(y, m, d) : null;
+  });
+}
+
+const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const weekdayIndex = (key: DateKey) => new Date(yearOf(key), monthOf(key) - 1, dayOf(key)).getDay();
+export const weekday = (key: DateKey) => WEEKDAYS[weekdayIndex(key)];
+export const isWeekend = (key: DateKey) => weekdayIndex(key) % 6 === 0;
+
+export const formatDate = (key: DateKey) => key.split("-").reverse().join("/");
+export const formatShort = (key: DateKey) => formatDate(key).slice(0, 5);
+export const formatLong = (key: DateKey) => `${weekday(key)}, ${formatDate(key)}`;
+
+export function today(now = new Date()): DateKey {
+  return dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}

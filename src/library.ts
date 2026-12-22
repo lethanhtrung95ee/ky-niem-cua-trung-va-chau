@@ -1,0 +1,123 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
+import { type AppError, toAppError } from "./storage/errors.ts";
+import type { Day, DayEdit, MonthIndex, NewFile, PhotoRef, PhotoSize, SaveProgress, StorageProvider } from "./storage/types.ts";
+
+const monthId = (y: number, m: number) => `${y}-${m}`;
+
+/** Holds what has been loaded so far and tells React when it changes. The UI talks only to this. */
+export class Library {
+  readonly provider: StorageProvider;
+  problem: AppError | null = null;
+  readonly authors = new Set<string>();
+  private months = new Map<string, MonthIndex>();
+  private days = new Map<DateKey, Day | null>();
+  private pending = new Map<string, Promise<unknown>>();
+  private urls = new Map<string, Promise<string>>();
+  private listeners = new Set<() => void>();
+  version = 0;
+
+  constructor(provider: StorageProvider) {
+    this.provider = provider;
+  }
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  };
+  private changed() {
+    this.version++;
+    this.listeners.forEach((fn) => fn());
+  }
+
+  report(error: unknown) {
+    this.problem = toAppError(error);
+    this.changed();
+  }
+  dismissProblem() {
+    this.problem = null;
+    this.changed();
+  }
+
+  private load<T>(id: string, read: () => Promise<T>, store: (value: T) => void) {
+    if (this.pending.has(id)) return;
+    const work = read().then(store, (e) => this.report(e)).finally(() => {
+      this.pending.delete(id);
+      this.changed();
+    });
+    this.pending.set(id, work);
+  }
+
+  month = (y: number, m: number) => this.months.get(monthId(y, m));
+  day = (date: DateKey) => this.days.get(date);
+
+  loadMonth(y: number, m: number) {
+    const id = monthId(y, m);
+    if (!this.months.has(id)) this.load(`m${id}`, () => this.provider.getMonth(y, m), (v) => this.months.set(id, v));
+  }
+  loadDay(date: DateKey) {
+    if (!this.days.has(date)) this.load(`d${date}`, () => this.provider.getDay(date), (v) => this.setDay(date, v));
+  }
+  private setDay(date: DateKey, day: Day | null) {
+    this.days.set(date, day);
+    day?.comments.forEach((c) => this.authors.add(c.author));
+  }
+
+  image(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<string> {
+    const key = `${date}/${photo.id}/${size}`;
+    let url = this.urls.get(key);
+    if (!url) {
+      url = this.provider.getImage(date, photo, size).then((b) => URL.createObjectURL(b));
+      url.catch(() => this.urls.delete(key));
+      this.urls.set(key, url);
+    }
+    return url;
+  }
+
+  async save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
+    const saved = await this.provider.save(year, edits, files, message, progress);
+    for (const day of saved) {
+      this.setDay(day.date, day.photos.length ? day : null);
+      const y = yearOf(day.date), m = monthOf(day.date);
+      this.months.set(monthId(y, m), await this.provider.getMonth(y, m));
+    }
+    this.problem = null;
+    this.changed();
+    return saved;
+  }
+
+  async refresh(year: number) {
+    try {
+      if (await this.provider.refresh(year)) this.forget(year);
+      else if (this.problem?.kind === "network") this.dismissProblem();
+    } catch (e) {
+      this.report(e);
+    }
+  }
+  /** Drops what was loaded for a year, so the screens on show ask for it again. */
+  forget(year: number) {
+    for (const id of [...this.months.keys()]) if (id.startsWith(`${year}-`)) this.months.delete(id);
+    for (const id of [...this.days.keys()]) if (yearOf(id) === year) this.days.delete(id);
+    this.changed();
+  }
+}
+
+export function useLibrary(library: Library): number {
+  return useSyncExternalStore(library.subscribe, () => library.version);
+}
+
+export function useImage(library: Library, date: DateKey | undefined, photo: PhotoRef | undefined, size: PhotoSize): string | undefined {
+  const key = photo && date ? `${date}/${photo.id}/${size}` : "";
+  const [loaded, setLoaded] = useState({ key: "", url: "" });
+  useEffect(() => {
+    if (!photo || !date) return;
+    let live = true;
+    library.image(date, photo, size).then((url) => live && setLoaded({ key, url }), () => {});
+    return () => {
+      live = false;
+    };
+    // key covers date, photo and size
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [library, key]);
+  return key && loaded.key === key ? loaded.url : undefined;
+}

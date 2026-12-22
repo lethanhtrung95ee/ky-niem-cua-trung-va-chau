@@ -1,0 +1,75 @@
+import type { DateKey } from "../lib/dates.ts";
+
+export interface PhotoLocation {
+  lat?: number; // decimal degrees, WGS84; missing when only a name was typed
+  lng?: number;
+  altitude?: number;
+  placeName?: string;
+  source: "exif" | "manual";
+}
+
+export interface Photo {
+  id: string; // first 16 hex digits of the original file's SHA-256
+  takenAt?: string; // local time where it was taken, e.g. "2026-12-19T17:05:00"
+  utcOffset?: string; // e.g. "+07:00"
+  name?: string;
+  original: string; // paths are relative to the day folder
+  thumb: string;
+  preview?: string; // missing when the original is already small enough to show
+  tone?: "light" | "dark"; // brightness behind the text in a calendar cell
+  note?: string;
+  location?: PhotoLocation;
+}
+
+export interface Comment { id: string; photoId: string; author: string; text: string; createdAt: string }
+
+export interface Day { date: DateKey; title: string; photos: Photo[]; comments: Comment[] }
+
+export type PhotoRef = Pick<Photo, "id" | "original" | "thumb" | "preview" | "tone">;
+export interface DaySummary { date: DateKey; title: string; count: number; photos: PhotoRef[] }
+export interface MonthIndex { days: DaySummary[] }
+
+/** What changed on one day: the version editing started from, and the edited version. */
+export interface DayEdit { base: Day | null; mine: Day }
+
+/** A file to upload. path is relative to the year repo, e.g. "12/21/thumbs/ab12.jpg". */
+export interface NewFile { path: string; blob: Blob; photoId: string }
+
+export type PhotoSize = "thumb" | "preview" | "original";
+
+export interface SaveProgress {
+  photo?: (photoId: string, state: "uploading" | "done" | "failed") => void;
+  status?: (text: string) => void;
+}
+
+export interface ExportFile { path: string; size: number; read: () => Promise<Blob> }
+
+export interface StorageProvider {
+  readonly kind: "mock" | "github";
+  getMonth(y: number, m: number): Promise<MonthIndex>;
+  getDay(date: DateKey): Promise<Day | null>;
+  getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob>;
+  /** All edits must be in the same year. Saves them together and returns what was stored. */
+  save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]>;
+  /** The day that already holds this photo, if any. */
+  findPhoto(year: number, id: string): Promise<DateKey | null>;
+  /** Looks for changes made elsewhere. Resolves to true when cached months and days are out of date. */
+  refresh(year: number): Promise<boolean>;
+  listForExport(year: number): Promise<ExportFile[]>;
+}
+
+export const dayFolder = (date: DateKey) => `${date.slice(5, 7)}/${date.slice(8, 10)}`;
+
+export function sortPhotos(photos: Photo[]): Photo[] {
+  // Array.sort is stable, so photos without a time keep the order they were added in, at the end.
+  return [...photos].sort((a, b) => (a.takenAt ?? "~").localeCompare(b.takenAt ?? "~"));
+}
+
+export function summarize(day: Day): DaySummary {
+  return {
+    date: day.date,
+    title: day.title,
+    count: day.photos.length,
+    photos: day.photos.map(({ id, original, thumb, preview, tone }) => ({ id, original, thumb, preview, tone })),
+  };
+}
