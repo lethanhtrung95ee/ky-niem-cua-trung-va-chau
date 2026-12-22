@@ -202,7 +202,7 @@ export function Calendar({ library, login, onForget }: Props) {
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
         {missing && <MissingRepo year={year} onRetry={() => library.retry()} />}
-        {view.mode === "year" ? <YearView library={library} year={year} onOpen={(m) => go({ year, month: m, mode: "month" })} /> : <>
+        {view.mode === "year" ? <YearView library={library} year={year} onOpen={(m) => go({ year, month: m, mode: "month" })} onPhoto={(p) => { go({ year, month: monthOf(p.date), mode: "month" }); setSelected({ date: p.date, photoId: p.photo.id, wholeMonth: true }); }} /> : <>
           <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
           <div className="grid">
           {grid.map((date, i) => date
@@ -212,7 +212,7 @@ export function Calendar({ library, login, onForget }: Props) {
         </>}
       </main>
       <section className="pane" aria-label="Tổng hợp tháng">
-        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={() => open({ date: inMonth[0].date, photoId: inMonth[0].photo.id, wholeMonth: true })} />
+        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
