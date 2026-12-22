@@ -28,10 +28,9 @@ export function Messages({ messages, names, busy, onDirty, onEdit, onDelete }: P
     <div key={m.id} className="message">
       <Avatar name={m.author} names={names} />
       <div>
-        <b>{m.author}</b>
         {editing === m.id
           ? <TextForm className="message-form" label="Sửa bình luận" placeholder="Bình luận" initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
-          : <p>{m.text}</p>}
+          : <p><b>{m.author}</b> {m.text}</p>}
       </div>
       {editing !== m.id && <span>
         <button aria-label="Sửa bình luận" title="Sửa" onClick={() => setEditing(m.id)}><Icon name="pencil" /></button>

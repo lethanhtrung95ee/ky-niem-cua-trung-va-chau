@@ -3,14 +3,14 @@
   --text: #17181b; --dim: #4d5159; --surface: #fff; --solid: #fff; --cell: #ffffffd1; --edge: #ffffffb3; --glow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #fff; --veil: linear-gradient(#f4f6f8d0, #f4f6f88c 30%, #f4f6f873);
   --line: #00000017; --frame: #0000002e; --hover: #0000000d; --track: #00000014;
   --button: #17181b; --on-button: #fff; --red: #b3221c; --us: #1b4c9c; --vn: #7a4100;
-  --bubble: #eef0f3;
+  --bubble: #eef0f3; --mat: #e6e7ea;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   --text: #f5f5f6; --dim: #b9bcc4; --surface: #17181cf2; --solid: #1c1d22; --cell: #12151cb0; --edge: #ffffff57; --glow: 0 0 2px #000c, 0 1px 6px #000c; --veil: linear-gradient(#0b0d12d0, #0b0d1299 40%, #0b0d1280);
   --line: #ffffff1f; --frame: #ffffff38; --hover: #ffffff14; --track: #ffffff14;
   --button: #f5f5f6; --on-button: #17181b; --red: #ff9a91; --us: #aecbff; --vn: #ffcb7d;
-  --bubble: #2a2c33;
+  --bubble: #2a2c33; --mat: #08090b;
   color-scheme: dark;
 }
 
@@ -157,10 +157,10 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .upcoming h3 { font-size: 18px; font-weight: 800; }
 .upcoming div { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; font-weight: 600; }
 .upcoming i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
-/* One day */
-.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; overflow: hidden; }
-.viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 430px; }
-.stage { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: #16181c; color: #fff; }
+/* One day: the photo and the page about it are two separate cards */
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 14px; overflow: hidden; background: var(--mat); }
+.viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 450px; gap: 14px; }
+.stage { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: #16181c; color: #fff; }
 .stage .blurred { opacity: .45; }
 .picture { position: relative; min-height: 0; }
 .picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -170,15 +170,6 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .stage .nav:hover { background: #000d; }
 .stage .previous { left: 16px; }
 .stage .next { right: 16px; }
-.stage-top { position: absolute; inset: 16px 16px auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
-.stage-top > * { pointer-events: auto; }
-.chip { display: flex; align-items: center; gap: 7px; min-width: 0; height: 40px; padding: 0 16px 0 12px; border-radius: 99px; background: #0009; font-weight: 600; }
-.chip:hover, .tools button:hover { background: #000d; }
-.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip time { color: #ffffffc4; font-variant-numeric: tabular-nums; }
-.tools { display: flex; gap: 2px; margin-left: auto; border-radius: 99px; background: #0009; }
-.tools button { display: grid; place-items: center; width: 44px; height: 40px; border-radius: 99px; }
-.tools button:last-child:hover { background: #c22f28; }
 .stage button:disabled { opacity: .5; }
 .strip { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 80px; background: #0006; }
 .strip > div { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -188,20 +179,32 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .strip .strip-add { display: grid; place-items: center; border: 2px dashed #ffffff80; background: none; opacity: 1; }
 .strip .strip-add:hover { border-color: #fff; background: #fff2; }
 .counter { position: absolute; right: 18px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.close { position: absolute; top: 16px; right: 16px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--track); }
-.close:hover { background: var(--frame); }
+.close { position: absolute; top: 28px; right: 30px; z-index: 1; }
+.close, .tools button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+:is(.close, .tools button):hover { background: var(--track); }
+.tools button:disabled { opacity: .4; cursor: default; }
+:is(.close, .tools) .icon { width: 24px; height: 24px; }
 
 /* The page of a day */
-.viewer-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.page { display: grid; flex: 1; align-content: start; gap: 30px; min-height: 0; padding: 28px 28px 24px; overflow: auto; scrollbar-width: thin; }
-.page h3 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; font-size: 17px; font-weight: 700; }
-.page h3 span { color: var(--dim); font: 600 14px/1 "Manrope Variable", sans-serif; }
-.page section { padding-top: 24px; border-top: 1px solid var(--line); }
-.date-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 24px; padding-right: 44px; color: var(--dim); font-size: 14px; }
-.date-line b { font-weight: 700; }
+.viewer-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--solid); box-shadow: 0 0 0 1px var(--line); }
+.tools { display: flex; flex: none; gap: 6px; min-height: 58px; padding: 14px 14px 0; }
+.page { display: grid; flex: 1; align-content: start; gap: 24px; min-height: 0; padding: 14px 26px 24px; overflow: auto; scrollbar-width: thin; }
+.page h3 { font: 700 16px/1.4 "Manrope Variable", sans-serif; }
+.page header h3 { margin-top: 18px; }
+.page h3 button { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.page h3 .icon { width: 22px; height: 22px; transition: transform .2s; }
+.page h3 [aria-expanded="false"] .icon { transform: rotate(-90deg); }
+.page section { padding-top: 20px; border-top: 1px solid var(--line); }
+.page section > .muted { margin-top: 6px; }
+.date-line, .where { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--dim); font-size: 14px; }
+.date-line b { color: var(--text); font-weight: 700; }
+.where { gap: 6px; margin-top: 3px; font-weight: 600; }
+.where:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.where .icon { width: 15px; height: 15px; }
+.where time { font-variant-numeric: tabular-nums; }
 .day-title, .day-note { display: block; width: 100%; overflow-wrap: anywhere; cursor: text; }
-.day-title { margin-top: 18px; font-size: 32px; font-weight: 800; line-height: 1.16; letter-spacing: -.02em; }
-.day-note { margin-top: 10px; font-size: 17px; line-height: 1.65; white-space: pre-wrap; }
+.day-title { margin-top: 10px; font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.day-note { margin-top: 4px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
 :is(.day-title, .day-note).empty { color: var(--dim); font-weight: 500; }
 .day-title.empty { font-size: 26px; font-weight: 600; }
 :is(.day-title, .day-note) .icon { width: 15px; height: 15px; margin-left: 8px; color: var(--dim); opacity: 0; }
@@ -214,17 +217,18 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .text-form-end small { margin-right: auto; color: var(--dim); font-weight: 600; }
 .text-form-end .button { padding: 6px 14px; }
 .text-form-end .primary:disabled { opacity: .4; }
-.title-form { margin-top: 18px; }
+.title-form { margin-top: 10px; }
 .title-form textarea { padding-bottom: 6px; border-bottom: 2px solid var(--text); font: 800 28px/1.18 var(--display); letter-spacing: -.02em; }
-.note-form { margin-top: 12px; padding: 12px 14px 10px; border-radius: 14px; box-shadow: 0 0 0 2px var(--text); }
-.note-form textarea { min-height: 84px; font-size: 17px; line-height: 1.65; }
-.message { display: grid; grid-template-columns: 34px minmax(0, auto) auto; justify-content: start; gap: 10px; margin-top: 12px; }
+.note-form { margin-top: 8px; padding: 12px 14px 10px; border-radius: 14px; box-shadow: 0 0 0 2px var(--text); }
+.note-form textarea { min-height: 78px; font-size: 16px; line-height: 1.6; }
+.message { display: grid; grid-template-columns: 34px minmax(0, auto) auto; justify-content: start; gap: 10px; margin-top: 14px; }
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font: 700 15px/1 "Manrope Variable", sans-serif; }
-.message > div { padding: 8px 14px 10px; border-radius: 4px 16px 16px; background: var(--bubble); overflow-wrap: anywhere; }
+.message > div { padding-top: 5px; overflow-wrap: anywhere; }
 .message:has(form) { grid-template-columns: 34px minmax(0, 1fr); }
-.message b { display: block; font-size: 13px; font-weight: 700; }
+.message b { margin-right: 3px; font-weight: 700; }
+.message-form { padding: 6px 12px 8px; border-radius: 14px; box-shadow: 0 0 0 2px var(--text); }
 .message :is(p, textarea) { font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
-.message span { display: flex; align-self: center; opacity: 0; }
+.message span { display: flex; align-self: start; margin-top: 2px; opacity: 0; }
 .message:is(:hover, :focus-within) span { opacity: 1; }
 .message span button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--dim); }
 .message span button:hover { background: var(--track); color: var(--text); }
@@ -359,15 +363,15 @@ dialog::backdrop { background: #000b; }
   .pane { padding: 0 8px 8px; }
   .month-card { display: block; }
   .month-photo { aspect-ratio: 4 / 3; }
-  .viewer { overflow: auto; }
-  .viewer[open] { grid-template: 68dvh auto / minmax(0, 1fr); }
+  .viewer { padding: 0; overflow: auto; background: var(--solid); }
+  .viewer[open] { grid-template: 68dvh auto / minmax(0, 1fr); gap: 0; }
+  .stage { border-radius: 0 0 22px 22px; }
   .viewer .close { position: fixed; top: 12px; right: 12px; background: #000a; color: #fff; }
-  .stage-top { inset: 12px 64px auto 12px; }
   .strip { justify-content: start; padding: 10px 62px 10px 10px; }
   .counter { right: 12px; }
-  .viewer-side { min-height: max-content; }
-  .page { flex: 1 0 auto; padding: 22px 18px 18px; overflow: visible; }
-  .date-line { padding-right: 0; }
+  .viewer-side { min-height: max-content; overflow: visible; border-radius: 0; box-shadow: none; }
+  .tools { padding: 8px 8px 0; }
+  .page { flex: 1 0 auto; padding: 8px 18px 18px; overflow: visible; }
   .composer { position: sticky; bottom: 0; padding: 10px 12px 14px; background: var(--solid); }
   .year-grid { grid-template-columns: 1fr 1fr; }
   .notice { flex-wrap: wrap; }
