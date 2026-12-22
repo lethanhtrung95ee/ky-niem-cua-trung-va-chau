@@ -1,6 +1,6 @@
 # Memories Calendar
 
-Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, ghi chú và lời nhắn.
+Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, mô tả và bình luận.
 
 Mở app: <https://lethanhtrung95ee.github.io/memories-calendar/>
 
@@ -43,7 +43,7 @@ Dữ liệu trong mỗi repo năm:
 
 ```
 12/index.json            tóm tắt tháng 12
-12/21/day.json           tiêu đề, hình, ghi chú, lời nhắn
+12/21/day.json           tiêu đề, hình, mô tả, bình luận
 12/21/originals/         ảnh gốc, giữ nguyên
 12/21/previews/          bản xem khoảng 2.000 px cho ảnh lớn và HEIC
 12/21/thumbs/            hình nhỏ cho lịch

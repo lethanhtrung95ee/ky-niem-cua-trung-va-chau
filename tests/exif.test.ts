@@ -34,14 +34,14 @@ describe("EXIF", () => {
 });
 
 describe("which day a photo goes to", () => {
-  it("uses the EXIF date, or the cell it was dropped on, or asks", () => {
-    expect(draftFrom(prepared("1", "d.webp"), "", "").date).toBe("2026-12-21"); // 23:59 stays on its own day
-    expect(draftFrom(prepared("1", "d.webp"), "", "2026-12-05").date).toBe("2026-12-05");
-    expect(draftFrom(prepared("1", "plain.jpg"), "", "").date).toBe("");
+  it("uses the EXIF date, or the cell it was dropped on, or today", () => {
+    expect(draftFrom(prepared("1", "d.webp"), "", "", "2026-12-22").date).toBe("2026-12-21"); // 23:59 stays on its own day
+    expect(draftFrom(prepared("1", "d.webp"), "", "2026-12-05", "2026-12-22").date).toBe("2026-12-05");
+    expect(draftFrom(prepared("1", "plain.jpg"), "", "", "2026-12-22")).toMatchObject({ date: "2026-12-22", guessed: true });
   });
   it("splits five photos of three days, across years, into one save per year", async () => {
-    const drafts = ["a.jpg", "b.jpg", "c.png", "d.webp"].map((n, i) => draftFrom(prepared(String(i), n), "", ""));
-    drafts.push(draftFrom(prepared("9", "plain.jpg"), "", "2027-01-01"));
+    const drafts = ["a.jpg", "b.jpg", "c.png", "d.webp"].map((n, i) => draftFrom(prepared(String(i), n), "", "", "2026-12-22"));
+    drafts.push(draftFrom(prepared("9", "plain.jpg"), "", "2027-01-01", "2026-12-22"));
     const saves = await planSaves(drafts, async () => null);
     expect(saves.map((s) => [s.year, s.edits.map((e) => [e.mine.date, e.mine.photos.map((p) => p.id)])])).toEqual([
       [2026, [["2026-12-19", ["1", "0"]], ["2026-12-20", ["2"]], ["2026-12-21", ["3"]]]],

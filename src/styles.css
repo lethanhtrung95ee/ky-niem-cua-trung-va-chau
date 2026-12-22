@@ -1,16 +1,16 @@
 :root {
-  --display: "Bricolage Grotesque Variable", "Manrope Variable", sans-serif; --hand: "Playpen Sans Variable", "Manrope Variable", sans-serif;
+  --display: "Bricolage Grotesque Variable", "Manrope Variable", sans-serif;
   --text: #17181b; --dim: #4d5159; --surface: #fff; --solid: #fff; --cell: #ffffffd1; --edge: #ffffffb3; --glow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #fff; --veil: linear-gradient(#f4f6f8d0, #f4f6f88c 30%, #f4f6f873);
   --line: #00000017; --frame: #0000002e; --hover: #0000000d; --track: #00000014;
   --button: #17181b; --on-button: #fff; --red: #b3221c; --us: #1b4c9c; --vn: #7a4100;
-  --paper: #fbf4e4; --rule: #d9c9a4; --bubble: #eef0f3; --band: #b8322a;
+  --bubble: #eef0f3;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   --text: #f5f5f6; --dim: #b9bcc4; --surface: #17181cf2; --solid: #1c1d22; --cell: #12151cb0; --edge: #ffffff57; --glow: 0 0 2px #000c, 0 1px 6px #000c; --veil: linear-gradient(#0b0d12d0, #0b0d1299 40%, #0b0d1280);
   --line: #ffffff1f; --frame: #ffffff38; --hover: #ffffff14; --track: #ffffff14;
   --button: #f5f5f6; --on-button: #17181b; --red: #ff9a91; --us: #aecbff; --vn: #ffcb7d;
-  --paper: #29251d; --rule: #4a4333; --bubble: #2a2c33; --band: #b8322a;
+  --bubble: #2a2c33;
   color-scheme: dark;
 }
 
@@ -19,7 +19,7 @@ body { margin: 0; background: var(--solid); color: var(--text); font: 500 15px/1
 button, input, textarea { font: inherit; color: inherit; }
 button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3, .number, .leaf, .day-title, .year-number, .month-tile b { font-family: var(--display); }
+h1, h2, h3, .number, .day-title, .year-number, .month-tile b { font-family: var(--display); }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .muted { color: var(--dim); font-weight: 600; }
@@ -190,21 +190,19 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 /* The page of a day */
 .viewer-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .page { display: grid; flex: 1; align-content: start; gap: 30px; min-height: 0; padding: 28px 28px 24px; overflow: auto; scrollbar-width: thin; }
-.page h3 { margin-bottom: 12px; font-size: 18px; font-weight: 700; }
-.page-head { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 22px; min-height: 40px; padding-right: 44px; }
-.leaf { display: grid; justify-items: center; overflow: hidden; border-radius: 12px; background: var(--solid); box-shadow: 0 0 0 1px var(--frame), 0 6px 18px #0000001f; text-align: center; }
-.leaf span { width: 100%; padding: 5px 0; background: var(--band); color: #fff; font-size: 14px; font-weight: 700; }
-.leaf b { margin-top: 8px; font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
-.leaf strong { font-size: 15px; font-weight: 700; }
-.leaf small { width: calc(100% - 20px); margin-top: 7px; padding: 5px 0 7px; border-top: 1px dashed var(--frame); color: var(--dim); font: 600 12px/1.3 "Manrope Variable", sans-serif; }
-.leaf.weekend :is(b, strong) { color: var(--red); }
-.day-title { display: block; width: 100%; font-size: 30px; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.day-title .icon { width: 16px; height: 16px; margin-left: 8px; color: var(--dim); opacity: 0; }
-.day-title:is(:hover, :focus-visible) .icon { opacity: 1; }
-.date-holidays { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 14px; font-weight: 700; }
-.ghost { display: flex; align-items: center; gap: 8px; margin: -6px -12px; padding: 8px 12px; border-radius: 10px; color: var(--dim); font-weight: 600; }
-.ghost:hover { background: var(--track); color: var(--text); }
-.ghost .icon { width: 16px; height: 16px; }
+.page h3 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; font-size: 17px; font-weight: 700; }
+.page h3 span { color: var(--dim); font: 600 14px/1 "Manrope Variable", sans-serif; }
+.page section { padding-top: 24px; border-top: 1px solid var(--line); }
+.date-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 24px; padding-right: 44px; color: var(--dim); font-size: 14px; }
+.date-line b { font-weight: 700; }
+.day-title, .day-note { display: block; width: 100%; overflow-wrap: anywhere; cursor: text; }
+.day-title { margin-top: 18px; font-size: 32px; font-weight: 800; line-height: 1.16; letter-spacing: -.02em; }
+.day-note { margin-top: 10px; font-size: 17px; line-height: 1.65; white-space: pre-wrap; }
+:is(.day-title, .day-note).empty { color: var(--dim); font-weight: 500; }
+.day-title.empty { font-size: 26px; font-weight: 600; }
+:is(.day-title, .day-note) .icon { width: 15px; height: 15px; margin-left: 8px; color: var(--dim); opacity: 0; }
+:is(.day-title, .day-note):is(:hover, :focus-visible, .empty) .icon { opacity: 1; }
+.date-holidays { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 14px; font-size: 14px; font-weight: 700; }
 .text-form :is(input, textarea) { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; }
 .text-form textarea { resize: none; field-sizing: content; }
 .text-form ::placeholder, .composer ::placeholder { color: var(--dim); opacity: 1; }
@@ -212,21 +210,16 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .text-form-end small { margin-right: auto; color: var(--dim); font-weight: 600; }
 .text-form-end .button { padding: 6px 14px; }
 .text-form-end .primary:disabled { opacity: .4; }
-.title-form textarea { padding-bottom: 6px; border-bottom: 2px solid var(--text); font: 800 24px/1.2 var(--display); letter-spacing: -.02em; }
-.title-form .text-form-end { flex-wrap: wrap; }
-.title-form small { flex: 1 0 100%; }
-/* Ruled like a notebook: each line of writing sits on a line */
-.paper { display: block; width: 100%; padding: 14px 20px 18px; border-radius: 4px 14px 14px 4px; box-shadow: inset 4px 0 0 var(--band); background: linear-gradient(#0000 28px, var(--rule) 28px 29px, #0000 29px) 0 0 / 100% 31px, var(--paper); background-clip: content-box, border-box; background-origin: content-box, border-box; }
-button.paper, .paper textarea { font: 400 17px/31px var(--hand); white-space: pre-wrap; overflow-wrap: anywhere; }
-button.paper { cursor: text; }
-.paper textarea { min-height: 93px; }
-.paper .text-form-end { padding-top: 8px; margin: 0 -8px; background: var(--paper); }
+.title-form { margin-top: 18px; }
+.title-form textarea { padding-bottom: 6px; border-bottom: 2px solid var(--text); font: 800 28px/1.18 var(--display); letter-spacing: -.02em; }
+.note-form { margin-top: 12px; padding: 12px 14px 10px; border-radius: 14px; box-shadow: 0 0 0 2px var(--text); }
+.note-form textarea { min-height: 84px; font-size: 17px; line-height: 1.65; }
 .message { display: grid; grid-template-columns: 34px minmax(0, auto) auto; justify-content: start; gap: 10px; margin-top: 12px; }
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font: 700 15px/1 "Manrope Variable", sans-serif; }
 .message > div { padding: 8px 14px 10px; border-radius: 4px 16px 16px; background: var(--bubble); overflow-wrap: anywhere; }
 .message:has(form) { grid-template-columns: 34px minmax(0, 1fr); }
 .message b { display: block; font-size: 13px; font-weight: 700; }
-.message :is(p, textarea) { font: 400 16px/1.55 var(--hand); white-space: pre-wrap; }
+.message :is(p, textarea) { font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
 .message span { display: flex; align-self: center; opacity: 0; }
 .message:is(:hover, :focus-within) span { opacity: 1; }
 .message span button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--dim); }
@@ -237,7 +230,7 @@ button.paper { cursor: text; }
 .composer label input { flex: 1; min-width: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--text); border-radius: 0; outline: 0; background: none; font-weight: 600; }
 .composer > div { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border-radius: 24px; background: var(--bubble); }
 .composer > div:focus-within { box-shadow: 0 0 0 2px var(--text); }
-.composer textarea { flex: 1; min-width: 0; max-height: 30dvh; padding: 5px 8px; border: 0; outline: 0; background: none; font: 400 16px/1.5 var(--hand); resize: none; field-sizing: content; }
+.composer textarea { flex: 1; min-width: 0; max-height: 30dvh; padding: 5px 8px; border: 0; outline: 0; background: none; font-size: 16px; resize: none; field-sizing: content; }
 .send { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--button); color: var(--on-button); }
 .send:disabled { opacity: .25; cursor: default; }
 .link:disabled { opacity: .5; cursor: default; }
@@ -274,12 +267,11 @@ dialog::backdrop { background: #000b; }
 .add-more { display: flex; align-items: center; justify-content: center; gap: 8px; height: 64px; border: 2px dashed var(--dim); border-radius: 16px; font-weight: 700; cursor: pointer; }
 .draft-group { padding: 16px; border-radius: 16px; background: var(--track); }
 .draft-group > b { display: block; margin-bottom: 10px; font-size: 17px; font-weight: 800; }
-.draft-group.missing > b { color: var(--red); }
-.missing input[type="date"] { border: 2px solid var(--red); }
+.draft-group > b + .small { margin: -6px 0 10px; }
 .draft-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .draft-fields input { width: 170px; }
 .draft-fields .place { display: flex; align-items: center; gap: 7px; width: auto; font-weight: 600; }
-.draft-fields .link { margin-left: auto; }
+.draft-fields .link:not(.here) { margin-left: auto; }
 .draft-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
 .draft-photos > div { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 11px; background: var(--track) center / cover; }
 .draft-photos button { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #000b; color: #fff; }
@@ -319,7 +311,7 @@ dialog::backdrop { background: #000b; }
   .month-photo { height: 100%; }
 }
 @media (hover: none) {
-  .day-title .icon, .message span { opacity: .7; }
+  :is(.day-title, .day-note) .icon, .message span { opacity: .7; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker.moving > span { animation: none; }
@@ -369,7 +361,7 @@ dialog::backdrop { background: #000b; }
   .counter { right: 12px; }
   .viewer-side { min-height: max-content; }
   .page { flex: 1 0 auto; padding: 22px 18px 18px; overflow: visible; }
-  .page-head { grid-template-columns: 104px minmax(0, 1fr); gap: 18px; padding-right: 0; }
+  .date-line { padding-right: 0; }
   .composer { position: sticky; bottom: 0; padding: 10px 12px 14px; background: var(--solid); }
   .year-grid { grid-template-columns: 1fr 1fr; }
   .notice { flex-wrap: wrap; }

@@ -7,18 +7,21 @@ import type { PreparedPhoto } from "./images.ts";
 export interface Draft {
   photo: PreparedPhoto;
   url: string;
-  date: DateKey | ""; // empty until the user picks one, when the file does not say
+  date: DateKey;
+  guessed: boolean; // the file does not say when it was taken, so the date is today
+  twin?: string; // set when the very same picture is in the calendar or was chosen already
+  placed?: boolean; // the user chose the location, or chose to have none
   group: string;
   location?: PhotoLocation;
   state?: "uploading" | "done" | "failed";
 }
 
-/** The day a photo belongs to: the cell it was dropped on, otherwise its EXIF date. */
-export function draftFrom(photo: PreparedPhoto, url: string, day: DateKey | ""): Draft {
+/** The day a photo belongs to: the cell it was dropped on, otherwise its EXIF date, otherwise today. */
+export function draftFrom(photo: PreparedPhoto, url: string, day: DateKey | "", today: DateKey): Draft {
   const { lat, lng, altitude, takenAt } = photo.exif;
-  const date = day || takenAt?.slice(0, 10) || "";
+  const date = day || takenAt?.slice(0, 10) || today;
   const location = lat !== undefined && lng !== undefined ? { lat, lng, ...(altitude !== undefined && { altitude }), source: "exif" as const } : undefined;
-  return { photo, url, date, group: date || "?", location };
+  return { photo, url, date, guessed: !day && !takenAt, group: date, location };
 }
 
 export function toPhoto({ photo, location }: Draft): Photo {

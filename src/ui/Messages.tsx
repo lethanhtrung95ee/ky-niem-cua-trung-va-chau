@@ -30,12 +30,12 @@ export function Messages({ messages, names, busy, onDirty, onEdit, onDelete }: P
       <div>
         <b>{m.author}</b>
         {editing === m.id
-          ? <TextForm className="message-form" label="Sửa lời nhắn" placeholder="Lời nhắn" initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
+          ? <TextForm className="message-form" label="Sửa bình luận" placeholder="Bình luận" initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
           : <p>{m.text}</p>}
       </div>
       {editing !== m.id && <span>
-        <button aria-label="Sửa lời nhắn" title="Sửa" onClick={() => setEditing(m.id)}><Icon name="pencil" /></button>
-        <button aria-label="Xóa lời nhắn" title="Xóa" disabled={busy} onClick={() => onDelete(m)}><Icon name="trash" /></button>
+        <button aria-label="Sửa bình luận" title="Sửa" onClick={() => setEditing(m.id)}><Icon name="pencil" /></button>
+        <button aria-label="Xóa bình luận" title="Xóa" disabled={busy} onClick={() => onDelete(m)}><Icon name="trash" /></button>
       </span>}
     </div>
   ));
@@ -78,7 +78,7 @@ export function Composer({ names, onDirty, onSend }: { names: string[]; onDirty:
     } else if (event.key === "Escape" && text) {
       event.stopPropagation();
       event.preventDefault();
-      if (!confirm("Bỏ lời nhắn đang viết?")) return;
+      if (!confirm("Bỏ bình luận đang viết?")) return;
       setText("");
       onDirty(false);
     }
@@ -88,8 +88,8 @@ export function Composer({ names, onDirty, onSend }: { names: string[]; onDirty:
       {showName && <label>Bạn tên gì? <input ref={nameBox} value={author} onChange={(e) => { setAsking(true); setAuthor(e.target.value); }} placeholder="Ví dụ: Trung" list="message-names" maxLength={60} autoFocus={asking && !text} /></label>}
       <datalist id="message-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
       <div>
-        {author.trim() && <button type="button" title={`${author.trim()} – bấm để đổi tên`} aria-label="Đổi tên người nhắn" onClick={() => setAsking(!asking)}><Avatar name={author} names={names} /></button>}
-        <textarea value={text} rows={1} maxLength={10_000} disabled={busy} placeholder="Nhắn vài lời…" aria-label="Lời nhắn" onChange={(e) => { setText(e.target.value); onDirty(!!e.target.value); }} />
+        {author.trim() && <button type="button" title={`${author.trim()} – bấm để đổi tên`} aria-label="Đổi tên người viết" onClick={() => setAsking(!asking)}><Avatar name={author} names={names} /></button>}
+        <textarea value={text} rows={1} maxLength={10_000} disabled={busy} placeholder="Viết bình luận…" aria-label="Bình luận" onChange={(e) => { setText(e.target.value); onDirty(!!e.target.value); }} />
         <button className="send" aria-label="Gửi" title="Gửi" disabled={busy || !text.trim()}><Icon name="send" /></button>
       </div>
     </form>

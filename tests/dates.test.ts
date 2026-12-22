@@ -35,13 +35,15 @@ describe("holidays", () => {
     expect(names("2027-02-06")).toEqual(["Mùng 1 Tết"]);
     expect(toLunar(2025, 7, 25)).toEqual({ day: 1, month: 6, leap: true });
   });
-  it("puts US holidays first, in English", () => {
-    expect(names("2026-01-01")).toEqual(["Tết Dương lịch"]);
-    expect(names("2026-06-19")).toEqual(["Juneteenth", "Tết Đoan Ngọ"]);
+  it("names only the US holiday on a day that has both", () => {
+    expect(names("2026-01-01")).toEqual(["New Year's Day"]);
+    expect(names("2027-02-14")).toEqual(["Valentine's Day"]);
+  });
+  it("leaves out the smaller ones", () => {
+    for (const day of ["2026-12-22", "2026-11-20", "2026-06-19", "2027-01-18", "2026-11-27"]) expect(names(day)).toEqual([]);
   });
   it("finds US holidays that move", () => {
     expect(names("2026-11-26")).toEqual(["Thanksgiving"]);
-    expect(names("2026-11-27")).toEqual(["Black Friday"]);
     expect(names("2026-05-25")).toEqual(["Memorial Day"]);
     expect(names("2027-05-31")).toEqual(["Memorial Day"]);
     expect(names("2026-04-05")).toEqual(["Easter Sunday"]);

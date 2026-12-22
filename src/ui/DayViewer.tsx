@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type DateKey, dayOf, formatDate, formatShort, isWeekend, monthOf, weekday, yearOf } from "../lib/dates.ts";
+import { type DateKey, dayOf, formatDate, formatShort, monthOf, weekday, yearOf } from "../lib/dates.ts";
 import { downloadBlob } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { toLunar } from "../lib/lunar.ts";
@@ -115,7 +115,7 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
       <div className="viewer-side">
         {day
           ? <DayPage key={date} library={library} day={day} busy={busy} error={error} save={save} onDirty={onDirty} />
-          : <div className="page"><div className="page-head"><Leaf date={date} /></div><p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p></div>}
+          : <div className="page"><header><DateLine date={date} /></header><p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p></div>}
       </div>
       {placing && photo && <LocationDialog current={photo.location} count={1} onClose={() => setPlacing(false)} onPick={setLocation} />}
     </Dialog>
@@ -124,17 +124,9 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
 
 type Save = (message: string, change: (copy: Day) => void) => Promise<void>;
 
-/** The date as a leaf of a Vietnamese tear-off calendar, with the lunar date at its foot. */
-function Leaf({ date }: { date: DateKey }) {
+function DateLine({ date }: { date: DateKey }) {
   const lunar = toLunar(yearOf(date), monthOf(date), dayOf(date));
-  return (
-    <div className={`leaf ${isWeekend(date) ? "weekend" : ""}`}>
-      <span>Tháng {monthOf(date)}</span>
-      <b>{dayOf(date)}</b>
-      <strong>{weekday(date)}</strong>
-      <small>{lunar.day}/{lunar.month}{lunar.leap && " nhuận"} âm lịch</small>
-    </div>
-  );
+  return <p className="date-line"><b>{weekday(date)}, {formatDate(date)}</b><span>{lunar.day}/{lunar.month}{lunar.leap && " nhuận"} âm lịch</span></p>;
 }
 
 function DayPage({ library, day, busy, error, save, onDirty }: { library: Library; day: Day; busy: boolean; error: string; save: Save; onDirty: (dirty: boolean) => void }) {
@@ -147,34 +139,25 @@ function DayPage({ library, day, busy, error, save, onDirty }: { library: Librar
     onDirty(unsaved.current.size > 0);
   };
   const removeMessage = (m: Comment) => {
-    if (confirm(`Xóa lời nhắn của ${m.author}?`)) save("Delete comment", (d) => { d.comments = d.comments.filter((x) => x.id !== m.id); }).catch(() => {});
+    if (confirm(`Xóa bình luận của ${m.author}?`)) save("Delete comment", (d) => { d.comments = d.comments.filter((x) => x.id !== m.id); }).catch(() => {});
   };
   return (
     <>
       <div className="page">
-        <div className="page-head">
-          <Leaf date={day.date} />
-          <div>
-            {editing === "title"
-              ? <TextForm className="title-form" label="Tên của ngày này" placeholder="Ví dụ: Sinh nhật mẹ" hint="Hiện trên ô lịch" initial={day.title} onDirty={(d) => mark("title", d)} onClose={() => setEditing("")} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
-              : day.title
-                ? <button className="day-title" title="Bấm để sửa tên của ngày" onClick={() => setEditing("title")}>{day.title}<Icon name="pencil" /></button>
-                : <button className="ghost" onClick={() => setEditing("title")}><Icon name="plus" />Đặt tên cho ngày này</button>}
-            {holidays.length > 0 && <p className="date-holidays">{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
-          </div>
-        </div>
+        <header>
+          <DateLine date={day.date} />
+          {editing === "title"
+            ? <TextForm className="title-form" label="Tiêu đề" placeholder="Tiêu đề" initial={day.title} onDirty={(d) => mark("title", d)} onClose={() => setEditing("")} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
+            : <button className={`day-title ${day.title ? "" : "empty"}`} title="Bấm để sửa tiêu đề" onClick={() => setEditing("title")}>{day.title || "Thêm tiêu đề"}<Icon name="pencil" /></button>}
+          {editing === "note"
+            ? <TextForm className="note-form" label="Mô tả" placeholder="Hôm đó đi đâu, với ai, có gì vui?" initial={day.note ?? ""} multiline onDirty={(d) => mark("note", d)} onClose={() => setEditing("")} onSave={(text) => save("Edit note", (d) => { if (text) d.note = text; else delete d.note; })} />
+            : <button className={`day-note ${day.note ? "" : "empty"}`} title="Bấm để sửa mô tả" onClick={() => setEditing("note")}>{day.note || "Thêm mô tả"}<Icon name="pencil" /></button>}
+          {holidays.length > 0 && <p className="date-holidays">{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
+        </header>
         {error && <p className="error" role="alert">{error}</p>}
         <section>
-          <h3>Nhật ký</h3>
-          {editing === "note"
-            ? <TextForm className="paper" label="Nhật ký của ngày này" placeholder="Hôm đó đi đâu, với ai, có gì vui?" initial={day.note ?? ""} multiline onDirty={(d) => mark("note", d)} onClose={() => setEditing("")} onSave={(text) => save("Edit note", (d) => { if (text) d.note = text; else delete d.note; })} />
-            : day.note
-              ? <button className="paper" title="Bấm để viết tiếp" onClick={() => setEditing("note")}>{day.note}</button>
-              : <button className="ghost" onClick={() => setEditing("note")}><Icon name="pencil" />Kể lại chuyện hôm đó</button>}
-        </section>
-        <section>
-          <h3>Lời nhắn</h3>
-          {day.comments.length === 0 && <p className="muted">Chưa có ai nhắn gì. Viết lời đầu tiên ở ô bên dưới.</p>}
+          <h3>Bình luận{day.comments.length > 0 && <span>{day.comments.length}</span>}</h3>
+          {day.comments.length === 0 && <p className="muted">Chưa có bình luận nào.</p>}
           <Messages messages={day.comments} names={[...library.authors]} busy={busy} onDirty={mark} onDelete={removeMessage} onEdit={(m, text) => save("Edit comment", (d) => { d.comments.find((x) => x.id === m.id)!.text = text; })} />
         </section>
       </div>

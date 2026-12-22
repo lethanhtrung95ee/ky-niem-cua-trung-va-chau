@@ -1,24 +1,20 @@
 import { useMemo } from "react";
-import { type DateKey, formatLong, formatShort, today as todayKey, dayOf, monthOf, yearOf } from "../lib/dates.ts";
-import { type Holiday, holidaysOn } from "../lib/holidays.ts";
+import { type DateKey, formatLong, formatShort, monthGrid, weekday } from "../lib/dates.ts";
+import { holidaysOn } from "../lib/holidays.ts";
 import { type Library, useImage } from "../library.ts";
 import type { MonthIndex } from "../storage/types.ts";
 import { FadeImage, HolidayName, Icon } from "./bits.tsx";
 import type { MonthPhoto } from "./useRotation.ts";
 
-function upcoming(today: DateKey, limit = 6) {
-  const out: { date: DateKey; days: number; holiday: Holiday }[] = [];
-  for (let i = 0; i < 200 && out.length < limit; i++) {
-    const date = todayKey(new Date(yearOf(today), monthOf(today) - 1, dayOf(today) + i));
-    for (const holiday of holidaysOn(date)) out.push({ date, days: i, holiday });
-  }
-  return out.slice(0, limit);
+/** The holidays of the month on show that are not over yet. */
+function holidaysLeft(year: number, month: number, today: DateKey) {
+  return monthGrid(year, month).flatMap((date) => (date && date >= today ? holidaysOn(date).map((holiday) => ({ date, holiday })) : []));
 }
 
-interface Props { library: Library; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: () => void }
+interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: () => void }
 
-export function MonthPane({ library, month, missing, index, hero, scenery, today, onOpen }: Props) {
-  const holidays = useMemo(() => upcoming(today), [today]);
+export function MonthPane({ library, year, month, missing, index, hero, scenery, today, onOpen }: Props) {
+  const holidays = useMemo(() => holidaysLeft(year, month, today), [year, month, today]);
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, hero?.date, hero?.photo, "preview");
   const total = index?.days.reduce((n, d) => n + d.count, 0) ?? 0;
@@ -35,12 +31,12 @@ export function MonthPane({ library, month, missing, index, hero, scenery, today
   return (
     <div className="card month-card">
       {hero ? <button className="month-hero" onClick={onOpen}>{body}<span className="play"><Icon name="play" />Xem từ đầu</span></button> : <div className="month-hero">{body}</div>}
-      <div className="upcoming">
-        <h3>Ngày lễ sắp tới</h3>
+      {holidays.length > 0 && <div className="upcoming">
+        <h3>Ngày lễ tháng {month}</h3>
         {holidays.map((h) => (
-          <div key={h.date + h.holiday.name}><i>{formatShort(h.date)}</i><HolidayName holiday={h.holiday} /><span>{h.days ? `còn ${h.days} ngày` : "hôm nay"}</span></div>
+          <div key={h.date + h.holiday.name}><i>{formatShort(h.date)}</i><HolidayName holiday={h.holiday} /><span>{h.date === today ? "Hôm nay" : weekday(h.date)}</span></div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

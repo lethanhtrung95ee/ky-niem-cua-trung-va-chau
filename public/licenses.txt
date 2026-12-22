@@ -6,7 +6,6 @@ fflate                  MIT           https://github.com/101arrowz/fflate
 heic-to (with libheif)  LGPL-3.0      https://github.com/hoppergee/heic-to
 Bricolage Grotesque     OFL-1.1       https://github.com/ateliertriay/bricolage
 Manrope font            OFL-1.1       https://github.com/sharanda/manrope
-Playpen Sans font       OFL-1.1       https://github.com/TypeTogether/Playpen-Sans
 
 heic-to is served unmodified as its own file (assets/heic-to-*.js). To use another version,
 change it in package.json and build again. All source code of this site is public.

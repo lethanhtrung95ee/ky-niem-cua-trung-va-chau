@@ -61,6 +61,13 @@ function kilometres(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   return 6371 * Math.hypot(x, y);
 }
 
+/** The closest known town, or the rounded coordinates when there is none around. */
+export function nearestPlace(lat: number, lng: number): { placeName?: string; lat: number; lng: number } {
+  const here = { lat, lng }, nearest = closest(here);
+  return kilometres(nearest, here) < 50 ? { placeName: fullName(nearest), lat: nearest.lat, lng: nearest.lng } : { lat: Number(lat.toFixed(2)), lng: Number(lng.toFixed(2)) };
+}
+const closest = (here: { lat: number; lng: number }) => places.reduce<Place>((a, b) => (kilometres(b, here) < kilometres(a, here) ? b : a), places[0]);
+
 export const formatCoordinates = (lat: number, lng: number) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
 /** What to show for a location: its name, or the nearest known place, or the coordinates. */
@@ -69,7 +76,7 @@ export function placeLabel(location: PhotoLocation | undefined): string {
   if (location.placeName) return location.placeName;
   if (location.lat === undefined || location.lng === undefined) return "";
   const here = { lat: location.lat, lng: location.lng };
-  const nearest = places.reduce<Place>((a, b) => (kilometres(b, here) < kilometres(a, here) ? b : a), places[0]);
+  const nearest = closest(here);
   return kilometres(nearest, here) < 30 ? `Gần ${fullName(nearest)}` : formatCoordinates(here.lat, here.lng);
 }
 
