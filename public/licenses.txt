@@ -1,0 +1,9 @@
+Memories Calendar uses these open source packages:
+
+React, React DOM        MIT           https://github.com/facebook/react
+fflate                  MIT           https://github.com/101arrowz/fflate
+heic-to (with libheif)  LGPL-3.0      https://github.com/hoppergee/heic-to
+Manrope font            OFL-1.1       https://github.com/sharanda/manrope
+
+heic-to is served unmodified as its own file (assets/heic-to-*.js). To use another version,
+change it in package.json and build again. All source code of this site is public.

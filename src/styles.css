@@ -41,6 +41,8 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .button.outline { box-shadow: inset 0 0 0 1px var(--frame); }
 .button.primary { background: var(--button); color: var(--on-button); font-weight: 700; }
 .button.primary:hover { opacity: .88; }
+.menu-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+.menu-button .icon { stroke-width: 3; }
 .link { font-weight: 700; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
 .frame { display: flex; align-items: center; padding: 2px; border: 1px solid var(--frame); border-radius: 11px; }
 .arrow { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; }
@@ -137,7 +139,7 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .upcoming div { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; font-weight: 600; }
 .upcoming i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
 .close { position: absolute; top: 14px; right: 14px; z-index: 1; padding: 7px 14px; border-radius: 99px; background: var(--surface); font-weight: 700; }
-.day-photo { display: block; width: 100%; aspect-ratio: 1; background: #7f869166 center / cover; }
+.day-photo { display: block; width: 100%; max-height: 62dvh; aspect-ratio: 1; background: #7f869166 center / cover; }
 .day-photo:focus-visible { outline-offset: -4px; }
 .strip { display: flex; gap: 5px; padding: 5px; overflow-x: auto; scrollbar-width: thin; }
 .strip button { flex: 0 0 66px; height: 66px; border-radius: 8px; background: #7f869166 center / cover; opacity: .6; }
@@ -245,14 +247,16 @@ dialog::backdrop { background: #000b; }
 @media (max-width: 820px) {
   main { padding: 8px; }
   .header { padding: 8px; border-radius: 12px; }
-  .toolbar { gap: 8px; }
+  .toolbar { gap: 8px 5px; }
   .toolbar > * { order: 2; }
   .toolbar > h1, .toolbar > h1 + .frame { order: 0; }
   .toolbar > .push { order: 1; }
-  .toolbar > .primary { margin-left: auto; }
-  .toolbar .button { padding: 7px 9px; font-size: 14px; }
+  .toolbar::after { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: -8px; } /* starts the second row */
+  .toolbar > .menu-button { order: 4; width: 34px; height: 34px; padding: 0; }
+  .toolbar > .primary { order: 3; margin-left: auto; }
+  .toolbar .button { padding: 7px 8px; font-size: 14px; }
   .toolbar .arrow { width: 30px; }
-  .toolbar .segments button { padding: 0 11px; }
+  .toolbar .segments button { padding: 0 9px; }
   h1 { margin: 0; font-size: 24px; }
   .year-number { font-size: 16px; }
   .months { margin-top: 8px; }

@@ -58,7 +58,11 @@ describe("saving", () => {
     hub.create("memories-2025", { empty: true });
     const app = computer();
     expect((await app.getMonth(2025, 3)).days).toEqual([]);
+    hub.intercept = (c) => (c.path.endsWith("/git/blobs") ? { status: 502 } : undefined);
+    await expect(add(app, "2025-03-02", ["aa"])).rejects.toMatchObject({ kind: "upload" });
+    hub.intercept = undefined;
     await add(app, "2025-03-02", ["aa"]);
+    expect(hub.history("memories-2025")).toEqual(["Add photos", "Start the year"]);
     expect(hub.files("memories-2025").has("03/02/day.json")).toBe(true);
   });
   it("refuses a public repository", async () => {

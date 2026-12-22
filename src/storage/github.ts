@@ -289,6 +289,7 @@ export class GitHubStorageProvider implements StorageProvider {
       // The Git Data API needs a first commit; the Contents API can create one.
       await this.patiently(() => this.request(year, "/contents/README.md", { method: "PUT", expect: [409, 422], body: { message: "Start the year", content: toBase64(utf8(`# ${repoForYear(year)}\n\nPhotos and notes saved by Memories Calendar. Keep this repository private.\n`)) } }));
       repo = await this.sync(repo);
+      this.repos.set(year, Promise.resolve(repo));
     }
     const uploads = await this.uploadAll(year, files, progress);
 

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Icon } from "./bits.tsx";
 
 interface Props { login?: string; onLock?: () => void; onForget?: () => void; onLogin?: () => void; children?: React.ReactNode }
 
@@ -11,7 +12,7 @@ export function Menu({ login, onLock, onForget, onLogin, children }: Props) {
   };
   return (
     <>
-      <button ref={button} className="button outline" popoverTarget="menu" onClick={place}>Khác</button>
+      <button ref={button} className="button outline menu-button" aria-label="Khác" title="Khác" popoverTarget="menu" onClick={place}><Icon name="more" /></button>
       <div id="menu" className="menu" popover="auto" ref={popover} onClick={() => popover.current!.hidePopover()}>
         <p className="muted">{login ? `Đang dùng tài khoản ${login}` : "Đang xem hình mẫu"}</p>
         {children}
