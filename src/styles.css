@@ -326,6 +326,9 @@ dialog::backdrop { background: #000b; }
 .draft-photos span { position: absolute; inset: auto 0 0; padding: 3px; background: #000b; color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
 .draft-photos .failed span { background: #c22f28; }
 .location h2 { margin-bottom: 14px; }
+.move form { display: grid; gap: 16px; }
+.move .segments button { flex: 1; text-align: center; }
+.move label { display: grid; gap: 6px; font-weight: 600; }
 .places { min-height: 232px; margin: 8px 0; }
 .places button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 9px 12px; border-radius: 9px; }
 .places button:hover { background: var(--track); }

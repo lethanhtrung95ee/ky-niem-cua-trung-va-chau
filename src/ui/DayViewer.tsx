@@ -9,6 +9,7 @@ import { toAppError } from "../storage/errors.ts";
 import type { Comment, Day, PhotoLocation, PhotoRef } from "../storage/types.ts";
 import { background, Dialog, HolidayName, Icon } from "./bits.tsx";
 import { LocationDialog } from "./LocationDialog.tsx";
+import { MoveDialog } from "./MoveDialog.tsx";
 import { Composer, Messages } from "./Messages.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useCities } from "./useCities.ts";
@@ -38,16 +39,19 @@ interface Props {
   onAdd: () => void;
   onClose: () => void;
   onDirty: (dirty: boolean) => void;
+  mayLeave: () => boolean; // asks first when something written is not saved yet
+  onMoved: (date: DateKey, photoId: string, count: number) => void;
 }
 
 /** Photos over the whole window, with what belongs to the photo on it, and beside it the page of its day. */
-export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, onDirty }: Props) {
+export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, onDirty, mayLeave, onMoved }: Props) {
   const { date, photo: shown } = items[index], next = items[index + 1];
   const photo = day?.photos.find((p) => p.id === shown.id);
   const thumb = useImage(library, date, shown, "thumb"), large = useImage(library, date, shown, "preview");
   useImage(library, next?.date, next?.photo, "preview"); // ready before it is asked for
   const add = `${t("Add photos to", "Thêm hình vào")} ${formatShort(date)}`;
   const [placing, setPlacing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useCities(!!photo?.location && !photo.location.placeName);
@@ -74,6 +78,13 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
       const p = d.photos.find((x) => x.id === shown.id)!;
       if (location) p.location = location; else delete p.location;
     }).catch(() => {});
+  };
+  const move = async (to: DateKey, all: boolean) => {
+    if (!mayLeave()) return setMoving(false);
+    const ids = all ? day!.photos.map((p) => p.id) : [shown.id];
+    await library.movePhotos(date, ids, to);
+    onMoved(to, shown.id, ids.length);
+    setMoving(false);
   };
   const forGood = t("This also removes it from GitHub and cannot be undone.", "Hình bị xóa hẳn khỏi lịch và khỏi GitHub, không lấy lại được.");
   const withTexts = day?.title || day?.note || day?.comments.length ? ` ${t("The title, diary and comments of the day go with it.", "Tiêu đề, nhật ký và bình luận của ngày này cũng bị xóa.")}` : "";
@@ -115,6 +126,7 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
         <div className="tools">
           {photo && <>
             <button aria-label={t("Place", "Vị trí")} title={place ? t("Change the place", "Đổi vị trí") : t("Add a place", "Thêm vị trí")} disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" /></button>
+            <button aria-label={t("Move to another day", "Chuyển sang ngày khác")} title={t("Move to another day", "Chuyển sang ngày khác")} disabled={busy} onClick={() => setMoving(true)}><Icon name="calendar" /></button>
             <button aria-label={t("Download", "Tải ảnh")} title={t("Download", "Tải ảnh")} onClick={download}><Icon name="download" /></button>
             <button aria-label={t("Delete", "Xóa hình")} title={t("Delete", "Xóa hình")} disabled={busy} onClick={askDelete}><Icon name="trash" /></button>
           </>}
@@ -135,6 +147,7 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
           ? <DayPage key={date} library={library} day={day} busy={busy} error={error} save={save} onDirty={onDirty} where={(place || time) && <button className="where" title={t("Change the place", "Đổi vị trí")} disabled={busy} onClick={() => setPlacing(true)}>{place && <><Icon name="pin" />{place}</>}{time && <time>{time}</time>}</button>} />
           : <div className="page"><header><DateLine date={date} /></header><p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? t("This day cannot be opened yet.", "Chưa mở được ngày này.") : t("Loading…", "Đang tải…")}</p></div>}
       </div>
+      {moving && day && photo && <MoveDialog date={date} count={day.photos.length} hasTexts={!!(day.title || day.note || day.comments.length)} onMove={move} onClose={() => setMoving(false)} />}
       {placing && photo && <LocationDialog library={library} current={photo.location} count={1} onClose={() => setPlacing(false)} onPick={setLocation} />}
     </Dialog>
   );

@@ -95,6 +95,12 @@ export function Calendar({ library, onForget }: Props) {
     setFresh({ dates, text: `${t("Added", "Đã thêm")} ${photoCount(count)} ${t("to", "vào")} ${[...new Set(dates)].toSorted().map(formatShort).join(", ")}` });
   };
 
+  const showMoved = (date: DateKey, photoId: string, count: number) => {
+    setView({ year: yearOf(date), month: monthOf(date), mode: "month" });
+    setSelected({ date, photoId });
+    setFresh({ dates: [date], text: `${t("Moved", "Đã chuyển")} ${photoCount(count)} ${t("to", "sang")} ${formatShort(date)}` });
+  };
+
   const { wall, hero } = useRotation(index, settings.minutes);
   const wallThumb = useImage(library, wall?.date, wall?.photo, "thumb");
   const wallLarge = useImage(library, settings.wallpaper === "month" ? wall?.date : undefined, wall?.photo, "preview");
@@ -222,7 +228,7 @@ export function Calendar({ library, onForget }: Props) {
       <section className="pane" aria-label={t("This month", "Tổng hợp tháng")}>
         <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onAdd={() => add("")} />
       </section>
-      {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
+      {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} mayLeave={mayLeave} onMoved={showMoved} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">{t("Drop on a day to add to it. Drop anywhere else to sort the photos by the date they were taken.", "Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.")}</div>}
       <div className="toast" role="status">{exporting || fresh.text}</div>

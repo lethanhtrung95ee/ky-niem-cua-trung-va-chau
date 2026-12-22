@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import type { Holiday } from "../lib/holidays.ts";
 
 const PATHS = {
+  calendar: "M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M9.500 15.200h5M12.500 13l2.200 2.200-2.200 2.200",
   down: "M5 9l7 7 7-7", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", plus: "M12 5v14M5 12h14", cross: "M6 6l12 12M18 6L6 18",
   download: "M12 4v11M7 10.500l5 5 5-5M5 20h14", trash: "M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5", send: "M12 19V5M6 11l6-6 6 6", target: "M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10z", pencil: "M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z", play: "M8 5l11 7-11 7z",
   settings: "M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5", exit: "M10 4H5v16h5M9 12h11M16 8l4 4-4 4",

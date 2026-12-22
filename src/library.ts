@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
+import { planMove } from "./lib/move.ts";
 import { type Cache, memoryCache } from "./storage/cache.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
-import type { Day, DayEdit, MonthIndex, NewFile, PhotoLocation, PhotoRef, PhotoSize, SaveProgress, StorageProvider } from "./storage/types.ts";
+import { type Day, type DayEdit, dayFolder, type MonthIndex, type NewFile, type PhotoLocation, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider } from "./storage/types.ts";
 
 const monthId = (y: number, m: number) => `${y}-${m}`;
 
@@ -119,6 +120,21 @@ export class Library {
     this.problem = null;
     this.changed();
     return saved;
+  }
+
+  /** Moves photos of a day to another day, as one commit when both are in the same year. */
+  async movePhotos(from: DateKey, ids: string[], to: DateKey) {
+    const source = this.days.get(from)!, { leave, arrive } = planMove(source, ids, await this.provider.getDay(to), to);
+    const message = ids.length > 1 ? "Move photos to another day" : "Move photo to another day";
+    if (yearOf(from) === yearOf(to)) return void await this.save(yearOf(from), [arrive, leave], [], message);
+    // Another year is another repository. The photos are only taken away here once they are safe there.
+    const files: NewFile[] = [];
+    for (const p of source.photos.filter((x) => ids.includes(x.id))) for (const size of ["original", "thumb", "preview"] as const) {
+      const file = p[size];
+      if (file) files.push({ path: `${dayFolder(to)}/${file}`, blob: await this.provider.getImage(from, p, size), photoId: p.id });
+    }
+    await this.save(yearOf(to), [arrive], files, message);
+    await this.save(yearOf(from), [leave], [], message);
   }
 
   retry() {

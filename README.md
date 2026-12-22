@@ -76,6 +76,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **22/12/2026**
 
+- Chuyển một hình, hoặc hết hình của một ngày, sang ngày khác.
 - Tên mới: Kỷ niệm của Trung và Châu, repo và link app đổi theo. Icon mới kiểu chibi (`public/icon.svg`).
 - App có tiếng Anh và tiếng Việt, đổi trong **Cài đặt**. Font tiêu đề mới, các khung thành kính mờ.
 - Viết tiêu đề và nhật ký ngay lúc thêm hình. Xóa hết hình của một ngày. Chọn lại nhanh những nơi đã dùng.

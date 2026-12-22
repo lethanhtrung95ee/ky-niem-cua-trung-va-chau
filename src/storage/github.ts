@@ -363,13 +363,19 @@ export class GitHubStorageProvider implements StorageProvider {
     for (const { base, mine } of edits) {
       const folder = dayFolder(mine.date), theirs = await this.readDay(repo, mine.date);
       const day = mergeDay(base, mine, theirs);
+      // A photo moved here from another day of the year: its files are in the repository already.
+      const files = new Map(uploads);
+      for (const p of day.photos) if (!base?.photos.some((x) => x.id === p.id)) for (const file of [p.original, p.thumb, p.preview]) {
+        const path = `${folder}/${file}`, held = file && !files.has(path) && !repo.files.has(path) && [...repo.files].find(([other]) => other.slice(6) === file);
+        if (held) files.set(path, held[1]);
+      }
       // A photo whose file was deleted elsewhere cannot be kept.
-      day.photos = day.photos.filter((p) => uploads.has(`${folder}/${p.original}`) || repo.files.has(`${folder}/${p.original}`));
+      day.photos = day.photos.filter((p) => files.has(`${folder}/${p.original}`) || repo.files.has(`${folder}/${p.original}`));
       days.push(day);
 
       const kept = new Set(day.photos.map((p) => p.id));
       for (const p of day.photos) for (const file of [p.original, p.thumb, p.preview]) {
-        const path = `${folder}/${file}`, entry = file && uploads.get(path);
+        const path = `${folder}/${file}`, entry = file && files.get(path);
         if (!entry || repo.files.get(path)?.sha === entry.sha) continue;
         items.set(path, { path, mode: "100644", type: "blob", sha: entry.sha });
         changed.set(path, entry);
@@ -391,7 +397,11 @@ export class GitHubStorageProvider implements StorageProvider {
 
     // Git keeps every file of every earlier commit. To really delete a photo, the year starts over from
     // one commit with today's content, and the commits that still held the photo are dropped.
-    const purge = [...changed].some(([path, entry]) => !entry && isPhotoFile(path));
+    // A photo that only moved to another day is still there, so it is no reason for that.
+    const next = new Map(repo.files);
+    for (const [path, entry] of changed) if (entry) next.set(path, entry); else next.delete(path);
+    const used = new Set([...next.values()].map((e) => e.sha));
+    const purge = [...changed].some(([path, entry]) => !entry && isPhotoFile(path) && !used.has(repo.files.get(path)!.sha));
 
     const post = async (path: string, body: unknown) => (await this.patiently(() => this.request(year, path, { method: "POST", body }), progress)).json();
     const parent = await (await this.request(year, `/git/commits/${repo.commit}`)).json();
@@ -401,8 +411,6 @@ export class GitHubStorageProvider implements StorageProvider {
     const moved = purge ? { ok: await this.replaceHistory(repo, commit.sha, progress) } : await this.patiently(() => this.request(year, `/git/refs/heads/${repo.branch}`, { method: "PATCH", body: { sha: commit.sha, force: false }, expect: [409, 422] }), progress);
     if (!moved.ok) return null;
 
-    const next = new Map(repo.files);
-    for (const [path, entry] of changed) if (entry) next.set(path, entry); else next.delete(path);
     if (purge) await this.dropDeleted(repo.files, next);
     return { repo: { ...repo, commit: commit.sha as string, etag: null, files: next }, days };
   }

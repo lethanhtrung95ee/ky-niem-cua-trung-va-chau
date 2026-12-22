@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { Library } from "../src/library.ts";
 import { memoryCache } from "../src/storage/cache.ts";
 import { GitHubStorageProvider, repoForDate, whoAmI } from "../src/storage/github.ts";
 import type { Day, DayEdit, NewFile, Photo } from "../src/storage/types.ts";
@@ -249,6 +250,48 @@ describe("deleting a photo", () => {
     await drop(a, day, "aa");
     await b.refresh(2026);
     expect([await here.get(sha), await there.get(sha)]).toEqual([null, null]);
+  });
+});
+
+describe("moving photos to another day", () => {
+  const open = async (dates: string[]) => {
+    const library = new Library(computer());
+    dates.forEach((d) => library.loadDay(d));
+    await expect.poll(() => dates.every((d) => library.day(d) !== undefined)).toBe(true);
+    return library;
+  };
+  it("moves one photo in one commit, without uploading it again or dropping the past", async () => {
+    await add(computer(), "2026-12-19", ["aa", "bb"], "Tiệc");
+    const library = await open(["2026-12-19"]);
+    hub.calls.length = 0;
+    await library.movePhotos("2026-12-19", ["aa"], "2026-11-03");
+    expect(hub.calls.some((c) => c.path.endsWith("/git/blobs"))).toBe(false);
+    expect(hub.history("memories-2026")).toEqual(["Move photo to another day", "Add photos", "init"]);
+    const other = computer();
+    expect((await other.getMonth(2026, 12)).days).toMatchObject([{ date: "2026-12-19", title: "Tiệc", count: 1 }]);
+    expect((await other.getMonth(2026, 11)).days).toMatchObject([{ date: "2026-11-03", title: "", count: 1 }]);
+    expect(await (await other.getImage("2026-11-03", photo("aa"), "original")).text()).toBe("originalsaa");
+    expect(hub.files("memories-2026").has("12/19/originals/aa.jpg")).toBe(false);
+  });
+  it("takes the texts along with the last photo and keeps those already there", async () => {
+    const app = computer(), comments = [{ id: "c", author: "T", text: "hi", createdAt: "2026-12-19T01:00:00Z" }];
+    const [day] = await add(app, "2026-12-19", ["aa"], "Sai ngày");
+    await app.save(2026, [change(day, { note: "Đi chơi", comments })], [], "Edit");
+    await add(app, "2026-12-20", ["bb"], "Đúng ngày");
+    await (await open(["2026-12-19"])).movePhotos("2026-12-19", ["aa"], "2026-12-20");
+    expect(await computer().getDay("2026-12-19")).toBeNull();
+    expect(await computer().getDay("2026-12-20")).toMatchObject({ title: "Đúng ngày", note: "Sai ngày\n\nĐi chơi", comments, photos: [{ id: "bb" }, { id: "aa" }] });
+  });
+  it("moves to another year, and changes nothing when that year has no repository", async () => {
+    await add(computer(), "2026-01-02", ["aa"], "Năm mới");
+    const library = await open(["2026-01-02"]);
+    await expect(library.movePhotos("2026-01-02", ["aa"], "2025-01-02")).rejects.toMatchObject({ kind: "missing-repo" });
+    expect(hub.files("memories-2026").has("01/02/originals/aa.jpg")).toBe(true);
+    hub.create("memories-2025");
+    await (await open(["2026-01-02"])).movePhotos("2026-01-02", ["aa"], "2025-01-02");
+    expect(await computer().getDay("2025-01-02")).toMatchObject({ title: "Năm mới", photos: [{ id: "aa" }] });
+    expect(await (await computer().getImage("2025-01-02", photo("aa"), "original")).text()).toBe("originalsaa");
+    expect(hub.holds("memories-2026", "01/02/originals/aa.jpg")).toBe(false);
   });
 });
 
