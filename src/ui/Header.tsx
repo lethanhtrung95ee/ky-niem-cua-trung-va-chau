@@ -5,7 +5,7 @@ import { type Library, useImage } from "../library.ts";
 import { sceneUrl } from "./Appearance.tsx";
 import { background, Icon } from "./bits.tsx";
 import { coverOf } from "./useRotation.ts";
-import { t } from "../lib/lang.ts";
+import { APP_NAME, t } from "../lib/lang.ts";
 
 export interface View { year: number; month: number; mode: "month" | "year" }
 
@@ -46,6 +46,7 @@ export function Header({ view, isCurrent, library, onChange, onToday, children }
   );
   return (
     <header className="header">
+      <p className="app-name">{APP_NAME}</p>
       <div className="toolbar">
         <h1>{mode === "year" ? t("All year", "Cả năm") : monthName(month)}</h1>
         <div className="frame">

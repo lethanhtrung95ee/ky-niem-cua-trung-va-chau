@@ -6,7 +6,7 @@ import { toAppError } from "../storage/errors.ts";
 import { whoAmI } from "../storage/github.ts";
 import { External, newRepoUrl, newTokenUrl } from "./Problem.tsx";
 import { sceneOf } from "../lib/settings.ts";
-import { t } from "../lib/lang.ts";
+import { APP_NAME, t } from "../lib/lang.ts";
 
 interface Props { onOpen: (secrets: Secrets) => void; onForget: () => void }
 
@@ -42,7 +42,7 @@ export function Login({ onOpen, onForget }: Props) {
       <div className="veil" />
       <form noValidate className="login-card" onSubmit={submit}>
         <LanguageSwitch />
-        <h1>Memories Calendar</h1>
+        <h1>{APP_NAME}</h1>
         {old ? (
           <>
             <p className="muted">{t("Passwords are no longer used. Enter the old one a last time to get the saved token back.", "App không còn dùng mật khẩu nữa. Bạn nhập mật khẩu cũ một lần cuối để lấy lại token đã lưu, từ lần sau sẽ vào thẳng lịch.")}</p>

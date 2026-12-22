@@ -14,6 +14,9 @@ export const lang: Lang = stored() === "vi" ? "vi" : "en";
 /** Every text of the app is written in both languages, right where it is used. */
 export const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
 
+/** What the calendar is called. */
+export const APP_NAME = t("Trung & Châu's memories", "Kỷ niệm của Trung và Châu");
+
 export function changeLang(to: Lang) {
   if (to === lang) return;
   localStorage.setItem(KEY, to);

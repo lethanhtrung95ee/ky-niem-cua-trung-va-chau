@@ -1,4 +1,4 @@
-Memories Calendar uses these open source packages:
+Trung & Châu's memories (memories-calendar) uses these open source packages:
 
 React, React DOM        MIT           https://github.com/facebook/react
 GeoNames city list      CC-BY-4.0     https://www.geonames.org

@@ -1,4 +1,4 @@
-# Memories Calendar
+# Kỷ niệm của Trung và Châu
 
 Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, nhật ký và bình luận.
 
@@ -28,6 +28,7 @@ Sửa thẳng trên GitHub cũng được: mở file, bấm hình cây bút, s�
 |---|---|
 | Chữ trong app: mỗi câu viết hai thứ tiếng, `t("English", "Tiếng Việt")` | ngay tại chỗ dùng, trong `src/ui` |
 | Châm ngôn mỗi ngày (thêm, bớt, sửa câu) | `src/lib/quotes.ts` |
+| Tên app | `APP_NAME` trong `src/lib/lang.ts` và `<title>` trong `index.html` |
 | Ngày lễ Mỹ và Việt Nam | `src/lib/holidays.ts` |
 | Danh sách nền có sẵn, cảnh vẽ của từng tháng | `src/lib/settings.ts` |
 | Nét vẽ của các cảnh | `src/lib/scenes.ts` |
@@ -75,6 +76,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **22/12/2026**
 
+- Tên mới: Kỷ niệm của Trung và Châu.
 - App có tiếng Anh và tiếng Việt, đổi trong **Cài đặt**. Font tiêu đề mới, các khung thành kính mờ.
 - Viết tiêu đề và nhật ký ngay lúc thêm hình. Xóa hết hình của một ngày. Chọn lại nhanh những nơi đã dùng.
 - Khung bên phải giống nhau ở mọi tháng, thêm châm ngôn mỗi ngày.
