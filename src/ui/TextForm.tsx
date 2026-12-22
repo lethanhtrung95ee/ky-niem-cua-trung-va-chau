@@ -1,6 +1,7 @@
 import { type FormEvent, type KeyboardEvent, useState } from "react";
+import { t } from "../lib/lang.ts";
 
-const LEAVE = "Bỏ phần bạn đang viết? Nội dung chưa được lưu.";
+const LEAVE = t("Discard what you wrote? It is not saved yet.", "Bỏ phần bạn đang viết? Nội dung chưa được lưu.");
 
 interface FormProps {
   label: string;
@@ -60,8 +61,8 @@ export function TextForm({ label, placeholder, hint, initial, multiline, require
         : <textarea {...common} onChange={(e) => type(e.target.value.replace(/\n/g, " "))} rows={1} maxLength={200} />}
       <div className="text-form-end">
         {hint && <small>{hint}</small>}
-        <button type="button" className="button" disabled={busy} onClick={close}>Hủy</button>
-        <button className="button primary" disabled={busy || (required && !text.trim())}>{busy ? "Đang lưu…" : "Lưu"}</button>
+        <button type="button" className="button" disabled={busy} onClick={close}>{t("Cancel", "Hủy")}</button>
+        <button className="button primary" disabled={busy || (required && !text.trim())}>{busy ? t("Saving…", "Đang lưu…") : t("Save", "Lưu")}</button>
       </div>
     </form>
   );

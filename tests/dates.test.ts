@@ -16,7 +16,7 @@ describe("month grid", () => {
   it("starts on Monday", () => {
     expect(monthGrid(2026, 12).indexOf("2026-12-01")).toBe(1); // a Tuesday
     expect(monthGrid(2026, 11).indexOf("2026-11-01")).toBe(6); // a Sunday
-    expect(weekday("2026-12-21")).toBe("Thứ Hai");
+    expect(weekday("2026-12-21")).toBe("Monday");
   });
   it("handles leap years and year ends", () => {
     expect(daysInMonth(2028, 2)).toBe(29);
@@ -30,9 +30,9 @@ describe("month grid", () => {
 describe("holidays", () => {
   const names = (k: string) => holidaysOn(k).map((h) => h.name);
   it("knows the lunar new year", () => {
-    expect(names("2025-01-29")).toEqual(["Mùng 1 Tết"]);
-    expect(names("2026-02-17")).toEqual(["Mùng 1 Tết"]);
-    expect(names("2027-02-06")).toEqual(["Mùng 1 Tết"]);
+    expect(names("2025-01-29")).toEqual(["Tết, day 1"]);
+    expect(names("2026-02-17")).toEqual(["Tết, day 1"]);
+    expect(names("2027-02-06")).toEqual(["Tết, day 1"]);
     expect(toLunar(2025, 7, 25)).toEqual({ day: 1, month: 6, leap: true });
   });
   it("names only the US holiday on a day that has both", () => {
@@ -40,9 +40,9 @@ describe("holidays", () => {
     expect(names("2027-02-14")).toEqual(["Valentine's Day"]);
   });
   it("knows the Vietnamese days families mark", () => {
-    expect(names("2027-02-05")).toEqual(["Giao thừa"]);
-    expect(names("2026-06-19")).toEqual(["Tết Đoan Ngọ"]);
-    expect(names("2026-10-20")).toEqual(["Phụ nữ Việt Nam"]);
+    expect(names("2027-02-05")).toEqual(["Tết Eve"]);
+    expect(names("2026-06-19")).toEqual(["Đoan Ngọ"]);
+    expect(names("2026-10-20")).toEqual(["Vietnamese Women's Day"]);
   });
   it("leaves out the smaller ones", () => {
     for (const day of ["2026-12-22", "2026-06-28", "2027-01-18", "2026-11-27"]) expect(names(day)).toEqual([]);

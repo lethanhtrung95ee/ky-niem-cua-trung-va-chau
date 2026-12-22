@@ -2,6 +2,7 @@ import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import type { Comment } from "../storage/types.ts";
 import { Icon } from "./bits.tsx";
 import { TextForm } from "./TextForm.tsx";
+import { t } from "../lib/lang.ts";
 
 const LAST_AUTHOR = "memories.author";
 const COLOURS = ["#b3463c", "#2f6f8f", "#7a5c1e", "#4c7a45", "#7b4a8c", "#a34e72"];
@@ -29,12 +30,12 @@ export function Messages({ messages, names, busy, onDirty, onEdit, onDelete }: P
       <Avatar name={m.author} names={names} />
       <div>
         {editing === m.id
-          ? <TextForm className="message-form" label="Sửa bình luận" placeholder="Bình luận" initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
+          ? <TextForm className="message-form" label={t("Edit comment", "Sửa bình luận")} placeholder={t("Comment", "Bình luận")} initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
           : <p><b>{m.author}</b> {m.text}</p>}
       </div>
       {editing !== m.id && <span>
-        <button aria-label="Sửa bình luận" title="Sửa" onClick={() => setEditing(m.id)}><Icon name="pencil" /></button>
-        <button aria-label="Xóa bình luận" title="Xóa" disabled={busy} onClick={() => onDelete(m)}><Icon name="trash" /></button>
+        <button aria-label={t("Edit comment", "Sửa bình luận")} title={t("Edit", "Sửa")} onClick={() => setEditing(m.id)}><Icon name="pencil" /></button>
+        <button aria-label={t("Delete comment", "Xóa bình luận")} title={t("Delete", "Xóa")} disabled={busy} onClick={() => onDelete(m)}><Icon name="trash" /></button>
       </span>}
     </div>
   ));
@@ -77,19 +78,19 @@ export function Composer({ names, onDirty, onSend }: { names: string[]; onDirty:
     } else if (event.key === "Escape" && text) {
       event.stopPropagation();
       event.preventDefault();
-      if (!confirm("Bỏ bình luận đang viết?")) return;
+      if (!confirm(t("Discard this comment?", "Bỏ bình luận đang viết?"))) return;
       setText("");
       onDirty(false);
     }
   };
   return (
     <form noValidate className="composer" onSubmit={send} onKeyDown={keys}>
-      {showName && <label>Bạn tên gì? <input ref={nameBox} value={author} onChange={(e) => { setAsking(true); setAuthor(e.target.value); }} placeholder="Ví dụ: Trung" list="message-names" maxLength={60} autoFocus={asking && !text} /></label>}
+      {showName && <label>{t("Your name", "Bạn tên gì?")} <input ref={nameBox} value={author} onChange={(e) => { setAsking(true); setAuthor(e.target.value); }} placeholder={t("e.g. Trung", "Ví dụ: Trung")} list="message-names" maxLength={60} autoFocus={asking && !text} /></label>}
       <datalist id="message-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
       <div>
-        {author.trim() && <button type="button" title={`${author.trim()} – bấm để đổi tên`} aria-label="Đổi tên người viết" onClick={() => setAsking(!asking)}><Avatar name={author} names={names} /></button>}
-        <textarea value={text} rows={1} maxLength={10_000} disabled={busy} placeholder="Viết bình luận…" aria-label="Bình luận" onChange={(e) => { setText(e.target.value); onDirty(!!e.target.value); }} />
-        <button className="send" aria-label="Gửi" title="Gửi" disabled={busy || !text.trim()}><Icon name="send" /></button>
+        {author.trim() && <button type="button" title={`${author.trim()} – ${t("click to change the name", "bấm để đổi tên")}`} aria-label={t("Change the name", "Đổi tên người viết")} onClick={() => setAsking(!asking)}><Avatar name={author} names={names} /></button>}
+        <textarea value={text} rows={1} maxLength={10_000} disabled={busy} placeholder={t("Add a comment…", "Viết bình luận…")} aria-label={t("Comment", "Bình luận")} onChange={(e) => { setText(e.target.value); onDirty(!!e.target.value); }} />
+        <button className="send" aria-label={t("Send", "Gửi")} title={t("Send", "Gửi")} disabled={busy || !text.trim()}><Icon name="send" /></button>
       </div>
     </form>
   );

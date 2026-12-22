@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
-import { addMonths } from "../lib/dates.ts";
+import { addMonths, monthName, monthShort } from "../lib/dates.ts";
 import { sceneOf } from "../lib/settings.ts";
 import { type Library, useImage } from "../library.ts";
 import { sceneUrl } from "./Appearance.tsx";
 import { background, Icon } from "./bits.tsx";
 import { coverOf } from "./useRotation.ts";
+import { t } from "../lib/lang.ts";
 
 export interface View { year: number; month: number; mode: "month" | "year" }
 
@@ -13,8 +14,8 @@ function MonthButton({ library, year, month, on, onPick }: { library: Library; y
   const cover = coverOf(library.month(year, month));
   const url = useImage(library, cover?.date, cover?.photo, "thumb");
   return (
-    <button className={on ? "on" : ""} aria-label={`Tháng ${month}`} aria-current={on || undefined} onClick={onPick}>
-      <i style={background(cover ? url : sceneUrl(sceneOf(month)))} /><span>Thg {month}</span>
+    <button className={on ? "on" : ""} aria-label={monthName(month)} aria-current={on || undefined} onClick={onPick}>
+      <i style={background(cover ? url : sceneUrl(sceneOf(month)))} /><span>{monthShort(month)}</span>
     </button>
   );
 }
@@ -46,29 +47,29 @@ export function Header({ view, isCurrent, library, onChange, onToday, children }
   return (
     <header className="header">
       <div className="toolbar">
-        <h1>{mode === "year" ? "Cả năm" : `Tháng ${month}`}</h1>
+        <h1>{mode === "year" ? t("All year", "Cả năm") : monthName(month)}</h1>
         <div className="frame">
-          {arrow(-1, `Năm ${year - 1}`, () => onChange({ ...view, year: year - 1 }))}
+          {arrow(-1, `${year - 1}`, () => onChange({ ...view, year: year - 1 }))}
           <span className="year-number">{year}</span>
-          {arrow(1, `Năm ${year + 1}`, () => onChange({ ...view, year: year + 1 }))}
+          {arrow(1, `${year + 1}`, () => onChange({ ...view, year: year + 1 }))}
         </div>
         <div className="frame segments">
           {(["month", "year"] as const).map((m) => (
-            <button key={m} className={mode === m ? "on" : ""} aria-pressed={mode === m} onClick={() => onChange({ ...view, mode: m })}>{m === "month" ? "Tháng" : "Năm"}</button>
+            <button key={m} className={mode === m ? "on" : ""} aria-pressed={mode === m} onClick={() => onChange({ ...view, mode: m })}>{m === "month" ? t("Month", "Tháng") : t("Year", "Năm")}</button>
           ))}
         </div>
-        <button className="button" disabled={isCurrent} onClick={onToday}>Hôm nay</button>
+        <button className="button" disabled={isCurrent} onClick={onToday}>{t("Today", "Hôm nay")}</button>
         {children}
       </div>
       {mode === "month" && (
-        <nav className="months" aria-label="Chọn tháng">
-          {arrow(-1, "Tháng trước", () => shift(-1))}
+        <nav className="months" aria-label={t("Months", "Chọn tháng")}>
+          {arrow(-1, t("Previous month", "Tháng trước"), () => shift(-1))}
           <div className="months-strip" ref={strip}>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <MonthButton key={m} library={library} year={year} month={m} on={m === month} onPick={() => onChange({ ...view, month: m })} />
             ))}
           </div>
-          {arrow(1, "Tháng sau", () => shift(1))}
+          {arrow(1, t("Next month", "Tháng sau"), () => shift(1))}
         </nav>
       )}
     </header>

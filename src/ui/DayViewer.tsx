@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { type DateKey, dayOf, formatDate, formatShort, monthOf, weekday, yearOf } from "../lib/dates.ts";
 import { downloadBlob } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
@@ -12,6 +12,7 @@ import { LocationDialog } from "./LocationDialog.tsx";
 import { Composer, Messages } from "./Messages.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useCities } from "./useCities.ts";
+import { t } from "../lib/lang.ts";
 
 /** One photo in the viewer's list, which is either one day or a whole month. */
 export interface Item { date: DateKey; photo: PhotoRef }
@@ -45,7 +46,7 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
   const photo = day?.photos.find((p) => p.id === shown.id);
   const thumb = useImage(library, date, shown, "thumb"), large = useImage(library, date, shown, "preview");
   useImage(library, next?.date, next?.photo, "preview"); // ready before it is asked for
-  const add = `Thêm hình vào ${formatShort(date)}`;
+  const add = `${t("Add photos to", "Thêm hình vào")} ${formatShort(date)}`;
   const [placing, setPlacing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -74,10 +75,24 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
       if (location) p.location = location; else delete p.location;
     }).catch(() => {});
   };
+  const forGood = t("This also removes it from GitHub and cannot be undone.", "Hình bị xóa hẳn khỏi lịch và khỏi GitHub, không lấy lại được.");
+  const withTexts = day?.title || day?.note || day?.comments.length ? ` ${t("The title, diary and comments of the day go with it.", "Tiêu đề, nhật ký và bình luận của ngày này cũng bị xóa.")}` : "";
   const removePhoto = () => {
-    const last = day!.photos.length === 1 && (day!.title || day!.note || day!.comments.length) ? " Đây là hình cuối cùng của ngày, nên những gì đã viết cho ngày này cũng bị xóa." : "";
-    if (!confirm(`Xóa hình này?${last}\n\nHình bị xóa hẳn khỏi lịch và khỏi Git, không lấy lại được.`)) return;
+    const last = day!.photos.length === 1 ? withTexts : "";
+    if (!confirm(`${t("Delete this photo?", "Xóa hình này?")}${last}\n\n${forGood}`)) return;
     save("Delete photo", (d) => { d.photos = d.photos.filter((p) => p.id !== shown.id); }).catch(() => {});
+  };
+  const removeAll = () => {
+    if (!confirm(`${t(`Delete all ${day!.photos.length} photos of ${formatShort(date)}?`, `Xóa hết ${day!.photos.length} hình của ngày ${formatShort(date)}?`)}${withTexts}\n\n${forGood}`)) return;
+    save("Delete all photos of a day", (d) => { d.photos = []; }).catch(() => {});
+  };
+  const menu = useRef<HTMLDivElement>(null);
+  const askDelete = (e: MouseEvent<HTMLButtonElement>) => {
+    if (day!.photos.length === 1) return removePhoto();
+    const at = e.currentTarget.getBoundingClientRect(), box = menu.current!;
+    box.style.top = `${at.bottom + 8}px`;
+    box.style.right = `${document.documentElement.clientWidth - at.right}px`;
+    box.showPopover();
   };
   const download = async () => {
     try {
@@ -93,30 +108,34 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
       <i className="blurred" style={background(thumb)} />
       <div className="stage">
         <div className="picture">
-          {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={day?.title || `Hình ${index + 1}`} />}
-          {index > 0 && <button className="nav previous" aria-label="Hình trước" title="Hình trước" onClick={() => onPick(index - 1)}><Icon name="left" /></button>}
-          {next && <button className="nav next" aria-label="Hình sau" title="Hình sau" onClick={() => onPick(index + 1)}><Icon name="right" /></button>}
+          {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={day?.title || `${t("Photo", "Hình")} ${index + 1}`} />}
+          {index > 0 && <button className="nav previous" aria-label={t("Previous photo", "Hình trước")} title={t("Previous photo", "Hình trước")} onClick={() => onPick(index - 1)}><Icon name="left" /></button>}
+          {next && <button className="nav next" aria-label={t("Next photo", "Hình sau")} title={t("Next photo", "Hình sau")} onClick={() => onPick(index + 1)}><Icon name="right" /></button>}
         </div>
         <div className="tools">
           {photo && <>
-            <button aria-label="Vị trí" title={place ? "Đổi vị trí" : "Thêm vị trí"} disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" /></button>
-            <button aria-label="Tải ảnh" title="Tải ảnh" onClick={download}><Icon name="download" /></button>
-            <button aria-label="Xóa hình" title="Xóa hình" disabled={busy} onClick={removePhoto}><Icon name="trash" /></button>
+            <button aria-label={t("Place", "Vị trí")} title={place ? t("Change the place", "Đổi vị trí") : t("Add a place", "Thêm vị trí")} disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" /></button>
+            <button aria-label={t("Download", "Tải ảnh")} title={t("Download", "Tải ảnh")} onClick={download}><Icon name="download" /></button>
+            <button aria-label={t("Delete", "Xóa hình")} title={t("Delete", "Xóa hình")} disabled={busy} onClick={askDelete}><Icon name="trash" /></button>
           </>}
         </div>
+        <div className="menu" popover="auto" ref={menu} onClick={() => menu.current!.hidePopover()}>
+          <button onClick={removePhoto}><Icon name="trash" />{t("Delete this photo", "Xóa hình này")}</button>
+          <button onClick={removeAll}><Icon name="trash" />{t(`Delete all ${day?.photos.length} photos of this day`, `Xóa hết ${day?.photos.length} hình của ngày này`)}</button>
+        </div>
         <div className="strip">
-          <div>{items.map((item, i) => <StripPhoto key={item.date + item.photo.id} library={library} item={item} label={`Hình ${i + 1}, ngày ${formatShort(item.date)}`} on={i === index} near={Math.abs(i - index) < 9} onPick={() => onPick(i)} />)}</div>
+          <div>{items.map((item, i) => <StripPhoto key={item.date + item.photo.id} library={library} item={item} label={`${t("Photo", "Hình")} ${i + 1}, ${formatShort(item.date)}`} on={i === index} near={Math.abs(i - index) < 9} onPick={() => onPick(i)} />)}</div>
           <button className="strip-add" aria-label={add} title={add} onClick={onAdd}><Icon name="plus" /></button>
           {items.length > 1 && <span className="counter">{index + 1} / {items.length}</span>}
         </div>
       </div>
-      <button className="close" aria-label="Đóng" title="Đóng" onClick={onClose}><Icon name="cross" /></button>
+      <button className="close" aria-label={t("Close", "Đóng")} title={t("Close", "Đóng")} onClick={onClose}><Icon name="cross" /></button>
       <div className="viewer-side">
         {day
-          ? <DayPage key={date} library={library} day={day} busy={busy} error={error} save={save} onDirty={onDirty} where={(place || time) && <button className="where" title="Đổi vị trí" disabled={busy} onClick={() => setPlacing(true)}>{place && <><Icon name="pin" />{place}</>}{time && <time>{time}</time>}</button>} />
-          : <div className="page"><header><DateLine date={date} /></header><p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p></div>}
+          ? <DayPage key={date} library={library} day={day} busy={busy} error={error} save={save} onDirty={onDirty} where={(place || time) && <button className="where" title={t("Change the place", "Đổi vị trí")} disabled={busy} onClick={() => setPlacing(true)}>{place && <><Icon name="pin" />{place}</>}{time && <time>{time}</time>}</button>} />
+          : <div className="page"><header><DateLine date={date} /></header><p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? t("This day cannot be opened yet.", "Chưa mở được ngày này.") : t("Loading…", "Đang tải…")}</p></div>}
       </div>
-      {placing && photo && <LocationDialog current={photo.location} count={1} onClose={() => setPlacing(false)} onPick={setLocation} />}
+      {placing && photo && <LocationDialog library={library} current={photo.location} count={1} onClose={() => setPlacing(false)} onPick={setLocation} />}
     </Dialog>
   );
 }
@@ -125,7 +144,7 @@ type Save = (message: string, change: (copy: Day) => void) => Promise<void>;
 
 function DateLine({ date }: { date: DateKey }) {
   const lunar = toLunar(yearOf(date), monthOf(date), dayOf(date));
-  return <p className="date-line"><b>{weekday(date)}, {formatDate(date)}</b><span>{lunar.day}/{lunar.month}{lunar.leap && " nhuận"} âm lịch</span></p>;
+  return <p className="date-line"><b>{weekday(date)}, {formatDate(date)}</b><span>{t("Lunar ", "")}{lunar.day}/{lunar.month}{lunar.leap && t(" (leap)", " nhuận")}{t("", " âm lịch")}</span></p>;
 }
 
 function DayPage({ library, day, busy, error, save, onDirty, where }: { library: Library; day: Day; busy: boolean; error: string; save: Save; onDirty: (dirty: boolean) => void; where: ReactNode }) {
@@ -139,7 +158,7 @@ function DayPage({ library, day, busy, error, save, onDirty, where }: { library:
     onDirty(unsaved.current.size > 0);
   };
   const removeMessage = (m: Comment) => {
-    if (confirm(`Xóa bình luận của ${m.author}?`)) save("Delete comment", (d) => { d.comments = d.comments.filter((x) => x.id !== m.id); }).catch(() => {});
+    if (confirm(`${t("Delete the comment of", "Xóa bình luận của")} ${m.author}?`)) save("Delete comment", (d) => { d.comments = d.comments.filter((x) => x.id !== m.id); }).catch(() => {});
   };
   return (
     <>
@@ -148,18 +167,18 @@ function DayPage({ library, day, busy, error, save, onDirty, where }: { library:
           <DateLine date={day.date} />
           {where}
           {editing === "title"
-            ? <TextForm className="title-form" label="Tiêu đề" placeholder="Tiêu đề" initial={day.title} onDirty={(d) => mark("title", d)} onClose={() => setEditing("")} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
-            : <button className={`day-title ${day.title ? "" : "empty"}`} title="Bấm để sửa tiêu đề" onClick={() => setEditing("title")}>{day.title || "Thêm tiêu đề"}<Icon name="pencil" /></button>}
-          <h3>Nhật ký</h3>
+            ? <TextForm className="title-form" label={t("Title", "Tiêu đề")} placeholder={t("Title", "Tiêu đề")} initial={day.title} onDirty={(d) => mark("title", d)} onClose={() => setEditing("")} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
+            : <button className={`day-title ${day.title ? "" : "empty"}`} title={t("Click to edit the title", "Bấm để sửa tiêu đề")} onClick={() => setEditing("title")}>{day.title || t("Add a title", "Thêm tiêu đề")}<Icon name="pencil" /></button>}
+          <h3>{t("Diary", "Nhật ký")}</h3>
           {editing === "note"
-            ? <TextForm className="note-form" label="Nhật ký" placeholder="Hôm đó đi đâu, với ai, có gì vui?" initial={day.note ?? ""} multiline onDirty={(d) => mark("note", d)} onClose={() => setEditing("")} onSave={(text) => save("Edit note", (d) => { if (text) d.note = text; else delete d.note; })} />
-            : <button className={`day-note ${day.note ? "" : "empty"}`} title="Bấm để sửa nhật ký" onClick={() => setEditing("note")}>{day.note || "Viết nhật ký"}<Icon name="pencil" /></button>}
+            ? <TextForm className="note-form" label={t("Diary", "Nhật ký")} placeholder={t("Where, with whom, what was fun?", "Hôm đó đi đâu, với ai, có gì vui?")} initial={day.note ?? ""} multiline onDirty={(d) => mark("note", d)} onClose={() => setEditing("")} onSave={(text) => save("Edit note", (d) => { if (text) d.note = text; else delete d.note; })} />
+            : <button className={`day-note ${day.note ? "" : "empty"}`} title={t("Click to edit the diary", "Bấm để sửa nhật ký")} onClick={() => setEditing("note")}>{day.note || t("Write about this day", "Viết nhật ký")}<Icon name="pencil" /></button>}
           {holidays.length > 0 && <p className="date-holidays">{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
         </header>
         {error && <p className="error" role="alert">{error}</p>}
         <section>
-          <h3>{day.comments.length ? <button aria-expanded={showComments} onClick={() => setShowComments(!showComments)}>{day.comments.length} bình luận<Icon name="down" /></button> : "Bình luận"}</h3>
-          {day.comments.length === 0 && <p className="muted">Chưa có bình luận nào.</p>}
+          <h3>{day.comments.length ? <button aria-expanded={showComments} onClick={() => setShowComments(!showComments)}>{day.comments.length} {t(day.comments.length === 1 ? "comment" : "comments", "bình luận")}<Icon name="down" /></button> : t("Comments", "Bình luận")}</h3>
+          {day.comments.length === 0 && <p className="muted">{t("No comments yet.", "Chưa có bình luận nào.")}</p>}
           <div hidden={!showComments}><Messages messages={day.comments} names={[...library.authors]} busy={busy} onDirty={mark} onDelete={removeMessage} onEdit={(m, text) => save("Edit comment", (d) => { d.comments.find((x) => x.id === m.id)!.text = text; })} /></div>
         </section>
       </div>

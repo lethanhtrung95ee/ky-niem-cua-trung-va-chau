@@ -1,17 +1,20 @@
 :root {
-  --display: "Bricolage Grotesque Variable", "Manrope Variable", sans-serif;
-  --text: #17181b; --dim: #4d5159; --surface: #fff; --solid: #fff; --accent: #ffc53d; --shade: 0 0 2px #000d, 0 1px 3px #000c, 0 0 9px #000a;
-  --line: #00000017; --frame: #0000002e; --hover: #0000000d; --track: #00000014;
-  --button: #17181b; --on-button: #fff; --red: #b3221c; --us: #1b4c9c; --vn: #7a4100;
-  --bubble: #eef0f3;
-  color-scheme: light;
+  --display: "Playfair Display Variable", Georgia, serif;
+  --text: #f7f4f0; --dim: #cbc6c0; --surface: #1b1a1fb3; --solid: #232126; --accent: #ffc53d; --shade: 0 0 2px #000d, 0 1px 3px #000c, 0 0 9px #000a;
+  --line: #ffffff1f; --frame: #ffffff30; --hover: #ffffff14; --track: #ffffff17;
+  --button: #f7f4f0; --on-button: #1b1a1f; --red: #ff9d94; --us: #b9d0ff; --vn: #ffc9a6;
+  --bubble: #ffffff17;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
+/* Smoked glass: the wallpaper shows through, softly */
+.card, .frame, .notice, .login-card { backdrop-filter: blur(26px) saturate(1.5); box-shadow: inset 0 0 0 1px #ffffff24, 0 10px 36px #0004; }
 body { margin: 0; background: var(--solid); color: var(--text); font: 500 15px/1.5 "Manrope Variable", "Segoe UI", sans-serif; }
 button, input, textarea { font: inherit; color: inherit; }
 button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3, .number, .day-title, .year-number, .month-tile b { font-family: var(--display); }
+h1, h2, .number, .day-title, .month-tile b { font-family: var(--display); font-variant-numeric: lining-nums; }
+h3 { font-weight: 700; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .muted { color: var(--dim); font-weight: 600; }
@@ -51,7 +54,6 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 /* On the wallpaper */
 .toolbar { color: #fff; }
 .toolbar h1 { text-shadow: var(--shade); }
-.toolbar :is(.frame, .appearance) { color: var(--text); }
 .toolbar > .button:not(.add-button) { background: #0007; color: #fff; }
 .toolbar > .button:not(.add-button):hover { background: #000b; }
 .toolbar > .button:disabled { display: none; }
@@ -70,7 +72,7 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .header { flex: none; margin-bottom: 14px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .toolbar .push { margin-left: auto; }
-h1 { min-width: 4.5em; margin-right: 4px; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; }
+h1 { min-width: 5.1em; margin-right: 4px; font-size: 46px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap; }
 .year-number { padding: 0 4px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* The months as a row of small pictures */
 .months { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
@@ -106,6 +108,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .weekdays { flex: none; margin-bottom: 5px; font-size: 13px; font-weight: 700; color: #fff; text-shadow: var(--shade); }
 .weekdays div { padding-left: 10px; }
+.login-card .language { justify-self: end; }
 .weekdays div:nth-child(n + 6) { color: #ffc2bb; }
 .grid { --width: calc((100cqw - 36px) / 7); flex: none; grid-auto-rows: clamp(calc(var(--width) * .62), calc((100dvh - 244px) / 6), var(--width)); }
 
@@ -123,7 +126,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 /* Only the part behind the text is darkened, so faces stay clear: a strip for a title, a corner for a number alone. */
 .has-photo .cell-text::before { content: ""; position: absolute; inset: -2px -2px -18px; z-index: -1; background: linear-gradient(#000a, #0007 60%, #0000); }
 .has-photo .cell-text:not(:has(.ticker))::before { inset: -2px auto auto -2px; width: 84px; height: 64px; background: radial-gradient(farthest-side at 0 0, #000a, #0006 45%, #0000); }
-.number { display: inline-block; font-size: 20px; font-weight: 800; line-height: 26px; font-variant-numeric: tabular-nums; }
+.number { display: inline-block; font-size: 23px; font-weight: 700; line-height: 26px; }
 /* The lunar date, as on Vietnamese calendars. The first and the fifteenth stand out. */
 .lunar { position: absolute; top: 9px; right: 10px; font-size: 13px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; }
 .lunar i { font-style: normal; }
@@ -154,8 +157,9 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .card { position: relative; min-height: 0; overflow: auto; border-radius: 18px; background: var(--surface); scrollbar-width: thin; }
 /* The line of the day */
 .quote { flex: none; margin: 0; padding: 18px 22px; }
-.quote blockquote { margin: 0; font: 600 19px/1.4 var(--display); text-wrap: pretty; }
-.quote figcaption { margin-top: 8px; color: var(--dim); font-size: 14px; }
+.quote blockquote { margin: 0; font: 500 21px/1.35 var(--display); text-wrap: pretty; }
+.quote p { margin-top: 6px; color: var(--dim); text-wrap: pretty; }
+.quote figcaption { margin-top: 10px; color: var(--dim); font-size: 14px; }
 .quote figcaption b { color: var(--text); }
 .month-still { display: block; width: calc(100% - 40px); height: 250px; margin: 0 20px; overflow: hidden; border-radius: 20px; }
 .month-photo { position: relative; flex: 1; width: 100%; height: 100%; background: #7f869166; }
@@ -165,7 +169,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .month-tile .muted { color: #ffffffd9; }
 .upcoming { display: grid; align-content: start; gap: 9px; padding: 18px 22px; }
 .upcoming h3 { font-size: 18px; font-weight: 800; }
-.upcoming div { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; font-weight: 600; }
+.upcoming div { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; font-weight: 600; }
 .upcoming i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
 /* One day: the photo and the page about it are two cards, lying on a blurred copy of the photo */
 .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 14px; overflow: hidden; background: #16181c; }
@@ -202,7 +206,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .tools .icon { width: 21px; height: 21px; }
 
 /* The page of a day */
-.viewer-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--solid); box-shadow: 0 0 0 1px var(--line); }
+.viewer-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: #1b1a1f8c; box-shadow: inset 0 0 0 1px #ffffff1f; }
 .page { display: grid; flex: 1; align-content: start; gap: 24px; min-height: 0; padding: 26px 26px 24px; overflow: auto; scrollbar-width: thin; }
 .page h3 { font: 700 16px/1.4 "Manrope Variable", sans-serif; }
 .page header h3 { margin-top: 18px; }
@@ -234,7 +238,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .text-form-end .button { padding: 6px 14px; }
 .text-form-end .primary:disabled { opacity: .4; }
 .title-form { margin-top: 10px; }
-.title-form textarea { padding-bottom: 6px; border-bottom: 2px solid var(--text); font: 800 28px/1.18 var(--display); letter-spacing: -.02em; }
+.title-form textarea { padding-bottom: 6px; border-bottom: 2px solid var(--text); font: 700 28px/1.2 var(--display); }
 .note-form { margin-top: 8px; padding: 12px 14px 10px; border-radius: 14px; box-shadow: 0 0 0 2px var(--text); }
 .note-form textarea { min-height: 78px; font-size: 16px; line-height: 1.6; }
 .message { display: grid; grid-template-columns: 34px minmax(0, auto) auto; justify-content: start; gap: 10px; margin-top: 14px; }
@@ -262,7 +266,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 /* Photos drifting past: cards of one height, each as wide as its photo */
 .month-rail { min-width: 0; padding: 18px 0 20px; }
 .rail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 14px; }
-.rail-head h2 { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.rail-head h2 { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 .rail-head .button { display: flex; align-items: center; gap: 6px; flex: none; }
 .rail-head .icon { width: 13px; height: 13px; fill: currentColor; }
 .rail { --height: 250px; flex: none; overflow: hidden; }
@@ -287,7 +291,7 @@ main > .rail { --height: 190px; margin-bottom: 10px; border-radius: 20px; }
 dialog { border: 0; color: var(--text); background: var(--solid); }
 dialog::backdrop { background: #000b; }
 .dialog { width: min(480px, 94vw); max-height: 90dvh; padding: 24px; overflow: auto; border-radius: 18px; }
-.dialog h2 { font-size: 22px; font-weight: 800; }
+.dialog h2 { font-size: 24px; font-weight: 700; }
 .dialog .field { border-color: var(--dim); }
 .dialog-end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .dialog-end .first { margin-right: auto; font-weight: 600; }
@@ -297,7 +301,7 @@ dialog::backdrop { background: #000b; }
 .dialog-top .error { margin-top: 8px; overflow-wrap: anywhere; }
 .dialog-top .notice { margin: 10px 0 0; padding: 12px 16px; background: var(--track); }
 .dialog-body { display: grid; align-content: start; gap: 14px; min-height: 0; padding: 4px 24px 20px; overflow: auto; }
-.add .dialog-end { margin: 0; padding: 14px 24px; border-top: 1px solid var(--line); }
+.add-drop > .dialog-end { margin: 0; padding: 14px 24px; border-top: 1px solid var(--line); }
 .drop-zone { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; border: 2px dashed var(--dim); border-radius: 16px; text-align: center; }
 .drop-zone strong { font-size: 20px; font-weight: 800; }
 .drop-zone label { cursor: pointer; }
@@ -309,7 +313,11 @@ dialog::backdrop { background: #000b; }
 .draft-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .draft-fields input { width: 170px; }
 .draft-fields .place { display: flex; align-items: center; gap: 7px; width: auto; font-weight: 600; }
-.draft-fields .link:not(.here) { margin-left: auto; }
+.draft-fields .link { margin-left: auto; }
+.chip { padding: 6px 12px; border: 1px dashed var(--dim); border-radius: 99px; font-size: 14px; font-weight: 600; }
+.chip:hover { border-style: solid; background: var(--hover); }
+.draft-texts { display: grid; gap: 8px; margin-top: 10px; }
+.draft-texts textarea { max-height: 200px; resize: none; field-sizing: content; }
 .draft-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
 .draft-photos > div { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 11px; background: var(--track) center / cover; }
 .draft-photos button { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #000b; color: #fff; }
@@ -325,7 +333,7 @@ dialog::backdrop { background: #000b; }
 .places span { color: var(--dim); font-size: 14px; text-align: right; }
 .toast { position: fixed; bottom: 28px; left: 50%; z-index: 4; max-width: 92vw; padding: 12px 20px; border-radius: 14px; background: var(--button); color: var(--on-button); font-weight: 700; box-shadow: 0 8px 40px #0008; transform: translateX(-50%); pointer-events: none; }
 .toast:empty { display: none; }
-.appearance { position: fixed; inset: auto; width: min(420px, 94vw); max-height: 80dvh; margin: 0; padding: 18px 20px; overflow: auto; border: 1px solid var(--frame); border-radius: 18px; background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #0007; }
+.appearance { position: fixed; inset: auto; width: min(420px, 94vw); max-height: calc(100dvh - 80px); scrollbar-width: thin; margin: 0; padding: 18px 20px; overflow: auto; border: 1px solid var(--frame); border-radius: 18px; background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #0007; }
 .appearance h2 { font-size: 18px; font-weight: 800; }
 .appearance h3 { margin-top: 16px; font-size: 15px; }
 .appearance .segments { margin: 12px 0 6px; }
@@ -335,6 +343,10 @@ dialog::backdrop { background: #000b; }
 .panel-end button:hover { background: var(--hover); }
 .panel-end :is(b, small) { display: block; line-height: 1.4; }
 .panel-end small { color: var(--dim); font-size: 13px; font-weight: 600; }
+.appearance .language { margin-top: 8px; }
+.menu { position: fixed; inset: auto; margin: 0; padding: 7px; border: 1px solid var(--frame); border-radius: 14px; background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #000a; }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 9px; font-weight: 600; }
+.menu button:hover { background: #c22f28; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 10px; margin-top: 12px; }
 .tile { display: block; font-size: 14px; font-weight: 600; cursor: pointer; }
 .tile i { display: grid; place-items: center; height: 58px; margin-bottom: 4px; border: 1px solid var(--frame); border-radius: 10px; background: var(--track) center / cover; font: 600 26px "Manrope Variable"; }
@@ -370,7 +382,7 @@ dialog::backdrop { background: #000b; }
   .toolbar .button { padding: 7px 10px; font-size: 14px; }
   .toolbar .arrow { width: 30px; }
   .toolbar .segments button { padding: 0 9px; }
-  h1 { margin: 0; font-size: 27px; }
+  h1 { min-width: 4.9em; margin: 0; font-size: 27px; }
   .year-number { font-size: 16px; }
   .months { margin-top: 10px; }
   .months .arrow { display: none; }
@@ -378,12 +390,13 @@ dialog::backdrop { background: #000b; }
   .months-strip button { flex: 0 0 74px; }
   .weekdays, .grid { gap: 3px; }
   .weekdays { font-size: 12px; }
+  .weekdays span { display: none; }
   .weekdays div { padding-left: 4px; white-space: nowrap; }
-  .weekdays div:last-child { padding-left: 1px; font-size: 11px; letter-spacing: -.03em; }
+  :lang(vi) .weekdays div:last-child { padding-left: 1px; font-size: 11px; letter-spacing: -.03em; }
   .grid { grid-auto-rows: 92px; }
   .cell { border-radius: 7px; }
   .cell-text { padding: 2px 5px 0; }
-  .number { font-size: 15px; line-height: 20px; }
+  .number { font-size: 17px; line-height: 20px; }
   .today .number { padding: 0 4px; }
   .lunar { top: 2px; right: 5px; font-size: 11px; line-height: 20px; }
   .lunar:not(.moon) i { display: none; }
@@ -413,7 +426,7 @@ dialog::backdrop { background: #000b; }
   .field, .login-card input { font-size: 16px; } /* smaller text makes iPhones zoom in */
   .dialog-top { padding: 18px 16px 12px; }
   .dialog-body { padding: 4px 16px 16px; }
-  .add .dialog-end { padding: 12px 16px; }
+  .add-drop > .dialog-end { padding: 12px 16px; }
   .draft-fields > .field { flex: 1 1 130px; width: auto; min-width: 0; }
   .draft-photos { grid-template-columns: repeat(3, 1fr); }
 }

@@ -1,4 +1,5 @@
 import type { PhotoLocation } from "../storage/types.ts";
+import { lang, t } from "./lang.ts";
 
 // Lists that come with the app, so looking up a place never sends anything to another service.
 export interface Place { name: string; region?: string; country: string; lat: number; lng: number }
@@ -16,12 +17,14 @@ const USA_SIGHTS = "Grand Canyon 36.057 -112.143|Yellowstone 44.428 -110.588|Yos
   "|Golden Gate Bridge 37.82 -122.478|Times Square 40.758 -73.986|Statue of Liberty 40.689 -74.045|Antelope Canyon 36.862 -111.374" +
   "|Little Saigon, California 33.746 -117.955|Universal Studios Hollywood 34.138 -118.353";
 
+// Country names as the chosen language has them
+const HOME = t("Vietnam", "Việt Nam"), USA = t("United States", "Mỹ");
 const parse = (country: string, list: string): Place[] =>
   list.split("|").map((item) => {
     const m = /^(.*) (-?[\d.]+) (-?[\d.]+)$/.exec(item)!;
     return { name: m[1], country, lat: Number(m[2]), lng: Number(m[3]) };
   });
-const BUILT_IN = [...parse("Việt Nam", VIETNAM), ...parse("Mỹ", USA_SIGHTS)];
+const BUILT_IN = [...parse(HOME, VIETNAM), ...parse(USA, USA_SIGHTS)];
 const ALSO: Record<string, string> = { "TP. Hồ Chí Minh": "sai gon hcm" };
 const STATES = "AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC Washington DC|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming";
 const stateName = new Map(STATES.split("|").map((s): [string, string] => [s.slice(0, 2), s.slice(3)]));
@@ -39,8 +42,8 @@ let loading: Promise<void> | undefined;
 
 /** Adds the world list: one place per line, bigger ones first. */
 export function addCities(list: string) {
-  const countries = new Intl.DisplayNames(["vi"], { type: "region" });
-  const nameOf = new Map<string, string>([["US", "Mỹ"]]);
+  const countries = new Intl.DisplayNames([lang], { type: "region" });
+  const nameOf = new Map<string, string>([["US", USA], ["VN", HOME]]);
   const cities = list.trim().split("\n").map((line) => {
     const [name, code, region, lat, lng] = line.split("\t");
     if (!nameOf.has(code)) nameOf.set(code, countries.of(code) ?? code);
@@ -77,7 +80,7 @@ export function placeLabel(location: PhotoLocation | undefined): string {
   if (location.lat === undefined || location.lng === undefined) return "";
   const here = { lat: location.lat, lng: location.lng };
   const nearest = closest(here);
-  return kilometres(nearest, here) < 30 ? `Gần ${fullName(nearest)}` : formatCoordinates(here.lat, here.lng);
+  return kilometres(nearest, here) < 30 ? `${t("Near", "Gần")} ${fullName(nearest)}` : formatCoordinates(here.lat, here.lng);
 }
 
 /** Coordinates pasted from Google Maps, alone or inside a link. */
@@ -89,9 +92,9 @@ export function parseCoordinates(text: string): { lat: number; lng: number } | n
 
 /** "Houston, TX", "Paris, Pháp", "Đà Lạt". */
 export const fullName = ({ name, region, country }: Place) =>
-  region ? `${name}, ${region}` : country === "Việt Nam" || country === "Mỹ" ? name : `${name}, ${country}`;
+  region ? `${name}, ${region}` : country === HOME || country === USA ? name : `${name}, ${country}`;
 /** The state or country, to tell places with the same name apart. */
-export const whereabouts = ({ region, country }: Place) => (country === "Mỹ" && region ? `${stateName.get(region) ?? region}, Mỹ` : country);
+export const whereabouts = ({ region, country }: Place) => (country === USA && region ? `${stateName.get(region) ?? region}, ${USA}` : country);
 
 const clean = (text: string) => plain(text).replace(/[\s,.-]+/g, " ").trim();
 

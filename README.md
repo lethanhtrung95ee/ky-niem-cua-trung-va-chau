@@ -14,7 +14,7 @@ Repo này chỉ có code và vài hình nền tự vẽ. Hình thật nằm tron
 
 Xóa hình trong app là xóa hẳn: hình biến mất khỏi mọi commit, và lịch sử của repo năm đó được gộp lại thành một commit. Không lấy lại được.
 
-App không có mật khẩu: ai dùng được trình duyệt của bạn thì mở được lịch. Trên máy lạ, bấm **Cài đặt → Thoát trên máy này** khi xong.
+App không có mật khẩu: ai dùng được trình duyệt của bạn thì mở được lịch. Trên máy lạ, bấm **Cài đặt → Thoát khỏi trình duyệt này** khi xong.
 
 Muốn thêm người dùng chung thì tạo cho mỗi người một token riêng, để có thể thu hồi từng token.
 
@@ -26,6 +26,7 @@ Sửa thẳng trên GitHub cũng được: mở file, bấm hình cây bút, s�
 
 | Muốn đổi | File |
 |---|---|
+| Chữ trong app: mỗi câu viết hai thứ tiếng, `t("English", "Tiếng Việt")` | ngay tại chỗ dùng, trong `src/ui` |
 | Châm ngôn mỗi ngày (thêm, bớt, sửa câu) | `src/lib/quotes.ts` |
 | Ngày lễ Mỹ và Việt Nam | `src/lib/holidays.ts` |
 | Danh sách nền có sẵn, cảnh vẽ của từng tháng | `src/lib/settings.ts` |
@@ -74,6 +75,8 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **22/12/2026**
 
+- App có tiếng Anh và tiếng Việt, đổi trong **Cài đặt**. Font tiêu đề mới, các khung thành kính mờ.
+- Viết tiêu đề và nhật ký ngay lúc thêm hình. Xóa hết hình của một ngày. Chọn lại nhanh những nơi đã dùng.
 - Khung bên phải giống nhau ở mọi tháng, thêm châm ngôn mỗi ngày.
 - Bỏ chế độ sáng/tối. Hàng tháng thành ô hình, tháng chưa có hình có cảnh vẽ riêng, gộp các nút phụ vào **Cài đặt**.
 - Dải hình trôi ngang ở tháng và năm. Ngày lễ đếm ngược.

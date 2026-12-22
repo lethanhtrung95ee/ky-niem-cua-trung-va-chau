@@ -39,14 +39,21 @@ export function toPhoto({ photo, location }: Draft): Photo {
 
 export interface YearSave { year: number; edits: DayEdit[]; files: NewFile[]; drafts: Draft[] }
 
+/** What was written for a day in the add dialog. A missing text was not touched. */
+export interface DayTexts { title?: string; note?: string }
+
 /** Sorts drafts into one save per year, because each year is its own repository. */
-export async function planSaves(drafts: Draft[], readDay: (date: DateKey) => Promise<Day | null>): Promise<YearSave[]> {
+export async function planSaves(drafts: Draft[], readDay: (date: DateKey) => Promise<Day | null>, texts: Record<DateKey, DayTexts> = {}): Promise<YearSave[]> {
   const years = Map.groupBy(drafts, (d) => yearOf(d.date));
   return Promise.all([...years].sort(([a], [b]) => a - b).map(async ([year, list]) => {
     const edits = await Promise.all([...Map.groupBy(list, (d) => d.date)].map(async ([date, group]): Promise<DayEdit> => {
       const base = await readDay(date);
       const day = base ?? { date, title: "", photos: [], comments: [] };
-      return { base, mine: { ...day, photos: sortPhotos([...day.photos, ...group.map(toPhoto)]) } };
+      const mine: Day = { ...day, photos: sortPhotos([...day.photos, ...group.map(toPhoto)]) };
+      const { title, note } = texts[date] ?? {};
+      if (title !== undefined) mine.title = title.trim();
+      if (note?.trim()) mine.note = note.trim(); else if (note !== undefined) delete mine.note;
+      return { base, mine };
     }));
     const files = list.flatMap((d): NewFile[] => {
       const p = toPhoto(d), at = (path: string, blob: Blob) => ({ path: `${dayFolder(d.date)}/${path}`, blob, photoId: p.id });

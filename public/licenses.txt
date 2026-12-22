@@ -4,7 +4,7 @@ React, React DOM        MIT           https://github.com/facebook/react
 GeoNames city list      CC-BY-4.0     https://www.geonames.org
 fflate                  MIT           https://github.com/101arrowz/fflate
 heic-to (with libheif)  LGPL-3.0      https://github.com/hoppergee/heic-to
-Bricolage Grotesque     OFL-1.1       https://github.com/ateliertriay/bricolage
+Playfair Display font   OFL-1.1       https://github.com/clauseggers/Playfair
 Manrope font            OFL-1.1       https://github.com/sharanda/manrope
 
 heic-to is served unmodified as its own file (assets/heic-to-*.js). To use another version,

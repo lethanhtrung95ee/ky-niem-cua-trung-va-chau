@@ -2,9 +2,11 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
 import { type Cache, memoryCache } from "./storage/cache.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
-import type { Day, DayEdit, MonthIndex, NewFile, PhotoRef, PhotoSize, SaveProgress, StorageProvider } from "./storage/types.ts";
+import type { Day, DayEdit, MonthIndex, NewFile, PhotoLocation, PhotoRef, PhotoSize, SaveProgress, StorageProvider } from "./storage/types.ts";
 
 const monthId = (y: number, m: number) => `${y}-${m}`;
+
+const samePlace = (a: PhotoLocation) => (b: PhotoLocation) => a.placeName === b.placeName;
 
 /** Holds what has been loaded so far and tells React when it changes. The UI talks only to this. */
 export class Library {
@@ -15,6 +17,9 @@ export class Library {
   readonly missingYears = new Set<number>();
   /** Where personal things that do not belong in a repository are kept, such as the chosen wallpaper. */
   readonly personal: Cache;
+  /** Places used lately, the latest first, to pick again with one click. Kept encrypted, in this browser only. */
+  places: PhotoLocation[] = [];
+  private readPlaces?: Promise<void>;
   private failed = new Set<string>();
   private months = new Map<string, MonthIndex>();
   private days = new Map<DateKey, Day | null>();
@@ -74,6 +79,23 @@ export class Library {
   private setDay(date: DateKey, day: Day | null) {
     this.days.set(date, day);
     day?.comments.forEach((c) => this.authors.add(c.author));
+    day?.photos.forEach((p) => p.location?.placeName && !this.places.some(samePlace(p.location)) && this.places.push(p.location));
+  }
+
+  /** Reads the places used in this browser, and those of the latest days on show. */
+  loadPlaces() {
+    this.readPlaces ??= this.personal.get("places").then((bytes) => {
+      const stored: PhotoLocation[] = bytes ? JSON.parse(new TextDecoder().decode(bytes)) : [];
+      this.places = [...stored, ...this.places.filter((p) => !stored.some(samePlace(p)))];
+      this.changed();
+    }).catch(() => {});
+    const dates = [...this.months.values()].flatMap((m) => m.days.map((d) => d.date)).sort().slice(-5);
+    dates.forEach((date) => this.loadDay(date));
+  }
+  rememberPlace(place: PhotoLocation) {
+    if (!place.placeName) return;
+    this.places = [place, ...this.places.filter((p) => !samePlace(place)(p))].slice(0, 12);
+    void this.personal.put("places", new TextEncoder().encode(JSON.stringify(this.places))).catch(() => {});
   }
 
   image(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<string> {

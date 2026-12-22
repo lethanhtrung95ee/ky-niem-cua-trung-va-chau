@@ -4,6 +4,8 @@ import { sceneUrl } from "./Appearance.tsx";
 import { FadeImage } from "./bits.tsx";
 import { ENOUGH, PhotoRail } from "./PhotoRail.tsx";
 import { type MonthPhoto, coverOf } from "./useRotation.ts";
+import { dayCount, photoCount, t } from "../lib/lang.ts";
+import { monthName } from "../lib/dates.ts";
 
 function MonthTile({ library, year, month, onOpen }: { library: Library; year: number; month: number; onOpen: () => void }) {
   const index = library.month(year, month);
@@ -13,7 +15,7 @@ function MonthTile({ library, year, month, onOpen }: { library: Library; year: n
   return (
     <button className="month-tile" onClick={onOpen}>
       <FadeImage className="month-photo" url={cover ? url : index || library.missingYears.has(year) ? sceneUrl(sceneOf(month)) : undefined} />
-      <span className="caption"><b>Tháng {month}</b><span className="muted">{!index && !library.missingYears.has(year) ? "Đang tải…" : total ? `${total} hình, ${index!.days.length} ngày` : "Chưa có hình"}</span></span>
+      <span className="caption"><b>{monthName(month)}</b><span className="muted">{!index && !library.missingYears.has(year) ? t("Loading…", "Đang tải…") : total ? `${photoCount(total)}, ${dayCount(index!.days.length)}` : t("No photos yet", "Chưa có hình")}</span></span>
     </button>
   );
 }

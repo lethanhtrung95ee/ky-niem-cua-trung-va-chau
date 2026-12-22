@@ -15,8 +15,10 @@ import { MissingRepo, Problem } from "./Problem.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
 import { type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
 import { YearView } from "./YearView.tsx";
+import { lang, photoCount, t } from "../lib/lang.ts";
 
-const WEEKDAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+const WEEKDAYS = lang === "vi" ? ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"]
+  : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 function useToday(): DateKey {
   const [day, setDay] = useState(() => todayKey());
@@ -90,7 +92,7 @@ export function Calendar({ library, onForget }: Props) {
     setAdding(null);
     setView({ year: yearOf(first), month: monthOf(first), mode: "month" });
     setSelected((open) => (open && dates.length === 1 && open.date === first ? open : null));
-    setFresh({ dates, text: `Đã thêm ${count} hình vào ${dates.toSorted().map(formatShort).join(", ")}` });
+    setFresh({ dates, text: `${t("Added", "Đã thêm")} ${photoCount(count)} ${t("to", "vào")} ${[...new Set(dates)].toSorted().map(formatShort).join(", ")}` });
   };
 
   const { wall, hero } = useRotation(index, settings.minutes);
@@ -124,7 +126,7 @@ export function Calendar({ library, onForget }: Props) {
   // Text typed in the day pane but not saved yet
   const dirty = useRef(false);
   const mayLeave = () => {
-    if (dirty.current && !confirm("Bỏ phần bạn đang viết? Nội dung chưa được lưu.")) return false;
+    if (dirty.current && !confirm(t("Discard what you wrote? It is not saved yet.", "Bỏ phần bạn đang viết? Nội dung chưa được lưu."))) return false;
     dirty.current = false;
     return true;
   };
@@ -172,12 +174,12 @@ export function Calendar({ library, onForget }: Props) {
   const [exporting, setExporting] = useState("");
   const exportZip = async () => {
     if (exporting) return;
-    setExporting(`Đang chuẩn bị xuất năm ${year}…`);
+    setExporting(`${t("Preparing", "Đang chuẩn bị xuất năm")} ${year}…`);
     try {
       const files = await library.provider.listForExport(year);
       await exportYear(year, files, setExporting);
       setExporting("");
-      setFresh({ dates: [], text: files.length ? `Đã xuất ${files.length} file của năm ${year}` : `Năm ${year} chưa có gì để xuất` });
+      setFresh({ dates: [], text: files.length ? t(`Exported ${files.length} files of ${year}`, `Đã xuất ${files.length} file của năm ${year}`) : t(`Nothing to export in ${year}`, `Năm ${year} chưa có gì để xuất`) });
     } catch (e) {
       setExporting("");
       library.report(e);
@@ -204,12 +206,12 @@ export function Calendar({ library, onForget }: Props) {
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday}>
           <Appearance settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
-          <button className="button add-button" onClick={() => add("")}><Icon name="plus" />Thêm hình</button>
+          <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
         {missing && <MissingRepo year={year} onRetry={() => library.retry()} />}
         {view.mode === "year" ? <YearView library={library} year={year} onOpen={(m) => go({ year, month: m, mode: "month" })} photos={yearPhotos} onPhoto={openPhoto} /> : <>
-          <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
+          <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{lang === "vi" ? d : <>{d.slice(0, 3)}<span>{d.slice(3)}</span></>}</div>)}</div>
           <div className="grid">
           {grid.map((date, i) => date
             ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => (byDate.has(d) ? open({ date: d }) : add(d))} onAdd={add} />
@@ -217,12 +219,12 @@ export function Calendar({ library, onForget }: Props) {
         </div>
         </>}
       </main>
-      <section className="pane" aria-label="Tổng hợp tháng">
+      <section className="pane" aria-label={t("This month", "Tổng hợp tháng")}>
         <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onAdd={() => add("")} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
-      {dragging && !adding && <div className="toast">Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.</div>}
+      {dragging && !adding && <div className="toast">{t("Drop on a day to add to it. Drop anywhere else to sort the photos by the date they were taken.", "Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.")}</div>}
       <div className="toast" role="status">{exporting || fresh.text}</div>
     </div>
   );

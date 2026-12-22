@@ -1,16 +1,17 @@
 import { type DateKey, dayOf, daysInMonth, monthOf, yearOf } from "./dates.ts";
+import { t } from "./lang.ts";
 import { toLunar } from "./lunar.ts";
 
 export interface Holiday { name: string; country: "US" | "VN" }
 
 // Only the ones people really mark, so that the calendar stays easy to read.
 const VN_SOLAR: Record<string, string> = {
-  "3-8": "Quốc tế Phụ nữ", "4-30": "Giải phóng miền Nam", "5-1": "Quốc tế Lao động", "9-2": "Quốc khánh",
-  "10-20": "Phụ nữ Việt Nam", "11-20": "Nhà giáo Việt Nam",
+  "3-8": t("Women's Day", "Quốc tế Phụ nữ"), "4-30": t("Reunification Day", "Giải phóng miền Nam"), "5-1": t("Labour Day", "Quốc tế Lao động"), "9-2": t("National Day", "Quốc khánh"),
+  "10-20": t("Vietnamese Women's Day", "Phụ nữ Việt Nam"), "11-20": t("Teachers' Day", "Nhà giáo Việt Nam"),
 };
 const VN_LUNAR: Record<string, string> = {
-  "1-1": "Mùng 1 Tết", "1-2": "Mùng 2 Tết", "1-3": "Mùng 3 Tết", "1-15": "Rằm tháng Giêng", "3-10": "Giỗ Tổ Hùng Vương",
-  "5-5": "Tết Đoan Ngọ", "7-15": "Lễ Vu Lan", "8-15": "Tết Trung thu", "12-23": "Ông Công Ông Táo",
+  "1-1": t("Tết, day 1", "Mùng 1 Tết"), "1-2": t("Tết, day 2", "Mùng 2 Tết"), "1-3": t("Tết, day 3", "Mùng 3 Tết"), "1-15": t("Lantern Festival", "Rằm tháng Giêng"), "3-10": t("Hùng Kings' Day", "Giỗ Tổ Hùng Vương"),
+  "5-5": t("Đoan Ngọ", "Tết Đoan Ngọ"), "7-15": t("Vu Lan", "Lễ Vu Lan"), "8-15": t("Mid-Autumn Festival", "Tết Trung thu"), "12-23": t("Kitchen Gods' Day", "Ông Công Ông Táo"),
 };
 const US_FIXED: Record<string, string> = {
   "1-1": "New Year's Day", "2-14": "Valentine's Day", "7-4": "Independence Day", "10-31": "Halloween",
@@ -41,7 +42,7 @@ export function holidaysOn(key: DateKey): Holiday[] {
 
   const lunar = toLunar(y, m, d), next = new Date(y, m - 1, d + 1);
   const tomorrow = toLunar(next.getFullYear(), next.getMonth() + 1, next.getDate());
-  const vn = [VN_SOLAR[`${m}-${d}`], lunar.leap ? undefined : VN_LUNAR[`${lunar.month}-${lunar.day}`], tomorrow.month === 1 && tomorrow.day === 1 && !tomorrow.leap ? "Giao thừa" : undefined];
+  const vn = [VN_SOLAR[`${m}-${d}`], lunar.leap ? undefined : VN_LUNAR[`${lunar.month}-${lunar.day}`], tomorrow.month === 1 && tomorrow.day === 1 && !tomorrow.leap ? t("Tết Eve", "Giao thừa") : undefined];
   const named = (names: (string | undefined)[], country: "US" | "VN") =>
     names.filter((n): n is string => !!n).map((name) => ({ name, country }));
   const american = named(us, "US");

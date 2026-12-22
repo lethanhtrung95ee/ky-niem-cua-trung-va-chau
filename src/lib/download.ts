@@ -1,5 +1,6 @@
 import { Zip, ZipPassThrough } from "fflate";
 import type { ExportFile } from "../storage/types.ts";
+import { t } from "./lang.ts";
 
 export function downloadBlob(blob: Blob, name: string) {
   const link = document.createElement("a");
@@ -49,7 +50,7 @@ export async function exportYear(year: number, files: ExportFile[], onStatus: (t
   const parts = splitBySize(files.sort((a, b) => (a.path < b.path ? -1 : 1)), PART_LIMIT);
   let done = 0;
   for (const [i, part] of parts.entries()) {
-    const zip = await makeZip(part, () => onStatus(`Đang xuất năm ${year}: ${++done}/${files.length} file…`));
-    downloadBlob(zip, `memories-${year}${parts.length > 1 ? `-phan-${i + 1}` : ""}.zip`);
+    const zip = await makeZip(part, () => onStatus(`${t("Exporting", "Đang xuất năm")} ${year}: ${++done}/${files.length}${t(" files", " file")}…`));
+    downloadBlob(zip, `memories-${year}${parts.length > 1 ? `-part-${i + 1}` : ""}.zip`);
   }
 }

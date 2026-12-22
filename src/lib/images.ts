@@ -1,5 +1,6 @@
 import { toHex } from "./bytes.ts";
 import { detectType, type ExifInfo, type ImageType, readExif } from "./exif.ts";
+import { t } from "./lang.ts";
 
 export const MAX_BYTES = 25 * 1024 * 1024;
 const THUMB = 480, PREVIEW = 2048;
@@ -51,16 +52,16 @@ function toneOf(canvas: HTMLCanvasElement): "light" | "dark" {
 
 /** Reads a chosen file and makes what the app needs from it, all inside the browser. */
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
-  if (file.size > MAX_BYTES) throw new UnusablePhoto("lớn hơn 25 MB");
+  if (file.size > MAX_BYTES) throw new UnusablePhoto(t("larger than 25 MB", "lớn hơn 25 MB"));
   const buffer = await file.arrayBuffer();
   const type = detectType(buffer);
-  if (!type) throw new UnusablePhoto("không phải JPEG, PNG, WebP hay HEIC");
+  if (!type) throw new UnusablePhoto(t("not a JPEG, PNG, WebP or HEIC", "không phải JPEG, PNG, WebP hay HEIC"));
   const id = toHex(await crypto.subtle.digest("SHA-256", buffer)).slice(0, 16);
   let image: ImageBitmap;
   try {
     image = await decode(file, type);
   } catch {
-    throw new UnusablePhoto("file hỏng, không mở được");
+    throw new UnusablePhoto(t("damaged file", "file hỏng, không mở được"));
   }
   try {
     const small = draw(image, THUMB);

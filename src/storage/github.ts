@@ -1,3 +1,4 @@
+import { t } from "../lib/lang.ts";
 import { fromUtf8, gitBlobSha, toBase64, utf8 } from "../lib/bytes.ts";
 import { type DateKey, dateKey, pad, yearOf } from "../lib/dates.ts";
 import { mergeDay } from "../lib/merge.ts";
@@ -25,7 +26,7 @@ interface Options {
 
 const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic" };
 const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-const offlineError = () => new AppError("network", "Không kết nối được tới GitHub. Bạn kiểm tra lại mạng rồi thử lại.");
+const offlineError = () => new AppError("network", t("Can't reach GitHub. Check your connection and try again.", "Không kết nối được tới GitHub. Bạn kiểm tra lại mạng rồi thử lại."));
 
 /** GitHub asks clients that write quickly to pause; this carries how long. */
 class SlowDown extends Error {
@@ -39,16 +40,16 @@ class SlowDown extends Error {
 async function toError(response: Response): Promise<Error> {
   const { status, headers } = response;
   const message: string = await response.json().then((b) => b.message ?? "", () => "");
-  if (status === 401) return new AppError("auth", "GitHub không nhận token này. Token có thể đã hết hạn hoặc bị thu hồi.");
+  if (status === 401) return new AppError("auth", t("GitHub does not accept this token. It may have expired or been revoked.", "GitHub không nhận token này. Token có thể đã hết hạn hoặc bị thu hồi."));
   if (status === 403 || status === 429) {
     if (headers.get("x-ratelimit-remaining") === "0") {
       const reset = new Date(Number(headers.get("x-ratelimit-reset")) * 1000);
-      return new AppError("rate", `Đã chạm giới hạn 5.000 lượt mỗi giờ của GitHub. Dùng lại được từ ${clock(reset)}.`);
+      return new AppError("rate", t(`GitHub allows 5,000 requests an hour, and they are used up. Try again after ${clock(reset)}.`, `Đã chạm giới hạn 5.000 lượt mỗi giờ của GitHub. Dùng lại được từ ${clock(reset)}.`));
     }
     if (headers.has("retry-after") || /secondary rate limit/i.test(message)) return new SlowDown(Number(headers.get("retry-after")) || 60);
-    return new AppError("no-write", "Token chưa được cấp quyền cho việc này. Token cần quyền Contents: Read and write trên repo của năm đó.");
+    return new AppError("no-write", t("The token is not allowed to do this. It needs Contents: Read and write on that year's repository.", "Token chưa được cấp quyền cho việc này. Token cần quyền Contents: Read and write trên repo của năm đó."));
   }
-  return new AppError("other", `GitHub báo lỗi ${status}${message ? `: ${message}` : ""}`);
+  return new AppError("other", `${t("GitHub answered with error", "GitHub báo lỗi")} ${status}${message ? `: ${message}` : ""}`);
 }
 
 export async function whoAmI(token: string, call: typeof fetch = (...a) => fetch(...a)): Promise<string> {
@@ -106,8 +107,8 @@ export class GitHubStorageProvider implements StorageProvider {
         return await work();
       } catch (e) {
         if (!(e instanceof SlowDown)) throw e;
-        if (attempt === 5) throw new AppError("rate", "GitHub đang yêu cầu ghi chậm lại. Bạn chờ vài phút rồi thử lại.");
-        progress?.status?.(`GitHub yêu cầu tạm nghỉ ${e.seconds} giây, app sẽ tự làm tiếp…`);
+        if (attempt === 5) throw new AppError("rate", t("GitHub asks to slow down. Wait a few minutes and try again.", "GitHub đang yêu cầu ghi chậm lại. Bạn chờ vài phút rồi thử lại."));
+        progress?.status?.(t(`GitHub asks for a ${e.seconds} second pause. Saving goes on by itself…`, `GitHub yêu cầu tạm nghỉ ${e.seconds} giây, app sẽ tự làm tiếp…`));
         await this.options.sleep(e.seconds);
         progress?.status?.("");
       }
@@ -153,7 +154,7 @@ export class GitHubStorageProvider implements StorageProvider {
 
   private async openLatest(year: number): Promise<Repo> {
     const response = await this.request(year, "", { expect: [404] });
-    if (response.status === 404) throw new AppError("missing-repo", `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`, year);
+    if (response.status === 404) throw new AppError("missing-repo", t(`There is no repository ${repoForYear(year)}, or the token has no access to it.`, `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`), year);
     const info = await response.json();
     return this.sync({ year, branch: info.default_branch, commit: null, files: new Map(), etag: null, isPrivate: info.private === true });
   }
@@ -171,7 +172,7 @@ export class GitHubStorageProvider implements StorageProvider {
       if (old.commit === commit) return { ...repo, commit, etag, files: new Map(old.files) };
     }
     const tree = await (await this.request(repo.year, `/git/trees/${commit}?recursive=1`)).json();
-    if (tree.truncated) throw new AppError("other", `Repo ${repoForYear(repo.year)} có quá nhiều file nên GitHub không trả về đủ danh sách.`);
+    if (tree.truncated) throw new AppError("other", t(`Repository ${repoForYear(repo.year)} has more files than GitHub can list.`, `Repo ${repoForYear(repo.year)} có quá nhiều file nên GitHub không trả về đủ danh sách.`));
     const files = new Map<string, Entry>();
     for (const item of tree.tree) if (item.type === "blob") files.set(item.path, { sha: item.sha, size: item.size });
     const next = { ...repo, commit, etag, files };
@@ -218,7 +219,7 @@ export class GitHubStorageProvider implements StorageProvider {
     try {
       return JSON.parse(fromUtf8(bytes));
     } catch {
-      throw new AppError("other", `File ${path} trong repo ${repoForYear(repo.year)} bị hỏng, không đọc được.`);
+      throw new AppError("other", t(`File ${path} in ${repoForYear(repo.year)} is damaged and cannot be read.`, `File ${path} trong repo ${repoForYear(repo.year)} bị hỏng, không đọc được.`));
     }
   }
 
@@ -248,7 +249,7 @@ export class GitHubStorageProvider implements StorageProvider {
     const repo = await this.repo(yearOf(date));
     const file = size === "thumb" ? photo.thumb : size === "preview" ? (photo.preview ?? photo.original) : photo.original;
     const bytes = await this.read(repo, `${dayFolder(date)}/${file}`, size !== "original");
-    if (!bytes) throw new AppError("other", `Không tìm thấy file ${file} của ngày ${date}.`);
+    if (!bytes) throw new AppError("other", t(`File ${file} of ${date} was not found.`, `Không tìm thấy file ${file} của ngày ${date}.`));
     return new Blob([bytes], { type: MIME[file.split(".").pop()!] ?? "application/octet-stream" });
   }
 
@@ -305,7 +306,7 @@ export class GitHubStorageProvider implements StorageProvider {
     await Promise.all([worker(), worker()]);
     if (failed.length) {
       const reason = failed[0] instanceof AppError && failed[0].kind !== "other" ? `${failed[0].message} ` : "";
-      throw new AppError("upload", `${reason}Có ${failed.length} hình chưa tải lên được nên chưa lưu gì. Bấm "Thử lại": những hình đã lên rồi không phải tải lại.`);
+      throw new AppError("upload", reason + t(`${failed.length} could not be uploaded, so nothing was saved yet. Press "Try again": the ones already up are not sent twice.`, `Có ${failed.length} hình chưa tải lên được nên chưa lưu gì. Bấm "Thử lại": những hình đã lên rồi không phải tải lại.`));
     }
     return out;
   }
@@ -313,8 +314,8 @@ export class GitHubStorageProvider implements StorageProvider {
   async save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
     // Checked every time: photos must never reach a repository that was made public.
     const response = await this.request(year, "", { expect: [404] });
-    if (response.status === 404) throw new AppError("missing-repo", `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`, year);
-    if ((await response.json()).private !== true) throw new AppError("public-repo", `Repo ${repoForYear(year)} đang để công khai nên app không lưu vào đó. Hãy đổi repo sang Private trong Settings của GitHub.`);
+    if (response.status === 404) throw new AppError("missing-repo", t(`There is no repository ${repoForYear(year)}, or the token has no access to it.`, `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`), year);
+    if ((await response.json()).private !== true) throw new AppError("public-repo", t(`Repository ${repoForYear(year)} is public, so nothing is saved there. Make it Private in its GitHub settings.`, `Repo ${repoForYear(year)} đang để công khai nên app không lưu vào đó. Hãy đổi repo sang Private trong Settings của GitHub.`));
 
     let repo = await this.repo(year);
     if (repo.commit === null) {
@@ -337,7 +338,7 @@ export class GitHubStorageProvider implements StorageProvider {
       repo.etag = null;
       await this.options.sleep(attempt * 0.5);
     }
-    throw new AppError("other", "Repo đang được máy khác ghi liên tục nên chưa lưu được. Bạn thử lại sau ít phút.");
+    throw new AppError("other", t("Another computer keeps writing to this repository. Try again in a few minutes.", "Repo đang được máy khác ghi liên tục nên chưa lưu được. Bạn thử lại sau ít phút."));
   }
 
   /** Writes everything as one commit. Returns null when someone else committed in between. */

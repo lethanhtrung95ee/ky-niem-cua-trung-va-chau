@@ -1,11 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { convertOldVault, hasOldVault, saveToken, type Secrets, WrongPassword } from "../lib/vault.ts";
-import { sceneUrl } from "./Appearance.tsx";
+import { LanguageSwitch, sceneUrl } from "./Appearance.tsx";
 import { background } from "./bits.tsx";
 import { toAppError } from "../storage/errors.ts";
 import { whoAmI } from "../storage/github.ts";
 import { External, newRepoUrl, newTokenUrl } from "./Problem.tsx";
 import { sceneOf } from "../lib/settings.ts";
+import { t } from "../lib/lang.ts";
 
 interface Props { onOpen: (secrets: Secrets) => void; onForget: () => void }
 
@@ -21,17 +22,17 @@ export function Login({ onOpen, onForget }: Props) {
     try {
       onOpen(await work());
     } catch (e) {
-      setError(e instanceof WrongPassword ? "Mật khẩu chưa đúng." : toAppError(e).message);
+      setError(e instanceof WrongPassword ? t("Wrong password.", "Mật khẩu chưa đúng.") : toAppError(e).message);
       setBusy(false);
     }
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget), text = (name: string) => String(form.get(name) ?? "");
-    if (!text(old ? "password" : "token").trim()) return setError(old ? "Bạn nhập mật khẩu cũ đã nhé." : "Bạn dán token vào ô phía trên đã nhé.");
+    if (!text(old ? "password" : "token").trim()) return setError(old ? t("Enter the old password first.", "Bạn nhập mật khẩu cũ đã nhé.") : t("Paste the token first.", "Bạn dán token vào ô phía trên đã nhé."));
     if (old) return void run(() => convertOldVault(text("password")));
     const token = text("token").trim();
-    if (!token.startsWith("github_pat_")) return setError("Hãy dùng fine-grained token, bắt đầu bằng github_pat_. Loại token cũ mở được mọi repo của bạn nên app không nhận.");
+    if (!token.startsWith("github_pat_")) return setError(t("Use a fine-grained token, which starts with github_pat_. The older kind opens all your repositories, so it is not accepted.", "Hãy dùng fine-grained token, bắt đầu bằng github_pat_. Loại token cũ mở được mọi repo của bạn nên app không nhận."));
     void run(async () => saveToken(token, await whoAmI(token)));
   };
 
@@ -40,27 +41,28 @@ export function Login({ onOpen, onForget }: Props) {
       <div className="wallpaper"><i style={background(sceneUrl(sceneOf(new Date().getMonth() + 1)))} /></div>
       <div className="veil" />
       <form noValidate className="login-card" onSubmit={submit}>
+        <LanguageSwitch />
         <h1>Memories Calendar</h1>
         {old ? (
           <>
-            <p className="muted">App không còn dùng mật khẩu nữa. Bạn nhập mật khẩu cũ một lần cuối để lấy lại token đã lưu, từ lần sau sẽ vào thẳng lịch.</p>
-            <label>Mật khẩu cũ<input name="password" type="password" autoComplete="current-password" autoFocus /></label>
+            <p className="muted">{t("Passwords are no longer used. Enter the old one a last time to get the saved token back.", "App không còn dùng mật khẩu nữa. Bạn nhập mật khẩu cũ một lần cuối để lấy lại token đã lưu, từ lần sau sẽ vào thẳng lịch.")}</p>
+            <label>{t("Old password", "Mật khẩu cũ")}<input name="password" type="password" autoComplete="current-password" autoFocus /></label>
           </>
         ) : (
           <>
-            <p className="muted">Lần đầu trên máy này, app cần một token để đọc và lưu hình trong repo riêng của bạn.</p>
+            <p className="muted">{t("The first time in this browser, a token is needed to read and save photos in your private repository.", "Lần đầu trên trình duyệt này, app cần một token để đọc và lưu hình trong repo riêng của bạn.")}</p>
             <ol>
-              <li>Nếu chưa có, <External href={newRepoUrl(year)}>tạo repo memories-{year}</External> ở chế độ Private.</li>
-              <li><External href={newTokenUrl}>Tạo token</External>: mục <b>Repository access</b> chọn <b>Only select repositories</b> rồi chọn các repo memories-…; quyền <b>Contents</b> để <b>Read and write</b>.</li>
-              <li>Chép token vào đây. Từ lần sau, mở app là vào thẳng lịch.</li>
+              <li>{t("If there is none yet, ", "Nếu chưa có, ")}<External href={newRepoUrl(year)}>{t("create the repository", "tạo repo")} memories-{year}</External>{t(" as Private.", " ở chế độ Private.")}</li>
+              <li><External href={newTokenUrl}>{t("Create a token", "Tạo token")}</External>{t(": under Repository access choose Only select repositories and pick the memories-… ones; set Contents to Read and write.", ": mục Repository access chọn Only select repositories rồi chọn các repo memories-…; quyền Contents để Read and write.")}</li>
+              <li>{t("Paste it here. From then on the calendar opens right away.", "Chép token vào đây. Từ lần sau, mở app là vào thẳng lịch.")}</li>
             </ol>
             <label>Token<input name="token" type="password" autoComplete="off" spellCheck={false} autoFocus /></label>
           </>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="button primary" disabled={busy}>{busy ? "Đang mở…" : "Lưu và mở"}</button>
-        {old && <button type="button" className="link" onClick={onForget}>Quên mật khẩu, nhập token mới</button>}
-        {!old && <p className="muted small">Token được lưu trong trình duyệt này và chỉ gửi tới GitHub. Ai dùng được trình duyệt này thì xem và sửa được hình, nên trên máy lạ nhớ bấm “Thoát trên máy này” khi xong.</p>}
+        <button className="button primary" disabled={busy}>{busy ? t("Opening…", "Đang mở…") : t("Save and open", "Lưu và mở")}</button>
+        {old && <button type="button" className="link" onClick={onForget}>{t("Forgot it? Enter a new token", "Quên mật khẩu, nhập token mới")}</button>}
+        {!old && <p className="muted small">{t("The token is kept in this browser and sent only to GitHub. Anyone using this browser can see and change the photos, so on a shared computer use “Sign out of this browser” when you are done.", "Token được lưu trong trình duyệt này và chỉ gửi tới GitHub. Ai dùng được trình duyệt này thì xem và sửa được hình, nên trên máy lạ nhớ bấm “Thoát khỏi trình duyệt này” khi xong.")}</p>}
       </form>
     </div>
   );

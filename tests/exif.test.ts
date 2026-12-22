@@ -56,7 +56,7 @@ describe("places", () => {
     expect(searchPlaces("sai gon")[0].name).toBe("TP. Hồ Chí Minh");
     expect(parseCoordinates("https://www.google.com/maps/@29.7604,-95.3698,15z")).toEqual({ lat: 29.7604, lng: -95.3698 });
     expect(parseCoordinates("Nhà bà ngoại")).toBeNull();
-    expect(placeLabel({ lat: 11.95, lng: 108.44, source: "exif" })).toBe("Gần Đà Lạt");
+    expect(placeLabel({ lat: 11.95, lng: 108.44, source: "exif" })).toBe("Near Đà Lạt");
   });
 });
 
@@ -64,21 +64,21 @@ describe("places around the world", () => {
   const first = (text: string) => { const [p] = searchPlaces(text); return p && `${fullName(p)} | ${whereabouts(p)}`; };
   it("finds cities and tells those with the same name apart", () => {
     addCities(readFileSync("public/cities.txt", "utf8"));
-    expect(first("houston")).toBe("Houston, TX | Texas, Mỹ");
-    expect(first("westminster ca")).toBe("Westminster, CA | California, Mỹ");
-    expect(first("Westminster, California")).toBe("Westminster, CA | California, Mỹ");
-    expect(first("garden gr")).toBe("Garden Grove, CA | California, Mỹ");
-    expect(first("paris")).toBe("Paris, Pháp | Pháp");
-    expect(first("paris texas")).toBe("Paris, TX | Texas, Mỹ");
-    expect(first("tokyo")).toBe("Tokyo, Nhật Bản | Nhật Bản");
-    expect(first("da lat")).toBe("Đà Lạt | Việt Nam");
-    expect(first("yosemite")).toBe("Yosemite | Mỹ");
+    expect(first("houston")).toBe("Houston, TX | Texas, United States");
+    expect(first("westminster ca")).toBe("Westminster, CA | California, United States");
+    expect(first("Westminster, California")).toBe("Westminster, CA | California, United States");
+    expect(first("garden gr")).toBe("Garden Grove, CA | California, United States");
+    expect(first("paris")).toBe("Paris, France | France");
+    expect(first("paris texas")).toBe("Paris, TX | Texas, United States");
+    expect(first("tokyo")).toBe("Tokyo, Japan | Japan");
+    expect(first("da lat")).toBe("Đà Lạt | Vietnam");
+    expect(first("yosemite")).toBe("Yosemite | United States");
   });
   it("reads the city out of an address", () => {
     expect(cityInAddress("9200 Bolsa Ave, Westminster, CA 92683")).toMatchObject({ name: "Westminster", region: "CA" });
     expect(cityInAddress("Nhà bà ngoại")).toBeUndefined();
   });
   it("names the nearest city for coordinates from a photo", () => {
-    expect(placeLabel({ lat: 29.75, lng: -95.36, source: "exif" })).toBe("Gần Houston, TX");
+    expect(placeLabel({ lat: 29.75, lng: -95.36, source: "exif" })).toBe("Near Houston, TX");
   });
 });

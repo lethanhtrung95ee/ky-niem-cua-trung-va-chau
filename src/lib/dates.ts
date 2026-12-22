@@ -1,3 +1,5 @@
+import { lang } from "./lang.ts";
+
 // Dates are plain "YYYY-MM-DD" strings: the local day where a photo was taken.
 export type DateKey = string;
 
@@ -31,13 +33,19 @@ export function monthGrid(y: number, m: number): (DateKey | null)[] {
   });
 }
 
-const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const WEEKDAYS = lang === "vi" ? ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"]
+  : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const monthName = (m: number) => (lang === "vi" ? `Tháng ${m}` : MONTHS[m - 1]);
+export const monthShort = (m: number) => (lang === "vi" ? `Thg ${m}` : MONTHS[m - 1].slice(0, 3));
 const weekdayIndex = (key: DateKey) => new Date(yearOf(key), monthOf(key) - 1, dayOf(key)).getDay();
 export const weekday = (key: DateKey) => WEEKDAYS[weekdayIndex(key)];
 export const isWeekend = (key: DateKey) => weekdayIndex(key) % 6 === 0;
 
-export const formatDate = (key: DateKey) => key.split("-").reverse().join("/");
-export const formatShort = (key: DateKey) => formatDate(key).slice(0, 5);
+/** "December 19, 2026" or "19/12/2026". */
+export const formatDate = (key: DateKey) => (lang === "vi" ? key.split("-").reverse().join("/") : `${monthName(monthOf(key))} ${dayOf(key)}, ${yearOf(key)}`);
+/** "Dec 19" or "19/12". */
+export const formatShort = (key: DateKey) => (lang === "vi" ? formatDate(key).slice(0, 5) : `${monthShort(monthOf(key))} ${dayOf(key)}`);
 export const formatLong = (key: DateKey) => `${weekday(key)}, ${formatDate(key)}`;
 
 /** Whole days from one date to another. */

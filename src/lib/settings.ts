@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "./lang.ts";
 
 export interface Settings {
   wallpaper: string; // "month" (the photos of the month), a scene id or "own"
@@ -6,8 +7,8 @@ export interface Settings {
 }
 
 export const WALLPAPERS: [id: string, name: string][] = [
-  ["sea-1", "Biển"], ["sea-4", "Hoàng hôn"], ["mountain-2", "Núi"], ["blossom-2", "Hoa anh đào"], ["autumn-1", "Mùa thu"],
-  ["winter-1", "Tuyết"], ["city-1", "Thành phố"], ["night-1", "Biển đêm"], ["aurora-1", "Cực quang"], ["forest-1", "Rừng sương"],
+  ["sea-1", t("Sea", "Biển")], ["sea-4", t("Sunset", "Hoàng hôn")], ["mountain-2", t("Mountains", "Núi")], ["blossom-2", t("Blossom", "Hoa anh đào")], ["autumn-1", t("Autumn", "Mùa thu")],
+  ["winter-1", t("Snow", "Tuyết")], ["city-1", t("City", "Thành phố")], ["night-1", t("Night sea", "Biển đêm")], ["aurora-1", t("Aurora", "Cực quang")], ["forest-1", t("Misty forest", "Rừng sương")],
 ];
 
 const SEASONS = ["mountain-1", "blossom-2", "mountain-2", "forest-1", "sea-1", "sea-4", "sea-2", "mountain-3", "night-1", "autumn-1", "city-1", "winter-1"];
