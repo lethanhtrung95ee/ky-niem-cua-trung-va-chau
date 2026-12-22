@@ -63,6 +63,8 @@ export async function whoAmI(token: string, call: typeof fetch = (...a) => fetch
 
 export class GitHubStorageProvider implements StorageProvider {
   onWarning?: (error: AppError) => void;
+  onChange?: (year: number) => void;
+  private checks = new Map<number, Promise<void>>();
   private repos = new Map<number, Promise<Repo>>();
   private uploaded = new WeakMap<Blob, Entry>(); // lets a retry skip what already went up
   private options: Required<Options>;
@@ -123,19 +125,36 @@ export class GitHubStorageProvider implements StorageProvider {
     return repo;
   }
 
+  /** The first time, answers with what this computer already has and checks GitHub in the background. */
   private async open(year: number): Promise<Repo> {
+    if (this.checks.has(year)) return this.openLatest(year);
+    const saved = await this.options.cache.get(`repo:${year}`);
+    if (!saved) return this.openLatest(year);
+    const { files, ...rest } = JSON.parse(fromUtf8(saved));
+    const repo: Repo = { ...rest, files: new Map(files), etag: null };
+    this.checks.set(year, this.check(year, repo));
+    return repo;
+  }
+
+  private async check(year: number, shown: Repo) {
+    let latest: Repo | undefined;
     try {
-      const response = await this.request(year, "", { expect: [404] });
-      if (response.status === 404) throw new AppError("missing-repo", `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`, year);
-      const info = await response.json();
-      return await this.sync({ year, branch: info.default_branch, commit: null, files: new Map(), etag: null, isPrivate: info.private === true });
+      latest = await this.openLatest(year);
     } catch (e) {
-      const saved = e instanceof AppError && e.kind === "network" ? await this.options.cache.get(`repo:${year}`) : null;
-      if (!saved) throw e;
-      this.onWarning?.(e as AppError); // offline: show what this computer already has
-      const { files, ...rest } = JSON.parse(fromUtf8(saved));
-      return { ...rest, files: new Map(files), etag: null };
+      // Offline: keep showing what is here. Otherwise ask again, so that the screens get the error.
+      if (e instanceof AppError && e.kind === "network") return this.onWarning?.(e);
     }
+    if ((await this.repos.get(year)?.catch(() => undefined)) !== shown) return; // saved or refreshed meanwhile
+    if (latest) this.repos.set(year, Promise.resolve(latest));
+    else this.repos.delete(year);
+    if (latest?.commit !== shown.commit) this.onChange?.(year);
+  }
+
+  private async openLatest(year: number): Promise<Repo> {
+    const response = await this.request(year, "", { expect: [404] });
+    if (response.status === 404) throw new AppError("missing-repo", `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`, year);
+    const info = await response.json();
+    return this.sync({ year, branch: info.default_branch, commit: null, files: new Map(), etag: null, isPrivate: info.private === true });
   }
 
   /** Returns the same object when nothing changed, or a new one matching the latest commit. */
@@ -224,6 +243,8 @@ export class GitHubStorageProvider implements StorageProvider {
   }
 
   async findPhoto(year: number, id: string): Promise<DateKey | null> {
+    await this.repo(year);
+    await this.checks.get(year);
     for (const path of (await this.repo(year)).files.keys()) {
       const m = /^(\d\d)\/(\d\d)\/originals\/([0-9a-f]+)\./.exec(path);
       if (m?.[3] === id) return `${year}-${m[1]}-${m[2]}`;
@@ -232,6 +253,8 @@ export class GitHubStorageProvider implements StorageProvider {
   }
 
   async listForExport(year: number): Promise<ExportFile[]> {
+    await this.repo(year);
+    await this.checks.get(year);
     const repo = await this.repo(year);
     return [...repo.files].filter(([path]) => !/\/(thumbs|previews)\//.test(path)).map(([path, { size }]) => ({
       path, size, read: async () => new Blob([(await this.read(repo, path, false))!]),

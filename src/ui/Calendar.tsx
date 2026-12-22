@@ -43,9 +43,9 @@ export function Calendar({ library, login, onForget }: Props) {
   const [view, setView] = useState<View>(() => ({ year: yearOf(today), month: monthOf(today), mode: "month" }));
   const [selected, setSelected] = useState<{ date: DateKey; photoId?: string } | null>(null);
   const [zoom, setZoom] = useState(false);
-  const [own, setOwn] = useState<string>();
+  const [own, setOwn] = useState<string | null>(); // undefined while loading, null when there is none
   useEffect(() => {
-    library.personal.get("own-wallpaper").then((bytes) => bytes && setOwn(URL.createObjectURL(new Blob([bytes]))));
+    library.personal.get("own-wallpaper").then((bytes) => setOwn(bytes ? URL.createObjectURL(new Blob([bytes])) : null));
   }, [library]);
   const chooseOwn = async (file: File) => {
     setOwn(URL.createObjectURL(file));
@@ -100,9 +100,12 @@ export function Calendar({ library, login, onForget }: Props) {
   const { wall, hero } = useRotation(index, settings.minutes);
   const wallThumb = useImage(library, wall?.date, wall?.photo, "thumb");
   const wallLarge = useImage(library, settings.wallpaper === "month" ? wall?.date : undefined, wall?.photo, "preview");
-  const wallpaper = settings.wallpaper === "own" && own ? own
-    : settings.wallpaper === "month" ? (wall ? (wallLarge ?? wallThumb) : sceneUrl(settings.fallback))
-    : sceneUrl(settings.wallpaper);
+  // The built-in picture is only for a month known to have no photos, not for one that is still loading.
+  const scenery = index || missing || library.problem ? sceneUrl(settings.fallback) : undefined;
+  const wallpaper = settings.wallpaper === "own" ? (own === null ? sceneUrl(settings.fallback) : own)
+    : settings.wallpaper !== "month" ? sceneUrl(settings.wallpaper)
+    : wall ? (wallLarge ?? wallThumb)
+    : index?.days.length ? undefined : scenery;
 
   const photos = day?.photos ?? [];
   const photoIndex = Math.max(0, photos.findIndex((p) => p.id === selected?.photoId));
@@ -176,7 +179,7 @@ export function Calendar({ library, login, onForget }: Props) {
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
           onChange={go} onToday={goToday}>
           <Menu login={login} onForget={onForget}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
-          <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own} onOwn={chooseOwn} />
+          <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own ?? undefined} onOwn={chooseOwn} />
           <button className="button primary" onClick={() => add("")}>Thêm hình</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
@@ -193,7 +196,7 @@ export function Calendar({ library, login, onForget }: Props) {
       <section className="pane" aria-label="Chi tiết">
         {selected
           ? <DayPane key={selected.date} library={library} date={selected.date} day={day} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onZoom={() => setZoom(true)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />
-          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={sceneUrl(settings.fallback)} today={today} onOpen={(date, photoId) => open({ date, photoId })} />}
+          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(date, photoId) => open({ date, photoId })} />}
       </section>
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.</div>}

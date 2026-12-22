@@ -58,6 +58,8 @@ export interface StorageProvider {
   listForExport(year: number): Promise<ExportFile[]>;
   /** Called for problems that did not stop the work, such as showing saved data while offline. */
   onWarning?: (error: AppError) => void;
+  /** Called when a check in the background found that a year is not as it was first shown. */
+  onChange?: (year: number) => void;
 }
 
 export const dayFolder = (date: DateKey) => `${date.slice(5, 7)}/${date.slice(8, 10)}`;

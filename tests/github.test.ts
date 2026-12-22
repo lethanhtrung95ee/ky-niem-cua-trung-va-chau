@@ -145,6 +145,39 @@ describe("two computers", () => {
   });
 });
 
+describe("opening again on the same computer", () => {
+  it("shows the saved version without waiting, then reports what changed", async () => {
+    const cache = memoryCache();
+    await add(computer(cache), "2026-12-21", ["aa"]);
+    await computer(cache).getMonth(2026, 12);
+    const app = computer(cache), changed: number[] = [];
+    await add(computer(), "2026-12-22", ["bb"]);
+    const change = new Promise<void>((resolve) => { app.onChange = (year) => { changed.push(year); resolve(); }; });
+    expect((await app.getMonth(2026, 12)).days.map((d) => d.date)).toEqual(["2026-12-21"]);
+    await change;
+    expect((await app.getMonth(2026, 12)).days.map((d) => d.date)).toEqual(["2026-12-21", "2026-12-22"]);
+    expect(changed).toEqual([2026]);
+  });
+  it("says nothing when nothing changed", async () => {
+    const cache = memoryCache();
+    await add(computer(cache), "2026-12-21", ["aa"]);
+    const app = computer(cache);
+    app.onChange = () => { throw new Error("nothing changed"); };
+    await app.getMonth(2026, 12);
+    expect(await app.findPhoto(2026, "aa")).toBe("2026-12-21"); // waits for the check
+  });
+  it("reports an expired token instead of showing old photos silently", async () => {
+    const cache = memoryCache();
+    await add(computer(cache), "2026-12-21", ["aa"]);
+    const app = computer(cache);
+    hub.intercept = () => ({ status: 401, body: { message: "Bad credentials" } });
+    const change = new Promise<void>((resolve) => { app.onChange = () => resolve(); });
+    await app.getMonth(2026, 12);
+    await change;
+    await expect(app.getMonth(2026, 12)).rejects.toMatchObject({ kind: "auth" });
+  });
+});
+
 describe("problems", () => {
   it("names each one", async () => {
     await expect(computer().getMonth(2019, 1)).rejects.toMatchObject({ kind: "missing-repo", year: 2019 });

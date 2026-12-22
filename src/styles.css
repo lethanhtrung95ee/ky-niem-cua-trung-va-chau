@@ -1,11 +1,11 @@
 :root {
-  --text: #17181b; --dim: #4d5159; --surface: #fff; --solid: #fff; --cell: #ffffffd1; --veil: linear-gradient(#f4f6f8d0, #f4f6f840 40%, #f4f6f826);
+  --text: #17181b; --dim: #4d5159; --surface: #fff; --solid: #fff; --cell: #ffffffd1; --edge: #ffffffb3; --glow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #fff; --veil: linear-gradient(#f4f6f8d0, #f4f6f88c 30%, #f4f6f873);
   --line: #00000017; --frame: #0000002e; --hover: #0000000d; --track: #00000014;
   --button: #17181b; --on-button: #fff; --red: #b3221c; --us: #1b4c9c; --vn: #7a4100;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --text: #f5f5f6; --dim: #b9bcc4; --surface: #17181cf2; --solid: #1c1d22; --cell: #12151cb0; --veil: linear-gradient(#0b0d12d0, #0b0d1299 40%, #0b0d1280);
+  --text: #f5f5f6; --dim: #b9bcc4; --surface: #17181cf2; --solid: #1c1d22; --cell: #12151cb0; --edge: #ffffff57; --glow: 0 0 2px #000c, 0 1px 6px #000c; --veil: linear-gradient(#0b0d12d0, #0b0d1299 40%, #0b0d1280);
   --line: #ffffff1f; --frame: #ffffff38; --hover: #ffffff14; --track: #ffffff14;
   --button: #f5f5f6; --on-button: #17181b; --red: #ff9a91; --us: #aecbff; --vn: #ffcb7d;
   color-scheme: dark;
@@ -32,7 +32,8 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .wallpaper, .veil { position: fixed; inset: 0; z-index: -1; }
 .wallpaper { background: var(--on-button); }
 .veil { background: var(--veil); }
-:is(.wallpaper, .month-photo, .cell-photo) > i { position: absolute; inset: 0; background: 50% 20% / cover; animation: fade 1.2s both; } /* faces are usually in the upper part */
+:is(.wallpaper, .month-photo, .cell-photo) > i { position: absolute; inset: 0; background: 50% 20% / cover; animation: fade 1.2s both; }
+:is(.wallpaper, .month-photo, .cell-photo) > i:first-child { animation-duration: .3s; } /* faces are usually in the upper part */
 @keyframes fade { from { opacity: 0; } }
 
 /* Controls */
@@ -85,13 +86,15 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 
 /* Month grid */
 .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.weekdays { flex: none; margin-bottom: 5px; color: var(--dim); font-size: 13px; font-weight: 600; }
+.weekdays { flex: none; margin-bottom: 5px; font-size: 13px; font-weight: 700; text-shadow: var(--glow); }
 .weekdays div { padding-left: 10px; }
 .weekdays div:nth-child(n + 6) { color: var(--red); }
 .grid { --width: calc((100cqw - 36px) / 7); flex: none; grid-auto-rows: clamp(calc(var(--width) * .62), calc((100dvh - 226px) / 6), var(--width)); }
 
-.cell { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--frame); border-radius: 10px; background: var(--cell); backdrop-filter: blur(10px); }
-.cell.has-photo { --red: #ff9a91; --vn: #ffdca6; --us: #cfe0ff; backdrop-filter: none; color: #fff; }
+.cell { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 0 0 1px #0000001f; text-shadow: var(--glow); } /* see-through until it has a photo */
+:root:not([data-theme="dark"]) .cell:not(.has-photo) { --us: #0b2a78; --vn: #5a3200; --red: #a3150c; }
+.cell .count { text-shadow: none; }
+.cell.has-photo { --red: #ff9a91; --vn: #ffdca6; --us: #cfe0ff; color: #fff; }
 .cell:not(.has-photo):hover::before { content: ""; position: absolute; inset: 0; background: var(--hover); }
 .cell-photo { position: absolute; inset: 0; background: #7f869166; transition: transform .5s; }
 .cell:hover .cell-photo { transform: scale(1.04); }
@@ -121,7 +124,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .country { margin-right: 3px; padding: 0 2px; border: 1px solid; border-radius: 4px; font-size: 10px; font-weight: 800; }
 .count { position: absolute; right: 8px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: #000a; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .count em { font-style: normal; }
-.cell-add { position: absolute; bottom: 7px; left: 7px; padding: 3px 10px; border-radius: 99px; background: var(--button); color: var(--on-button); font-size: 13px; font-weight: 700; opacity: 0; }
+.cell-add { text-shadow: none; position: absolute; bottom: 7px; left: 7px; padding: 3px 10px; border-radius: 99px; background: var(--button); color: var(--on-button); font-size: 13px; font-weight: 700; opacity: 0; }
 .cell:hover .cell-add, .cell-add:focus-visible { opacity: 1; }
 .cell:has(.cell-add):hover .count { opacity: 0; }
 

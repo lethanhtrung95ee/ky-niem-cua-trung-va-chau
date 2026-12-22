@@ -27,6 +27,7 @@ export class Library {
     this.provider = provider;
     this.personal = personal;
     provider.onWarning = (e) => this.report(e);
+    provider.onChange = (year) => void this.reload(year);
   }
 
   subscribe = (fn: () => void) => {
@@ -107,21 +108,33 @@ export class Library {
 
   async refresh(year: number) {
     try {
-      if (await this.provider.refresh(year)) {
-        this.failed.clear();
-        this.missingYears.delete(year);
-        this.forget(year);
-      }
+      if (await this.provider.refresh(year)) await this.reload(year);
       if (this.problem?.kind === "network") this.dismissProblem();
     } catch (e) {
       this.report(e);
     }
   }
-  /** Drops what was loaded for a year, so the screens on show ask for it again. */
-  forget(year: number) {
-    for (const id of [...this.months.keys()]) if (id.startsWith(`${year}-`)) this.months.delete(id);
-    for (const id of [...this.days.keys()]) if (yearOf(id) === year) this.days.delete(id);
-    this.changed();
+  /** Reads again what was loaded for a year. The old version stays on screen until the new one is here. */
+  private async reload(year: number) {
+    const months = [...this.months.keys()].filter((id) => id.startsWith(`${year}-`));
+    const days = [...this.days.keys()].filter((date) => yearOf(date) === year);
+    this.failed.clear();
+    this.missingYears.delete(year);
+    try {
+      const [newMonths, newDays] = await Promise.all([
+        Promise.all(months.map((id) => this.provider.getMonth(year, Number(id.split("-")[1])))),
+        Promise.all(days.map((date) => this.provider.getDay(date))),
+      ]);
+      months.forEach((id, i) => this.months.set(id, newMonths[i]));
+      days.forEach((date, i) => this.setDay(date, newDays[i]));
+      this.changed();
+    } catch (e) {
+      if (toAppError(e).kind !== "missing-repo") return this.report(e);
+      this.missingYears.add(year);
+      months.forEach((id) => this.months.delete(id));
+      days.forEach((date) => this.days.delete(date));
+      this.changed();
+    }
   }
 }
 
