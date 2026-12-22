@@ -116,6 +116,10 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .has-photo .cell-text::before { content: ""; position: absolute; inset: -2px -2px -18px; z-index: -1; background: linear-gradient(#000a, #0007 60%, #0000); }
 .has-photo .cell-text:not(:has(.ticker))::before { inset: -2px auto auto -2px; width: 84px; height: 64px; background: radial-gradient(farthest-side at 0 0, #000a, #0006 45%, #0000); }
 .number { display: inline-block; font-size: 20px; font-weight: 800; line-height: 26px; font-variant-numeric: tabular-nums; }
+/* The lunar date, as on Vietnamese calendars. The first and the fifteenth stand out. */
+.lunar { position: absolute; top: 9px; right: 10px; font-size: 13px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; }
+.lunar i { font-style: normal; }
+.lunar.moon { color: var(--red); font-weight: 800; }
 .weekend .number { color: var(--red); }
 .today .number { margin-left: -3px; padding: 0 7px; border-radius: 8px; background: var(--button); color: var(--on-button); text-shadow: none; }
 .today.has-photo .number { background: #fff; color: #17181b; }
@@ -345,6 +349,8 @@ dialog::backdrop { background: #000b; }
   .cell-text { padding: 2px 5px 0; }
   .number { font-size: 15px; line-height: 20px; }
   .today .number { padding: 0 4px; }
+  .lunar { top: 2px; right: 5px; font-size: 11px; line-height: 20px; }
+  .lunar:not(.moon) i { display: none; }
   .ticker { font-size: 12px; }
   .holiday { font-size: 11px; }
   .has-photo .ticker:nth-child(3) { display: none; }

@@ -3,10 +3,14 @@ import { toLunar } from "./lunar.ts";
 
 export interface Holiday { name: string; country: "US" | "VN" }
 
-// Only the big ones, so that the calendar stays easy to read.
-const VN_SOLAR: Record<string, string> = { "4-30": "Giải phóng miền Nam", "5-1": "Quốc tế Lao động", "9-2": "Quốc khánh" };
+// Only the ones people really mark, so that the calendar stays easy to read.
+const VN_SOLAR: Record<string, string> = {
+  "3-8": "Quốc tế Phụ nữ", "4-30": "Giải phóng miền Nam", "5-1": "Quốc tế Lao động", "9-2": "Quốc khánh",
+  "10-20": "Phụ nữ Việt Nam", "11-20": "Nhà giáo Việt Nam",
+};
 const VN_LUNAR: Record<string, string> = {
-  "1-1": "Mùng 1 Tết", "1-2": "Mùng 2 Tết", "1-3": "Mùng 3 Tết", "3-10": "Giỗ Tổ Hùng Vương", "8-15": "Tết Trung thu",
+  "1-1": "Mùng 1 Tết", "1-2": "Mùng 2 Tết", "1-3": "Mùng 3 Tết", "1-15": "Rằm tháng Giêng", "3-10": "Giỗ Tổ Hùng Vương",
+  "5-5": "Tết Đoan Ngọ", "7-15": "Lễ Vu Lan", "8-15": "Tết Trung thu", "12-23": "Ông Công Ông Táo",
 };
 const US_FIXED: Record<string, string> = {
   "1-1": "New Year's Day", "2-14": "Valentine's Day", "7-4": "Independence Day", "10-31": "Halloween",
@@ -35,8 +39,9 @@ export function holidaysOn(key: DateKey): Holiday[] {
   const [em, ed] = easter(y);
   if (m === em && d === ed) us.push("Easter Sunday");
 
-  const lunar = toLunar(y, m, d);
-  const vn = [VN_SOLAR[`${m}-${d}`], lunar.leap ? undefined : VN_LUNAR[`${lunar.month}-${lunar.day}`]];
+  const lunar = toLunar(y, m, d), next = new Date(y, m - 1, d + 1);
+  const tomorrow = toLunar(next.getFullYear(), next.getMonth() + 1, next.getDate());
+  const vn = [VN_SOLAR[`${m}-${d}`], lunar.leap ? undefined : VN_LUNAR[`${lunar.month}-${lunar.day}`], tomorrow.month === 1 && tomorrow.day === 1 && !tomorrow.leap ? "Giao thừa" : undefined];
   const named = (names: (string | undefined)[], country: "US" | "VN") =>
     names.filter((n): n is string => !!n).map((name) => ({ name, country }));
   const american = named(us, "US");

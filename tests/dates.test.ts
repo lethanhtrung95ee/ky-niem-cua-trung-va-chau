@@ -39,8 +39,13 @@ describe("holidays", () => {
     expect(names("2026-01-01")).toEqual(["New Year's Day"]);
     expect(names("2027-02-14")).toEqual(["Valentine's Day"]);
   });
+  it("knows the Vietnamese days families mark", () => {
+    expect(names("2027-02-05")).toEqual(["Giao thừa"]);
+    expect(names("2026-06-19")).toEqual(["Tết Đoan Ngọ"]);
+    expect(names("2026-10-20")).toEqual(["Phụ nữ Việt Nam"]);
+  });
   it("leaves out the smaller ones", () => {
-    for (const day of ["2026-12-22", "2026-11-20", "2026-06-19", "2027-01-18", "2026-11-27"]) expect(names(day)).toEqual([]);
+    for (const day of ["2026-12-22", "2026-06-28", "2027-01-18", "2026-11-27"]) expect(names(day)).toEqual([]);
   });
   it("finds US holidays that move", () => {
     expect(names("2026-11-26")).toEqual(["Thanksgiving"]);
