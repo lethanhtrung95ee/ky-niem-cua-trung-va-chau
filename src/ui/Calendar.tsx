@@ -16,7 +16,7 @@ import { useFileDrop } from "./useFileDrop.ts";
 import { type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
 import { YearView } from "./YearView.tsx";
 
-const WEEKDAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
+const WEEKDAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
 
 function useToday(): DateKey {
   const [day, setDay] = useState(() => todayKey());
@@ -218,7 +218,7 @@ export function Calendar({ library, onForget }: Props) {
         </>}
       </main>
       <section className="pane" aria-label="Tổng hợp tháng">
-        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} yearPhotos={yearPhotos} onYearPhoto={openPhoto} onAdd={() => add("")} />
+        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onAdd={() => add("")} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}

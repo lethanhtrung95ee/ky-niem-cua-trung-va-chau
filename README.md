@@ -20,6 +20,21 @@ Muốn thêm người dùng chung thì tạo cho mỗi người một token riê
 
 Sang năm mới: tạo repo của năm đó, rồi thêm nó vào token đang dùng.
 
+## Muốn sửa gì thì sửa ở đâu
+
+Sửa thẳng trên GitHub cũng được: mở file, bấm hình cây bút, sửa xong bấm **Commit changes**. Khoảng một phút sau trang tự cập nhật, rồi bấm Ctrl+F5 để thấy bản mới. Nếu test báo lỗi thì trang vẫn giữ bản cũ.
+
+| Muốn đổi | File |
+|---|---|
+| Châm ngôn mỗi ngày (thêm, bớt, sửa câu) | `src/lib/quotes.ts` |
+| Ngày lễ Mỹ và Việt Nam | `src/lib/holidays.ts` |
+| Danh sách nền có sẵn, cảnh vẽ của từng tháng | `src/lib/settings.ts` |
+| Nét vẽ của các cảnh | `src/lib/scenes.ts` |
+| Tốc độ dải hình trôi | `SPEED` trong `src/ui/PhotoRail.tsx` |
+| Màu sắc, cỡ chữ, khoảng cách | `src/styles.css` (các màu chính nằm ở đầu file) |
+| Khung bên phải của tháng | `src/ui/MonthPane.tsx` |
+| Khung xem hình của một ngày | `src/ui/DayViewer.tsx` |
+
 ## Chạy trên máy
 
 ```
@@ -52,3 +67,16 @@ Dữ liệu trong mỗi repo năm:
 **Dùng tên miền riêng:** sửa `base` thành `"/"` trong `site.config.ts`, thêm file `public/CNAME` chứa tên miền.
 
 Giải thích từng mốc và bài tự luyện: [docs/bai-hoc.md](docs/bai-hoc.md). Giấy phép của các thư viện: [public/licenses.txt](public/licenses.txt).
+
+## Nhật ký cập nhật
+
+Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/memories-calendar/commits/main).
+
+**22/12/2026**
+
+- Khung bên phải giống nhau ở mọi tháng, thêm châm ngôn mỗi ngày.
+- Bỏ chế độ sáng/tối. Hàng tháng thành ô hình, tháng chưa có hình có cảnh vẽ riêng, gộp các nút phụ vào **Cài đặt**.
+- Dải hình trôi ngang ở tháng và năm. Ngày lễ đếm ngược.
+- Ngày âm lịch trong ô, lễ lớn của Mỹ và Việt Nam.
+- Tiêu đề, nhật ký, bình luận dùng chung cho cả ngày. Tìm địa điểm trên toàn thế giới.
+- Bản đầu tiên: lịch tháng, thêm hình, lưu vào repo private, xuất ZIP.
