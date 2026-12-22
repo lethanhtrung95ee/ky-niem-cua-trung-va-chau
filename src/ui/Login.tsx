@@ -7,9 +7,9 @@ import { whoAmI } from "../storage/github.ts";
 import { External, newRepoUrl, newTokenUrl } from "./Problem.tsx";
 import { useSettings, useTheme } from "../lib/settings.ts";
 
-interface Props { onOpen: (secrets: Secrets) => void; onDemo: () => void; onForget: () => void }
+interface Props { onOpen: (secrets: Secrets) => void; onForget: () => void }
 
-export function Login({ onOpen, onDemo, onForget }: Props) {
+export function Login({ onOpen, onForget }: Props) {
   const [settings] = useSettings();
   useTheme(settings.theme);
   const [old] = useState(hasOldVault);
@@ -60,10 +60,7 @@ export function Login({ onOpen, onDemo, onForget }: Props) {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="button primary" disabled={busy}>{busy ? "Đang mở…" : "Lưu và mở"}</button>
-        <div className="login-links">
-          <button type="button" className="link" onClick={onDemo}>Xem thử với hình mẫu</button>
-          {old && <button type="button" className="link" onClick={onForget}>Quên mật khẩu, nhập token mới</button>}
-        </div>
+        {old && <button type="button" className="link" onClick={onForget}>Quên mật khẩu, nhập token mới</button>}
         {!old && <p className="muted small">Token được lưu trong trình duyệt này và chỉ gửi tới GitHub. Ai dùng được trình duyệt này thì xem và sửa được hình, nên trên máy lạ nhớ bấm “Xóa token khỏi máy này” khi xong.</p>}
       </form>
     </div>

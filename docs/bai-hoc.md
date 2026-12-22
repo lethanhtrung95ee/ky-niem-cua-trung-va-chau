@@ -1,6 +1,6 @@
 # Từng mốc: đã làm gì, vì sao, và một phần để bạn tự viết
 
-## (a) Lịch với hình mẫu
+## (a) Lịch và hình nền
 
 - **Đã làm:** lưới 42 ô luôn cố định ([dates.ts](../src/lib/dates.ts)), ngày lễ Mỹ và Việt Nam, hình nền tự đổi, tự động deploy.
 - **Vì sao:** ngày được lưu dạng chữ `YYYY-MM-DD`, không dùng `Date`. `new Date("2026-12-21")` được hiểu theo giờ UTC, nên ở Mỹ sẽ hiện thành ngày 20.

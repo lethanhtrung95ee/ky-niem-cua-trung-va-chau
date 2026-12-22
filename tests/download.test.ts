@@ -1,12 +1,11 @@
 import { unzipSync } from "fflate";
 import { expect, it } from "vitest";
 import { makeZip, splitBySize } from "../src/lib/download.ts";
-import { MockStorageProvider } from "../src/storage/mock.ts";
-import { sampleDays } from "../src/storage/samples.ts";
 import { choose } from "../src/ui/useRotation.ts";
 
 it("packs a year that can be unpacked again", async () => {
-  const files = await new MockStorageProvider(sampleDays("2026-12-22")).listForExport(2026);
+  const file = (path: string, text: string) => ({ path, size: text.length, read: async () => new Blob([text]) });
+  const files = [file("12/19/day.json", JSON.stringify({ title: "Sinh nhật mẹ" })), file("12/19/originals/a.jpg", "ảnh"), file("12/index.json", "{}")];
   const zip = unzipSync(new Uint8Array(await (await makeZip(files)).arrayBuffer()));
   expect(Object.keys(zip).sort()).toEqual(files.map((f) => f.path).sort());
   expect(JSON.parse(new TextDecoder().decode(zip["12/19/day.json"])).title).toMatch("Sinh nhật mẹ");

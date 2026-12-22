@@ -46,7 +46,6 @@ export interface SaveProgress {
 export interface ExportFile { path: string; size: number; read: () => Promise<Blob> }
 
 export interface StorageProvider {
-  readonly kind: "mock" | "github";
   getMonth(y: number, m: number): Promise<MonthIndex>;
   getDay(date: DateKey): Promise<Day | null>;
   getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob>;

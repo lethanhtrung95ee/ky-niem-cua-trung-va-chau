@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { Icon } from "./bits.tsx";
 
-interface Props { login?: string; onForget?: () => void; onLogin?: () => void; children?: React.ReactNode }
+interface Props { login: string; onForget: () => void; children?: React.ReactNode }
 
-export function Menu({ login, onForget, onLogin, children }: Props) {
+export function Menu({ login, onForget, children }: Props) {
   const popover = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
   const place = () => {
     const at = button.current!.getBoundingClientRect();
@@ -14,10 +14,9 @@ export function Menu({ login, onForget, onLogin, children }: Props) {
     <>
       <button ref={button} className="button menu-button push" aria-label="Khác" title="Khác" popoverTarget="menu" onClick={place}><Icon name="more" /></button>
       <div id="menu" className="menu" popover="auto" ref={popover} onClick={() => popover.current!.hidePopover()}>
-        <p className="muted">{login ? `Đang dùng tài khoản ${login}` : "Đang xem hình mẫu"}</p>
+        <p className="muted">Đang dùng tài khoản {login}</p>
         {children}
-        {onLogin && <button onClick={onLogin}>Đăng nhập bằng GitHub</button>}
-        {onForget && <button className="danger" onClick={onForget}>Xóa token khỏi máy này</button>}
+        <button className="danger" onClick={onForget}>Xóa token khỏi máy này</button>
       </div>
     </>
   );

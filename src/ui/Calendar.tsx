@@ -31,12 +31,11 @@ function useToday(): DateKey {
 
 interface Props {
   library: Library;
-  login?: string;
-  onForget?: () => void;
-  onLogin?: () => void;
+  login: string;
+  onForget: () => void;
 }
 
-export function Calendar({ library, login, onForget, onLogin }: Props) {
+export function Calendar({ library, login, onForget }: Props) {
   useLibrary(library);
   const today = useToday();
   const [settings, update] = useSettings();
@@ -176,7 +175,7 @@ export function Calendar({ library, login, onForget, onLogin }: Props) {
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
           onChange={go} onToday={goToday}>
-          <Menu login={login} onForget={onForget} onLogin={onLogin}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
+          <Menu login={login} onForget={onForget}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
           <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own} onOwn={chooseOwn} />
           <button className="button primary" onClick={() => add("")}>Thêm hình</button>
         </Header>
@@ -194,7 +193,7 @@ export function Calendar({ library, login, onForget, onLogin }: Props) {
       <section className="pane" aria-label="Chi tiết">
         {selected
           ? <DayPane key={selected.date} library={library} date={selected.date} day={day} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onZoom={() => setZoom(true)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />
-          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} today={today} onOpen={(date, photoId) => open({ date, photoId })} />}
+          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={sceneUrl(settings.fallback)} today={today} onOpen={(date, photoId) => open({ date, photoId })} />}
       </section>
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.</div>}

@@ -62,7 +62,6 @@ export async function whoAmI(token: string, call: typeof fetch = (...a) => fetch
 }
 
 export class GitHubStorageProvider implements StorageProvider {
-  readonly kind = "github";
   onWarning?: (error: AppError) => void;
   private repos = new Map<number, Promise<Repo>>();
   private uploaded = new WeakMap<Blob, Entry>(); // lets a retry skip what already went up

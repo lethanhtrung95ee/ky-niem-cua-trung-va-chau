@@ -1,6 +1,6 @@
 import { type RefObject, useMemo, useRef } from "react";
 import { type Settings, type ThemeMode, WALLPAPERS } from "../lib/settings.ts";
-import { drawScene } from "../storage/samples.ts";
+import { drawScene } from "../lib/scenes.ts";
 import { background } from "./bits.tsx";
 
 const scenes = new Map<string, string>();

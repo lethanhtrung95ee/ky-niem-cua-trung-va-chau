@@ -2,10 +2,9 @@
 
 Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, ghi chú và lời bình.
 
-- **Xem thử:** <https://lethanhtrung95ee.github.io/memories-calendar/?demo>
-- **Dùng thật:** <https://lethanhtrung95ee.github.io/memories-calendar/>
+Mở app: <https://lethanhtrung95ee.github.io/memories-calendar/>
 
-Repo này chỉ có code và hình mẫu tự vẽ. Hình thật nằm trong các repo **private** riêng, mỗi năm một repo: `memories-2026`, `memories-2027`…
+Repo này chỉ có code và vài hình nền tự vẽ. Hình thật nằm trong các repo **private** riêng, mỗi năm một repo: `memories-2026`, `memories-2027`…
 
 ## Bắt đầu dùng
 
@@ -34,7 +33,7 @@ Mỗi lần push lên `main`, GitHub Actions chạy test, build và đưa lên P
 | Thư mục | Nội dung |
 |---|---|
 | `src/lib` | Ngày tháng, ngày lễ, âm lịch, EXIF, gộp xung đột, mã hóa |
-| `src/storage` | `StorageProvider` với hai bản: hình mẫu và GitHub |
+| `src/storage` | `StorageProvider` và bản lưu trên GitHub |
 | `src/ui` | Giao diện React |
 | `tests` | Test, kèm một GitHub giả lập (`fake-github.ts`) |
 
