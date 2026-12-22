@@ -32,12 +32,11 @@ function useToday(): DateKey {
 interface Props {
   library: Library;
   login?: string;
-  onLock?: () => void;
   onForget?: () => void;
   onLogin?: () => void;
 }
 
-export function Calendar({ library, login, onLock, onForget, onLogin }: Props) {
+export function Calendar({ library, login, onForget, onLogin }: Props) {
   useLibrary(library);
   const today = useToday();
   const [settings, update] = useSettings();
@@ -179,7 +178,7 @@ export function Calendar({ library, login, onLock, onForget, onLogin }: Props) {
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
           onChange={go} onToday={goToday}>
           <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own} onOwn={chooseOwn} />
-          <Menu login={login} onLock={onLock} onForget={onForget} onLogin={onLogin}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
+          <Menu login={login} onForget={onForget} onLogin={onLogin}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
           <button className="button primary" onClick={() => add("")}>Thêm hình</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}

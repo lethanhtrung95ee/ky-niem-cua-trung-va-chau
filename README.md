@@ -11,7 +11,11 @@ Repo này chỉ có code và hình mẫu tự vẽ. Hình thật nằm trong cá
 
 1. Tạo repo private `memories-<năm>` cho năm cần lưu.
 2. Tạo [fine-grained token](https://github.com/settings/personal-access-tokens/new?name=memories-calendar&expires_in=365&contents=write). Ở **Repository access** chọn **Only select repositories** rồi chọn các repo `memories-…` (không cần repo này). Quyền **Contents: Read and write**.
-3. Mở trang, dán token và đặt mật khẩu mở khóa.
+3. Mở trang và dán token. Từ lần sau, mở app là vào thẳng lịch.
+
+App không có mật khẩu: ai dùng được trình duyệt của bạn thì mở được lịch. Trên máy lạ, bấm **⋯ → Xóa token khỏi máy này** khi xong.
+
+Muốn thêm người dùng chung thì tạo cho mỗi người một token riêng, để có thể thu hồi từng token.
 
 Sang năm mới: tạo repo của năm đó, rồi thêm nó vào token đang dùng.
 

@@ -13,7 +13,7 @@ const done = <T>(request: IDBRequest<T>) =>
     request.onerror = () => reject(request.error);
   });
 
-/** Keeps downloaded files in IndexedDB, encrypted, so a locked app reveals nothing. */
+/** Keeps downloaded files in IndexedDB, encrypted with a key that is stored with the token and deleted with it. */
 export async function openCache(cacheKey: string): Promise<Cache> {
   const key = await crypto.subtle.importKey("raw", fromBase64(cacheKey), "AES-GCM", false, ["encrypt", "decrypt"]);
   let database: Promise<IDBDatabase> | undefined;

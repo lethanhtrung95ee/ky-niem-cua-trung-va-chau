@@ -11,8 +11,8 @@
 
 - **Đã làm:** mã hóa token ([vault.ts](../src/lib/vault.ts)), đọc repo ([github.ts](../src/storage/github.ts)), lưu tạm có mã hóa trong IndexedDB ([cache.ts](../src/storage/cache.ts)).
 - **Vì sao:** app đọc danh sách file của cả repo một lần, rồi tải từng file theo mã SHA. Mã này tính từ nội dung, nên bản lưu tạm không bao giờ cũ.
-- **Khái niệm:** *dẫn xuất khóa*. PBKDF2 cố tình chạy 600.000 vòng để đoán mật khẩu trở nên rất chậm. Vì vậy mật khẩu dài quan trọng hơn mật khẩu có ký tự lạ.
-- **Tự viết:** tự khóa app sau 15 phút không dùng.
+- **Khái niệm:** *khóa không xuất được*. Web Crypto tạo một khóa mà code JavaScript dùng được nhưng không đọc ra được. Token vì vậy không nằm dạng chữ thường trên máy. Nhưng ai mở được trình duyệt này thì vẫn mở được app: mã hóa không thay được mật khẩu.
+- **Tự viết:** hiện ngày token hết hạn trong menu ⋯. Gợi ý: GitHub trả ngày này trong header `github-authentication-token-expiration`; thử xem trình duyệt có đọc được header đó không.
 
 ## (c) Thêm hình
 
