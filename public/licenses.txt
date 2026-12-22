@@ -1,6 +1,7 @@
 Memories Calendar uses these open source packages:
 
 React, React DOM        MIT           https://github.com/facebook/react
+GeoNames city list      CC-BY-4.0     https://www.geonames.org
 fflate                  MIT           https://github.com/101arrowz/fflate
 heic-to (with libheif)  LGPL-3.0      https://github.com/hoppergee/heic-to
 Bricolage Grotesque     OFL-1.1       https://github.com/ateliertriay/bricolage

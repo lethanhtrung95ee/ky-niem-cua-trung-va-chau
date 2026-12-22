@@ -30,6 +30,7 @@ export function Login({ onOpen, onForget }: Props) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget), text = (name: string) => String(form.get(name) ?? "");
+    if (!text(old ? "password" : "token").trim()) return setError(old ? "Bạn nhập mật khẩu cũ đã nhé." : "Bạn dán token vào ô phía trên đã nhé.");
     if (old) return void run(() => convertOldVault(text("password")));
     const token = text("token").trim();
     if (!token.startsWith("github_pat_")) return setError("Hãy dùng fine-grained token, bắt đầu bằng github_pat_. Loại token cũ mở được mọi repo của bạn nên app không nhận.");
@@ -40,12 +41,12 @@ export function Login({ onOpen, onForget }: Props) {
     <div className="login">
       <div className="wallpaper"><i style={background(sceneUrl(settings.fallback))} /></div>
       <div className="veil" />
-      <form className="login-card" onSubmit={submit}>
+      <form noValidate className="login-card" onSubmit={submit}>
         <h1>Memories Calendar</h1>
         {old ? (
           <>
             <p className="muted">App không còn dùng mật khẩu nữa. Bạn nhập mật khẩu cũ một lần cuối để lấy lại token đã lưu, từ lần sau sẽ vào thẳng lịch.</p>
-            <label>Mật khẩu cũ<input name="password" type="password" autoComplete="current-password" required autoFocus /></label>
+            <label>Mật khẩu cũ<input name="password" type="password" autoComplete="current-password" autoFocus /></label>
           </>
         ) : (
           <>
@@ -55,7 +56,7 @@ export function Login({ onOpen, onForget }: Props) {
               <li><External href={newTokenUrl}>Tạo token</External>: mục <b>Repository access</b> chọn <b>Only select repositories</b> rồi chọn các repo memories-…; quyền <b>Contents</b> để <b>Read and write</b>.</li>
               <li>Chép token vào đây. Từ lần sau, mở app là vào thẳng lịch.</li>
             </ol>
-            <label>Token<input name="token" type="password" autoComplete="off" spellCheck={false} required autoFocus /></label>
+            <label>Token<input name="token" type="password" autoComplete="off" spellCheck={false} autoFocus /></label>
           </>
         )}
         {error && <p className="error" role="alert">{error}</p>}

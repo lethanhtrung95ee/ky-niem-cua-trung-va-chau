@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { draftFrom, planSaves } from "../src/lib/drafts.ts";
 import { detectType, readExif } from "../src/lib/exif.ts";
 import type { PreparedPhoto } from "../src/lib/images.ts";
-import { parseCoordinates, placeLabel, searchPlaces } from "../src/lib/places.ts";
+import { addCities, cityInAddress, fullName, parseCoordinates, placeLabel, searchPlaces, whereabouts } from "../src/lib/places.ts";
 
 const load = (name: string): ArrayBuffer => {
   const b = readFileSync(new URL(`fixtures/${name}`, import.meta.url));
@@ -56,6 +56,29 @@ describe("places", () => {
     expect(searchPlaces("sai gon")[0].name).toBe("TP. Hồ Chí Minh");
     expect(parseCoordinates("https://www.google.com/maps/@29.7604,-95.3698,15z")).toEqual({ lat: 29.7604, lng: -95.3698 });
     expect(parseCoordinates("Nhà bà ngoại")).toBeNull();
-    expect(placeLabel({ lat: 29.75, lng: -95.36, source: "exif" })).toBe("Gần Houston");
+    expect(placeLabel({ lat: 11.95, lng: 108.44, source: "exif" })).toBe("Gần Đà Lạt");
+  });
+});
+
+describe("places around the world", () => {
+  const first = (text: string) => { const [p] = searchPlaces(text); return p && `${fullName(p)} | ${whereabouts(p)}`; };
+  it("finds cities and tells those with the same name apart", () => {
+    addCities(readFileSync("public/cities.txt", "utf8"));
+    expect(first("houston")).toBe("Houston, TX | Texas, Mỹ");
+    expect(first("westminster ca")).toBe("Westminster, CA | California, Mỹ");
+    expect(first("Westminster, California")).toBe("Westminster, CA | California, Mỹ");
+    expect(first("garden gr")).toBe("Garden Grove, CA | California, Mỹ");
+    expect(first("paris")).toBe("Paris, Pháp | Pháp");
+    expect(first("paris texas")).toBe("Paris, TX | Texas, Mỹ");
+    expect(first("tokyo")).toBe("Tokyo, Nhật Bản | Nhật Bản");
+    expect(first("da lat")).toBe("Đà Lạt | Việt Nam");
+    expect(first("yosemite")).toBe("Yosemite | Mỹ");
+  });
+  it("reads the city out of an address", () => {
+    expect(cityInAddress("9200 Bolsa Ave, Westminster, CA 92683")).toMatchObject({ name: "Westminster", region: "CA" });
+    expect(cityInAddress("Nhà bà ngoại")).toBeUndefined();
+  });
+  it("names the nearest city for coordinates from a photo", () => {
+    expect(placeLabel({ lat: 29.75, lng: -95.36, source: "exif" })).toBe("Gần Houston, TX");
   });
 });

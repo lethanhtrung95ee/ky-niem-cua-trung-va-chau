@@ -3,6 +3,7 @@ import { type DateKey, formatLong, formatShort, isDateKey, yearOf } from "../lib
 import { type Draft, draftFrom, planSaves } from "../lib/drafts.ts";
 import { preparePhoto, UnusablePhoto } from "../lib/images.ts";
 import { placeLabel } from "../lib/places.ts";
+import { useCities } from "./useCities.ts";
 import type { Library } from "../library.ts";
 import { type AppError, toAppError } from "../storage/errors.ts";
 import { background, Dialog, Icon } from "./bits.tsx";
@@ -19,6 +20,7 @@ let splits = 0;
 
 export function AddPhotos({ library, day, incoming, onClose, onSaved }: Props) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
+  useCities(drafts.some((d) => d.location && !d.location.placeName));
   const [skipped, setSkipped] = useState<string[]>([]);
   const [reading, setReading] = useState(0);
   const [saving, setSaving] = useState(false);

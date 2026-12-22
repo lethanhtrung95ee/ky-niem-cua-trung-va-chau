@@ -1,0 +1,97 @@
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import type { Comment } from "../storage/types.ts";
+import { Icon } from "./bits.tsx";
+import { TextForm } from "./TextForm.tsx";
+
+const LAST_AUTHOR = "memories.author";
+const COLOURS = ["#b3463c", "#2f6f8f", "#7a5c1e", "#4c7a45", "#7b4a8c", "#a34e72"];
+
+/** `names` is everyone who has written in the calendar, so that each gets a colour of their own. */
+function Avatar({ name, names }: { name: string; names: string[] }) {
+  const at = names.indexOf(name.trim());
+  const colour = COLOURS[(at < 0 ? names.length : at) % COLOURS.length];
+  return <i className="avatar" style={{ background: colour }} aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i>;
+}
+
+interface Props {
+  messages: Comment[];
+  names: string[];
+  busy: boolean;
+  onDirty: (box: string, dirty: boolean) => void;
+  onEdit: (message: Comment, text: string) => Promise<void>;
+  onDelete: (message: Comment) => void;
+}
+
+export function Messages({ messages, names, busy, onDirty, onEdit, onDelete }: Props) {
+  const [editing, setEditing] = useState("");
+  return messages.map((m) => (
+    <div key={m.id} className="message">
+      <Avatar name={m.author} names={names} />
+      <div>
+        <b>{m.author}</b>
+        {editing === m.id
+          ? <TextForm className="message-form" label="Sửa lời nhắn" placeholder="Lời nhắn" initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
+          : <p>{m.text}</p>}
+      </div>
+      {editing !== m.id && <span>
+        <button aria-label="Sửa lời nhắn" title="Sửa" onClick={() => setEditing(m.id)}><Icon name="pencil" /></button>
+        <button aria-label="Xóa lời nhắn" title="Xóa" disabled={busy} onClick={() => onDelete(m)}><Icon name="trash" /></button>
+      </span>}
+    </div>
+  ));
+}
+
+/** The line at the bottom for writing a message. Asks for a name once and remembers it on this computer. */
+export function Composer({ names, onDirty, onSend }: { names: string[]; onDirty: (dirty: boolean) => void; onSend: (text: string, author: string) => Promise<void> }) {
+  const [text, setText] = useState("");
+  const [author, setAuthor] = useState(() => localStorage.getItem(LAST_AUTHOR) ?? "");
+  const [asking, setAsking] = useState(false); // for the name
+  const [busy, setBusy] = useState(false);
+  const nameBox = useRef<HTMLInputElement>(null);
+  const showName = asking || (!author.trim() && !!text.trim());
+
+  const send = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (busy) return;
+    const name = author.trim();
+    if (!name) return nameBox.current?.focus();
+    localStorage.setItem(LAST_AUTHOR, name);
+    setAsking(false);
+    if (!text.trim()) return;
+    setBusy(true);
+    try {
+      await onSend(text.trim(), name);
+      setText("");
+      onDirty(false);
+    } catch {
+      // The viewer shows why. What was typed stays.
+    } finally {
+      setBusy(false);
+    }
+  };
+  const keys = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
+    // On a phone, Enter starts a new line, as in other chat apps
+    if (event.key === "Enter" && !event.shiftKey && !matchMedia("(pointer: coarse)").matches) {
+      event.preventDefault();
+      void send();
+    } else if (event.key === "Escape" && text) {
+      event.stopPropagation();
+      event.preventDefault();
+      if (!confirm("Bỏ lời nhắn đang viết?")) return;
+      setText("");
+      onDirty(false);
+    }
+  };
+  return (
+    <form noValidate className="composer" onSubmit={send} onKeyDown={keys}>
+      {showName && <label>Bạn tên gì? <input ref={nameBox} value={author} onChange={(e) => { setAsking(true); setAuthor(e.target.value); }} placeholder="Ví dụ: Trung" list="message-names" maxLength={60} autoFocus={asking && !text} /></label>}
+      <datalist id="message-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
+      <div>
+        {author.trim() && <button type="button" title={`${author.trim()} – bấm để đổi tên`} aria-label="Đổi tên người nhắn" onClick={() => setAsking(!asking)}><Avatar name={author} names={names} /></button>}
+        <textarea value={text} rows={1} maxLength={10_000} disabled={busy} placeholder="Nhắn vài lời…" aria-label="Lời nhắn" onChange={(e) => { setText(e.target.value); onDirty(!!e.target.value); }} />
+        <button className="send" aria-label="Gửi" title="Gửi" disabled={busy || !text.trim()}><Icon name="send" /></button>
+      </div>
+    </form>
+  );
+}
