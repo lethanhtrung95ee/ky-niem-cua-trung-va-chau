@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { type DateKey, formatShort, monthGrid, monthOf, today as todayKey, yearOf } from "../lib/dates.ts";
+import { useEffect, useRef, useState } from "react";
+import { addMonths, type DateKey, formatShort, monthGrid, monthOf, today as todayKey, yearOf } from "../lib/dates.ts";
+import { exportYear } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { useSettings, useTheme } from "../lib/settings.ts";
 import { type Library, useImage, useLibrary } from "../library.ts";
@@ -15,6 +16,7 @@ import { MonthPane } from "./MonthPane.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
 import { useRotation } from "./useRotation.ts";
+import { YearView } from "./YearView.tsx";
 
 const WEEKDAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
 
@@ -106,11 +108,65 @@ export function Calendar({ library, login, onLock, onForget, onLogin }: Props) {
 
   const photos = day?.photos ?? [];
   const photoIndex = Math.max(0, photos.findIndex((p) => p.id === selected?.photoId));
-  const pick = (i: number) => selected && photos.length && setSelected({ ...selected, photoId: photos[(i + photos.length) % photos.length].id });
+  // Text typed in the day pane but not saved yet
+  const dirty = useRef(false);
+  const mayLeave = () => {
+    if (dirty.current && !confirm("Bỏ phần bạn đang viết? Nội dung chưa được lưu.")) return false;
+    dirty.current = false;
+    return true;
+  };
+  const open = (next: typeof selected) => {
+    if (mayLeave()) setSelected(next);
+  };
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => dirty.current && e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, []);
+  const pick = (i: number) => selected && photos.length > 1 && open({ ...selected, photoId: photos[(i + photos.length) % photos.length].id });
   const go = (next: View) => {
+    if (!mayLeave()) return;
     setSelected(null);
     setView(next);
   };
+  const goToday = () => go({ year: yearOf(today), month: monthOf(today), mode: "month" });
+
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.("input, textarea")) return;
+      if (document.querySelector("dialog[open]:not(.lightbox), :popover-open")) return;
+      const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      if (step) {
+        e.preventDefault();
+        if (selected) pick(photoIndex + step);
+        else if (view.mode === "year") go({ ...view, year: year + step });
+        else {
+          const [y, m] = addMonths(year, month, step);
+          go({ ...view, year: y, month: m });
+        }
+      } else if (zoom) return; // the dialog closes itself on Escape
+      else if (e.key.toLowerCase() === "t") goToday();
+      else if (e.key === "Escape" && selected) open(null);
+    };
+    addEventListener("keydown", keys);
+    return () => removeEventListener("keydown", keys);
+  });
+
+  const [exporting, setExporting] = useState("");
+  const exportZip = async () => {
+    if (exporting) return;
+    setExporting(`Đang chuẩn bị xuất năm ${year}…`);
+    try {
+      const files = await library.provider.listForExport(year);
+      await exportYear(year, files, setExporting);
+      setExporting("");
+      setFresh({ dates: [], text: files.length ? `Đã xuất ${files.length} file của năm ${year}` : `Năm ${year} chưa có gì để xuất` });
+    } catch (e) {
+      setExporting("");
+      library.report(e);
+    }
+  };
+
   const byDate = new Map(index?.days.map((d) => [d.date, d]));
   const grid = monthGrid(year, month);
   const sixWeeks = grid[35] !== null;
@@ -121,28 +177,30 @@ export function Calendar({ library, login, onLock, onForget, onLogin }: Props) {
       <div className="veil" />
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
-          onChange={go} onToday={() => go({ year: yearOf(today), month: monthOf(today), mode: "month" })}>
+          onChange={go} onToday={goToday}>
           <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own} onOwn={chooseOwn} />
-          <Menu login={login} onLock={onLock} onForget={onForget} onLogin={onLogin} />
+          <Menu login={login} onLock={onLock} onForget={onForget} onLogin={onLogin}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
           <button className="button primary" onClick={() => add("")}>Thêm hình</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
         {missing && <MissingRepo year={year} onRetry={() => library.retry()} />}
-        <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
-        <div className="grid">
+        {view.mode === "year" ? <YearView library={library} year={year} onOpen={(m) => go({ year, month: m, mode: "month" })} /> : <>
+          <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
+          <div className="grid">
           {grid.map((date, i) => date
-            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => setSelected({ date: d })} onAdd={add} />
+            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => open({ date: d })} onAdd={add} />
             : <div key={i} className={i > 34 && !sixWeeks ? "spare" : ""} />)}
         </div>
+        </>}
       </main>
       <section className="pane" aria-label="Chi tiết">
         {selected
-          ? <DayPane key={selected.date} library={library} date={selected.date} day={day} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onZoom={() => setZoom(true)} onClose={() => setSelected(null)} />
-          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} today={today} onOpen={(date, photoId) => setSelected({ date, photoId })} />}
+          ? <DayPane key={selected.date} library={library} date={selected.date} day={day} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onZoom={() => setZoom(true)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />
+          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} today={today} onOpen={(date, photoId) => open({ date, photoId })} />}
       </section>
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.</div>}
-      <div className="toast" role="status">{fresh.text}</div>
+      <div className="toast" role="status">{exporting || fresh.text}</div>
       {zoom && selected && photos[photoIndex] && <Lightbox library={library} date={selected.date} title={day?.title ?? ""} photos={photos} index={photoIndex} onMove={(n) => pick(photoIndex + n)} onClose={() => setZoom(false)} />}
     </div>
   );
