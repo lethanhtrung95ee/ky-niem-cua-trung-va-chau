@@ -3,7 +3,7 @@ import { type DateKey, dateKey, pad, yearOf } from "../lib/dates.ts";
 import { mergeDay } from "../lib/merge.ts";
 import type { Cache } from "./cache.ts";
 import { AppError } from "./errors.ts";
-import { type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize } from "./types.ts";
+import { type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize, upgradeDay } from "./types.ts";
 
 export const API = import.meta.env?.VITE_API_BASE ?? "https://api.github.com";
 
@@ -222,8 +222,9 @@ export class GitHubStorageProvider implements StorageProvider {
     }
   }
 
-  private readDay(repo: Repo, date: DateKey) {
-    return this.readJson<Day>(repo, `${dayFolder(date)}/day.json`);
+  private async readDay(repo: Repo, date: DateKey): Promise<Day | null> {
+    const day = await this.readJson<Day>(repo, `${dayFolder(date)}/day.json`);
+    return day && upgradeDay(day);
   }
 
   private async readMonth(repo: Repo, month: string): Promise<DaySummary[]> {
@@ -363,7 +364,6 @@ export class GitHubStorageProvider implements StorageProvider {
       const day = mergeDay(base, mine, theirs);
       // A photo whose file was deleted elsewhere cannot be kept.
       day.photos = day.photos.filter((p) => uploads.has(`${folder}/${p.original}`) || repo.files.has(`${folder}/${p.original}`));
-      day.comments = day.comments.filter((c) => day.photos.some((p) => p.id === c.photoId));
       days.push(day);
 
       const kept = new Set(day.photos.map((p) => p.id));

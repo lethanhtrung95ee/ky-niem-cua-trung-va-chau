@@ -138,7 +138,12 @@ export function Calendar({ library, login, onForget }: Props) {
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
   }, []);
-  const pick = (i: number) => selected && items[i] && open({ ...selected, date: items[i].date, photoId: items[i].photo.id });
+  const pick = (i: number) => {
+    if (!selected || !items[i]) return;
+    const next = { ...selected, date: items[i].date, photoId: items[i].photo.id };
+    if (next.date === selected.date) setSelected(next); // what is being written is about the day, so it stays
+    else open(next);
+  };
   const go = (next: View) => {
     if (!mayLeave()) return;
     setSelected(null);

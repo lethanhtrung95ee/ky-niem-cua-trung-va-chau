@@ -31,7 +31,6 @@ function mergePhoto(base: Photo | undefined, mine: Photo, theirs: Photo): Photo 
   return {
     ...theirs,
     ...mine,
-    note: pick(base?.note, mine.note, theirs.note, joinNotes), // never lose text: keep both
     location: pick(base?.location, mine.location, theirs.location, (m) => m),
   };
 }
@@ -41,14 +40,15 @@ function mergePhoto(base: Photo | undefined, mine: Photo, theirs: Photo): Photo 
  * base is what this edit started from; null means the day did not exist yet.
  */
 export function mergeDay(base: Day | null, mine: Day, theirs: Day | null): Day {
-  const other = theirs ?? { ...mine, title: "", photos: [], comments: [] };
+  const other = theirs ?? { ...mine, title: "", note: undefined, photos: [], comments: [] };
   const photos = mergeById(base?.photos ?? [], mine.photos, other.photos, mergePhoto);
-  const kept = new Set(photos.map((p) => p.id));
   const comments = mergeById(base?.comments ?? [], mine.comments, other.comments, (b, m, t) => pick(b ?? m, m, t, (x) => x));
+  const note = pick(base?.note, mine.note, other.note, joinNotes); // never lose text: keep both
   return {
     date: mine.date,
     title: pick(base?.title ?? "", mine.title, other.title, (m, t) => m || t),
+    ...(note && { note }),
     photos: sortPhotos(photos),
-    comments: comments.filter((c) => kept.has(c.photoId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    comments: comments.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
   };
 }

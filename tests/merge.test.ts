@@ -3,8 +3,8 @@ import { mergeDay } from "../src/lib/merge.ts";
 import type { Comment, Day, Photo } from "../src/storage/types.ts";
 
 const photo = (id: string, more: Partial<Photo> = {}): Photo => ({ id, original: id, thumb: id, ...more });
-const comment = (id: string, photoId: string, text = id): Comment => ({ id, photoId, author: "Mẹ", text, createdAt: `2026-01-01T00:00:0${id.at(-1)}Z` });
-const day = (more: Partial<Day> = {}): Day => ({ date: "2026-12-21", title: "Gốc", photos: [photo("a"), photo("b")], comments: [comment("c1", "a")], ...more });
+const comment = (id: string, text = id): Comment => ({ id, author: "Mẹ", text, createdAt: `2026-01-01T00:00:0${id.at(-1)}Z` });
+const day = (more: Partial<Day> = {}): Day => ({ date: "2026-12-21", title: "Gốc", photos: [photo("a"), photo("b")], comments: [comment("c1")], ...more });
 const ids = (list: { id: string }[]) => list.map((x) => x.id).sort();
 
 describe("mergeDay", () => {
@@ -24,17 +24,17 @@ describe("mergeDay", () => {
   it("respects a deletion, unless the other side edited the photo", () => {
     expect(ids(mergeDay(day(), day({ photos: [photo("a")] }), day()).photos)).toEqual(["a"]);
     expect(ids(mergeDay(day(), day(), day({ photos: [photo("a")] })).photos)).toEqual(["a"]);
-    const edited = day({ photos: [photo("a"), photo("b", { note: "quan trọng" })] });
+    const edited = day({ photos: [photo("a"), photo("b", { location: { placeName: "Huế", source: "manual" } })] });
     expect(ids(mergeDay(day(), day({ photos: [photo("a")] }), edited).photos)).toEqual(["a", "b"]);
   });
   it("never loses a note written on both sides", () => {
-    const note = (text: string) => day({ photos: [photo("a", { note: text }), photo("b")] });
-    expect(mergeDay(day(), note("đây"), note("kia")).photos.find((p) => p.id === "a")!.note).toBe("kia\n\nđây");
+    expect(mergeDay(day(), day({ note: "đây" }), day({ note: "kia" })).note).toBe("kia\n\nđây");
+    expect(mergeDay(day({ note: "cũ" }), day(), day({ note: "cũ" }))).not.toHaveProperty("note");
   });
-  it("joins comments and drops those of deleted photos", () => {
-    const mine = day({ comments: [comment("c1", "a"), comment("c2", "b")] }), theirs = day({ comments: [comment("c1", "a"), comment("c3", "a")] });
+  it("joins comments and keeps them when a photo is deleted", () => {
+    const mine = day({ comments: [comment("c1"), comment("c2")] }), theirs = day({ comments: [comment("c1"), comment("c3")] });
     expect(ids(mergeDay(day(), mine, theirs).comments)).toEqual(["c1", "c2", "c3"]);
-    expect(mergeDay(day(), day({ photos: [photo("b")] }), day()).comments).toEqual([]);
+    expect(ids(mergeDay(day(), day({ photos: [photo("b")] }), day()).comments)).toEqual(["c1"]);
   });
   it("handles a day that one side does not have", () => {
     expect(ids(mergeDay(null, day(), null).photos)).toEqual(["a", "b"]);

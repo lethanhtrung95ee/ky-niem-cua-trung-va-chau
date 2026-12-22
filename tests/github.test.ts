@@ -110,14 +110,14 @@ describe("two computers", () => {
     hub.intercept = (c) => {
       if (raced || c.method !== "PATCH") return;
       raced = true;
-      saved.push(b.save(2026, [change(day, { photos: [photo("aa", { note: "Từ máy B" })] })], [], "B"));
+      saved.push(b.save(2026, [change(day, { note: "Từ máy B" })], [], "B"));
       return { status: 422, body: { message: "Update is not a fast forward" } };
     };
     const [result] = await a.save(2026, [change(day, { title: "Mới" })], [], "A");
     await Promise.all(saved);
     const final = (await computer().getDay("2026-12-21"))!;
     expect(final.title).toBe("Mới");
-    expect(final.photos[0].note).toBe("Từ máy B");
+    expect(final.note).toBe("Từ máy B");
     expect(result.title).toBe("Mới");
   });
   it("merges with a version it had not seen yet, and updates the month", async () => {
@@ -132,7 +132,7 @@ describe("two computers", () => {
     const a = computer(), b = computer();
     const [day] = await add(a, "2026-12-21", ["aa", "bb"]);
     await b.save(2026, [change(day, { photos: [photo("aa")] })], [], "Delete bb");
-    const [result] = await a.save(2026, [change(day, { photos: [photo("aa"), photo("bb", { note: "x" })] })], [], "Note");
+    const [result] = await a.save(2026, [change(day, { photos: [photo("aa"), photo("bb", { name: "x" })] })], [], "Note");
     expect(result.photos.map((p) => p.id)).toEqual(["aa"]);
   });
   it("notices new commits on refresh", async () => {
@@ -175,6 +175,23 @@ describe("opening again on the same computer", () => {
     await app.getMonth(2026, 12);
     await change;
     await expect(app.getMonth(2026, 12)).rejects.toMatchObject({ kind: "auth" });
+  });
+});
+
+describe("days saved by an early version", () => {
+  it("moves the notes and comments of photos to the day", async () => {
+    const app = computer(), old = { id: "c1", photoId: "aa", author: "Mẹ", text: "Đẹp", createdAt: "2026-12-21T00:00:00Z" };
+    const [day] = await add(app, "2026-12-21", ["aa", "bb", "cc"]);
+    const { photos } = day;
+    await app.save(2026, [change(day, { photos: [{ ...photos[0], note: "Một" } as Photo, photos[1], { ...photos[2], note: "Ba" } as Photo], comments: [old] })], [], "Old");
+    const read = (await computer().getDay("2026-12-21"))!;
+    expect(read.note).toBe("Một\n\nBa");
+    expect(read.photos.some((p) => "note" in p)).toBe(false);
+    expect(read.comments).toEqual([{ id: "c1", author: "Mẹ", text: "Đẹp", createdAt: old.createdAt }]);
+    // The next save stores it the new way, once
+    const [saved] = await app.save(2026, [change(read, { title: "Mới" })], [], "Edit title");
+    expect([saved.title, saved.note]).toEqual(["Mới", "Một\n\nBa"]);
+    expect(hub.text("memories-2026", "12/21/day.json").match(/Một/g)).toHaveLength(1);
   });
 });
 

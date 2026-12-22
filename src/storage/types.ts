@@ -18,13 +18,25 @@ export interface Photo {
   thumb: string;
   preview?: string; // missing when the original is already small enough to show
   tone?: "light" | "dark"; // brightness behind the text in a calendar cell
-  note?: string;
   location?: PhotoLocation;
 }
 
-export interface Comment { id: string; photoId: string; author: string; text: string; createdAt: string }
+export interface Comment { id: string; author: string; text: string; createdAt: string }
 
-export interface Day { date: DateKey; title: string; photos: Photo[]; comments: Comment[] }
+/** Title, note and comments belong to the day, so they are the same whichever of its photos is on show. */
+export interface Day { date: DateKey; title: string; note?: string; photos: Photo[]; comments: Comment[] }
+
+/** Early versions kept a note and comments with each photo. Moves them to the day. */
+export function upgradeDay(day: Day): Day {
+  const notes = new Set(day.note ? [day.note] : []);
+  const photos = day.photos.map((photo) => {
+    const { note, ...rest } = photo as Photo & { note?: string };
+    if (note) notes.add(note);
+    return rest;
+  });
+  const comments = day.comments.map(({ id, author, text, createdAt }) => ({ id, author, text, createdAt }));
+  return { date: day.date, title: day.title, ...(notes.size && { note: [...notes].join("\n\n") }), photos, comments };
+}
 
 export type PhotoRef = Pick<Photo, "id" | "original" | "thumb" | "preview" | "tone">;
 export interface DaySummary { date: DateKey; title: string; count: number; photos: PhotoRef[] }

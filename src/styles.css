@@ -164,12 +164,20 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .stage .next { right: 16px; }
 .viewer-side { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: auto; scrollbar-width: thin; }
 .counter { position: absolute; bottom: 16px; left: 50%; padding: 4px 14px; border-radius: 99px; background: #0009; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; transform: translateX(-50%); }
-.date-head { display: flex; align-items: center; gap: 16px; padding: 22px 70px 20px 24px; }
-.date-head b { font-size: 68px; font-weight: 800; line-height: .85; letter-spacing: -.04em; }
-.date-head p { padding-left: 16px; border-left: 2px solid var(--frame); color: var(--dim); font: 600 15px/1.45 "Manrope Variable", sans-serif; }
+.viewer-bar { display: flex; flex: none; gap: 4px; height: 64px; padding: 14px 70px 0 16px; }
+.viewer-bar button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.viewer-bar button:hover { background: var(--track); }
+.viewer-bar .icon { width: 20px; height: 20px; }
+.viewer-bar .danger { color: var(--red); }
+.viewer-bar button:disabled { opacity: .5; }
+.date-head { display: flex; align-items: flex-start; gap: 16px; padding: 14px 24px 24px; }
+.date-head > b { font-size: 68px; font-weight: 800; line-height: .82; letter-spacing: -.04em; }
+.date-head > div { min-width: 0; padding-left: 16px; border-left: 2px solid var(--frame); color: var(--dim); font: 600 15px/1.45 "Manrope Variable", sans-serif; }
 .date-head strong { display: block; color: var(--text); font: 700 21px/1.25 var(--display); }
-.date-holidays { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 24px 18px; font-size: 14px; font-weight: 700; }
-.close { position: absolute; top: 18px; right: 16px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--track); }
+.date-head .place { display: flex; align-items: center; gap: 5px; color: var(--text); }
+.place .icon { width: 15px; height: 15px; }
+.date-holidays { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; font-weight: 700; }
+.close { position: absolute; top: 14px; right: 16px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--track); }
 .close:hover { background: var(--frame); }
 .strip { position: sticky; bottom: 0; display: flex; flex: none; gap: 6px; margin-top: auto; padding: 14px 24px 18px; border-top: 1px solid var(--line); background: var(--solid); }
 .strip > div { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -179,7 +187,6 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .strip .on { opacity: 1; outline: 3px solid var(--text); outline-offset: -3px; }
 .details { display: grid; gap: 24px; padding: 0 24px 24px; }
 .details h3 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 16px; font-weight: 700; }
-.details h3 small { color: var(--dim); font-size: 14px; }
 .comment { margin-bottom: 8px; padding: 10px 14px; border-radius: 4px 14px 14px; background: var(--track); overflow-wrap: anywhere; }
 .comment b { font-size: 14px; font-weight: 700; }
 .comment p { font: 400 16px/1.55 var(--hand); white-space: pre-wrap; }
@@ -191,17 +198,21 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .text-form :is(input, textarea) { display: block; width: 100%; padding: 11px 14px; border: 0; outline: 0; background: none; }
 .text-form textarea { min-height: 76px; max-height: 40dvh; resize: none; field-sizing: content; font: 400 16px/1.6 var(--hand); }
 .text-form ::placeholder { color: var(--dim); opacity: 1; }
+.message-box textarea { min-height: 46px; }
+.message-box:focus-within textarea { min-height: 76px; }
+.day-text { display: grid; gap: 10px; }
+.written { display: flex; align-items: flex-start; gap: 10px; margin: 0 -10px; padding: 6px 10px; border-radius: 12px; }
+.written span { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.written .icon { width: 16px; height: 16px; margin-top: 6px; color: var(--dim); opacity: 0; }
+.written:hover { background: var(--track); }
+.written:is(:hover, :focus-visible) .icon { opacity: 1; }
+.written.title-box { font: 700 28px/1.2 var(--display); letter-spacing: -.01em; }
+.written.note-box { font: 400 17px/1.65 var(--hand); }
 .title-box > input { font: 700 23px/1.3 var(--display); }
 .title-box > input::placeholder { font-weight: 500; }
 .text-form-end { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 8px 8px; }
 .text-form-end .button { padding: 6px 14px; }
 .text-form-end .who { flex: 1; min-width: 0; margin-right: auto; padding: 6px 10px; border-radius: 9px; background: var(--track); font-weight: 600; }
-.actions { display: flex; gap: 8px; }
-.actions button { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 0 0 46px; height: 46px; border: 1.5px solid var(--frame); border-radius: 14px; font-weight: 600; }
-.actions button:hover { border-color: var(--text); }
-.actions .place-box { flex: 1; justify-content: start; min-width: 0; padding: 0 14px; }
-.place-box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.actions .danger { color: var(--red); }
 .play { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px; padding: 6px 14px 6px 11px; border-radius: 99px; background: #0009; color: #fff; font-weight: 700; }
 .play .icon { width: 14px; height: 14px; fill: currentColor; }
 .month-hero:hover .play { background: #000d; }
@@ -276,6 +287,9 @@ dialog::backdrop { background: #000b; }
   .pane { padding: 0 28px 20px; }
   .month-card { display: grid; grid-template-columns: 1fr 1fr; }
   .month-photo { height: 100%; }
+}
+@media (hover: none) {
+  .written .icon { opacity: .6; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker.moving > span { animation: none; }
