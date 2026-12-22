@@ -3,7 +3,7 @@ import { type DateKey, dayOf, formatLong, isWeekend } from "../lib/dates.ts";
 import type { Holiday } from "../lib/holidays.ts";
 import { type Library, useImage } from "../library.ts";
 import type { DaySummary } from "../storage/types.ts";
-import { FadeImage, HolidayName, Ticker } from "./bits.tsx";
+import { FadeImage, HolidayName, Icon, Ticker } from "./bits.tsx";
 
 const HOVER_SECONDS = 10;
 
@@ -47,7 +47,7 @@ export function DayCell({ library, date, summary, holidays, isToday, selected, f
         </span>
       </button>
       {photos.length > 1 && <span className="count" aria-hidden="true">{photos.length}<em> hình</em></span>}
-      {onAdd && <button className="cell-add" onClick={() => onAdd(date)}>Thêm hình</button>}
+      {onAdd && <button className="cell-add" aria-label={`Thêm hình vào ${formatLong(date)}`} title="Thêm hình" onClick={() => onAdd(date)}><Icon name="plus" /></button>}
     </div>
   );
 }

@@ -5,12 +5,12 @@ import { holidaysOn } from "../lib/holidays.ts";
 import { placeLabel } from "../lib/places.ts";
 import { type Library, useImage } from "../library.ts";
 import { toAppError } from "../storage/errors.ts";
-import type { Comment, Day, Photo, PhotoLocation } from "../storage/types.ts";
-import { background } from "./bits.tsx";
+import type { Comment, Day, Photo, PhotoLocation, PhotoRef } from "../storage/types.ts";
+import { background, Dialog, Icon } from "./bits.tsx";
 import { LocationDialog } from "./LocationDialog.tsx";
 import { TextForm } from "./TextForm.tsx";
 
-function StripPhoto({ library, date, photo, on, index, onPick }: { library: Library; date: DateKey; photo: Photo; on: boolean; index: number; onPick: () => void }) {
+function StripPhoto({ library, date, photo, on, index, onPick }: { library: Library; date: DateKey; photo: PhotoRef; on: boolean; index: number; onPick: () => void }) {
   return <button className={on ? "on" : ""} aria-label={`Hình ${index + 1}`} aria-pressed={on} style={background(useImage(library, date, photo, "thumb"))} onClick={onPick} />;
 }
 
@@ -18,43 +18,47 @@ interface Props {
   library: Library;
   date: DateKey;
   day: Day | null | undefined;
+  photos: PhotoRef[]; // known before the day itself has loaded
   index: number;
   onPick: (i: number) => void;
-  onZoom: () => void;
   onAdd: () => void;
   onClose: () => void;
   onDirty: (dirty: boolean) => void;
 }
 
-export function DayPane({ library, date, day, index, onPick, onZoom, onAdd, onClose, onDirty }: Props) {
-  const photos = day?.photos ?? [], photo = photos[index];
-  const thumb = useImage(library, date, photo, "thumb"), large = useImage(library, date, photo, "preview");
+/** One day over the whole window: the photo, and beside it everything written about it. */
+export function DayViewer({ library, date, day, photos, index, onPick, onAdd, onClose, onDirty }: Props) {
+  const shown = photos[index], photo = day?.photos.find((p) => p.id === shown?.id);
+  const thumb = useImage(library, date, shown, "thumb"), large = useImage(library, date, shown, "preview");
   const holidays = holidaysOn(date).map((h) => h.name).join(" · ");
-  const short = `${dayOf(date)}/${monthOf(date)}`;
+  const add = `Thêm hình vào ${dayOf(date)}/${monthOf(date)}`;
   return (
-    <div className="card day-card">
-      <button className="close" onClick={onClose}>Đóng</button>
-      {photo && <button className="day-photo" aria-label="Xem toàn màn hình" style={background(large ?? thumb)} onClick={onZoom} />}
-      {photos.length > 1 && <div className="strip">{photos.map((p, i) => <StripPhoto key={p.id} library={library} date={date} photo={p} index={i} on={i === index} onPick={() => onPick(i)} />)}</div>}
-      {day && photo ? (
-        <DayDetails key={photo.id} library={library} day={day} photo={photo} holidays={holidays} onAdd={onAdd} onDirty={onDirty} />
-      ) : (
-        <>
-          <div className="caption no-photo"><h2>{holidays || `${weekday(date)}, ${short}`}</h2><p>{weekday(date)}, {formatDate(date)}</p></div>
-          <div className="details">
-            {day === null && <p className="story">Chưa có hình nào trong ngày này.</p>}
-            {day === undefined && <p className="muted">{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p>}
-            {day !== undefined && <button className="button primary" onClick={onAdd}>Thêm hình vào {short}</button>}
-          </div>
-        </>
-      )}
-    </div>
+    <Dialog className="viewer" label={`${weekday(date)}, ${formatDate(date)}`} onClose={onClose}>
+      <div className="stage">
+        <i className="blurred" style={background(thumb)} />
+        {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={photo?.note || day?.title || `Hình ${index + 1}`} />}
+        {photos.length > 1 && <>
+          <button className="nav previous" aria-label="Hình trước" title="Hình trước" onClick={() => onPick(index - 1)}><Icon name="left" /></button>
+          <button className="nav next" aria-label="Hình sau" title="Hình sau" onClick={() => onPick(index + 1)}><Icon name="right" /></button>
+        </>}
+      </div>
+      <div className="viewer-side">
+        <button className="close" aria-label="Đóng" title="Đóng" onClick={onClose}><Icon name="cross" /></button>
+        {day && photo
+          ? <DayDetails key={photo.id} library={library} day={day} photo={photo} holidays={holidays} onDirty={onDirty} />
+          : <div className="caption"><h2>{holidays || weekday(date)}</h2><p>{weekday(date)}, {formatDate(date)}</p><p>{library.problem || library.missingYears.has(yearOf(date)) ? "Chưa mở được ngày này." : "Đang tải…"}</p></div>}
+        <div className="strip">
+          {photos.map((p, i) => <StripPhoto key={p.id} library={library} date={date} photo={p} index={i} on={i === index} onPick={() => onPick(i)} />)}
+          <button className="strip-add" aria-label={add} title={add} onClick={onAdd}><Icon name="plus" /></button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
 type Editing = { what: "title" | "note" | "new-comment" } | { what: "comment"; id: string } | null;
 
-function DayDetails({ library, day, photo, holidays, onAdd, onDirty }: { library: Library; day: Day; photo: Photo; holidays: string; onAdd: () => void; onDirty: (dirty: boolean) => void }) {
+function DayDetails({ library, day, photo, holidays, onDirty }: { library: Library; day: Day; photo: Photo; holidays: string; onDirty: (dirty: boolean) => void }) {
   const { date } = day;
   const [editing, setEditing] = useState<Editing>(null);
   const [placing, setPlacing] = useState(false);
@@ -119,11 +123,11 @@ function DayDetails({ library, day, photo, holidays, onAdd, onDirty }: { library
         {editing?.what === "title"
           ? <TextForm label="Tiêu đề của ngày" initial={day.title} onDirty={onDirty} onCancel={stop} onSave={(title) => save("Edit title", (d) => { d.title = title; })} />
           : <h2>{day.title || holidays || weekday(date)} <button className="link edit-title" onClick={() => setEditing({ what: "title" })}>{day.title ? "Sửa" : "Đặt tiêu đề"}</button></h2>}
-        <p>{weekday(date)}, {formatDate(date)}{day.title && holidays && ` · ${holidays}`}</p>
+        <p>{[`${weekday(date)}, ${formatDate(date)}`, photo.takenAt?.slice(11, 16), day.title && holidays].filter(Boolean).join(" · ")}</p>
+        {photo.location && <button className="place-name" title="Đổi vị trí" disabled={busy} onClick={() => setPlacing(true)}><Icon name="pin" />{placeLabel(photo.location)}</button>}
       </div>
       <div className="details">
         {error && <p className="error" role="alert">{error}</p>}
-        <p className="muted">{photo.takenAt?.slice(11, 16) ?? "Không rõ giờ chụp"} · <button className="link" disabled={busy} onClick={() => setPlacing(true)}>{placeLabel(photo.location) || "Thêm vị trí"}</button></p>
         {editing?.what === "note"
           ? <TextForm label="Hôm đó có chuyện gì?" initial={photo.note} multiline onDirty={onDirty} onCancel={stop} onSave={setNote} />
           : <p className="story">{photo.note ? <>{photo.note} <button className="link small" onClick={() => setEditing({ what: "note" })}>Sửa</button></> : <button className="link" onClick={() => setEditing({ what: "note" })}>Hôm đó có chuyện gì?</button>}</p>}
@@ -133,8 +137,8 @@ function DayDetails({ library, day, photo, holidays, onAdd, onDirty }: { library
         {editing?.what === "new-comment" && <TextForm label="Lời bình" authors={authors} multiline required onDirty={onDirty} onCancel={stop} onSave={addComment} />}
         <div className="actions">
           <button className="link" onClick={() => setEditing({ what: "new-comment" })}>Thêm lời bình</button>
-          <button className="link" onClick={onAdd}>Thêm hình vào {dayOf(date)}/{monthOf(date)}</button>
-          <button className="link" onClick={download}>Tải ảnh gốc</button>
+          {!photo.location && <button className="link" disabled={busy} onClick={() => setPlacing(true)}>Thêm vị trí</button>}
+          <button className="link" onClick={download}>Tải ảnh</button>
           <button className="link danger" disabled={busy} onClick={removePhoto}>Xóa hình</button>
         </div>
       </div>

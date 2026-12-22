@@ -34,6 +34,10 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .veil { background: var(--veil); }
 :is(.wallpaper, .month-photo, .cell-photo) > i { position: absolute; inset: 0; background: 50% 20% / cover; animation: fade 1.2s both; }
 :is(.wallpaper, .month-photo, .cell-photo) > i:first-child { animation-duration: .3s; } /* faces are usually in the upper part */
+.blurred { position: absolute; inset: -60px; background: 50% 20% / cover; filter: blur(32px); }
+/* As large as the window needs, but never larger than it really is; its edges melt into the blurred copy. */
+.sharp { --w: clamp(min(100vw, 100dvh * var(--ratio)), var(--own), max(100vw, 100dvh * var(--ratio))); position: absolute; left: calc((100vw - var(--w)) / 2); top: calc((100dvh - var(--w) / var(--ratio)) * .2); width: var(--w); height: calc(var(--w) / var(--ratio)); background: center / 100% 100%; mask: linear-gradient(90deg, #0000, #000 7%, #000 93%, #0000) intersect, linear-gradient(#0000, #000 4%, #000 96%, #0000); }
+.wallpaper { overflow: hidden; }
 @keyframes fade { from { opacity: 0; } }
 
 /* Controls */
@@ -43,6 +47,8 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .button.outline { box-shadow: inset 0 0 0 1px var(--line); }
 .button.primary { background: var(--button); color: var(--on-button); font-weight: 700; }
 .button.primary:hover { opacity: .88; }
+.round { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+.round .icon { width: 22px; height: 22px; stroke-width: 2.6; }
 .menu-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
 .menu-button .icon { stroke-width: 3; }
 .link { font-weight: 700; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
@@ -124,9 +130,8 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .country { margin-right: 3px; padding: 0 2px; border: 1px solid; border-radius: 4px; font-size: 10px; font-weight: 800; }
 .count { position: absolute; right: 8px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: #000a; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .count em { font-style: normal; }
-.cell-add { text-shadow: none; position: absolute; bottom: 7px; left: 7px; padding: 3px 10px; border-radius: 99px; background: var(--button); color: var(--on-button); font-size: 13px; font-weight: 700; opacity: 0; }
+.cell-add { text-shadow: none; position: absolute; bottom: 7px; left: 7px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--button); color: var(--on-button); opacity: 0; }
 .cell:hover .cell-add, .cell-add:focus-visible { opacity: 1; }
-.cell:has(.cell-add):hover .count { opacity: 0; }
 
 /* Side pane */
 .card { position: relative; max-height: 100%; overflow: auto; border-radius: 18px; background: var(--surface); scrollbar-width: thin; }
@@ -136,27 +141,37 @@ button.month-hero:hover h2 { text-decoration: underline; text-underline-offset: 
 .caption { width: 100%; padding: 14px 22px 12px; }
 .caption h2 { font-size: 27px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .caption p { color: var(--dim); font-weight: 600; }
-.caption.no-photo { padding-top: 64px; }
 /* On a photo the caption sits at its bottom edge, over a dark fade */
-.month-hero .caption, .month-tile .caption, .day-photo ~ .caption:not(:has(form)) { padding: 90px 22px 20px; background: linear-gradient(#0000, #000c); color: #fff; }
+.month-hero .caption, .month-tile .caption { padding: 90px 22px 20px; background: linear-gradient(#0000, #000c); color: #fff; }
 .month-hero .caption, .month-tile .caption { position: absolute; inset: auto 0 0; }
-:is(.month-hero, .month-tile) .caption :is(p, .muted), .day-photo ~ .caption:not(:has(form)) p { color: #ffffffd9; }
+:is(.month-hero, .month-tile) .caption :is(p, .muted) { color: #ffffffd9; }
 .upcoming { display: grid; gap: 9px; padding: 18px 22px; }
 .upcoming h3 { font-size: 18px; font-weight: 800; }
 .upcoming div { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; font-weight: 600; }
 .upcoming i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
-.close { position: absolute; top: 14px; right: 14px; z-index: 1; padding: 7px 14px; border-radius: 99px; background: #000a; color: #fff; font-weight: 700; }
-.day-card:has(.day-photo) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
-.day-card > .day-photo { grid-area: 1 / 1; }
-.day-photo ~ .caption:not(:has(form)) { grid-area: 1 / 1; align-self: end; pointer-events: none; }
-.day-photo ~ .caption button { pointer-events: auto; }
-.day-photo { display: block; width: 100%; max-height: 62dvh; aspect-ratio: 1; background: #7f869166 50% 20% / cover; }
-.day-photo:focus-visible { outline-offset: -4px; }
-.strip { display: flex; gap: 5px; padding: 5px; overflow-x: auto; scrollbar-width: thin; }
+/* One day */
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; overflow: hidden; }
+.viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #16181c; }
+.stage .blurred { opacity: .5; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.stage .loading { filter: blur(14px); }
+.stage .nav { position: absolute; top: calc(50% - 24px); display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #0009; color: #fff; }
+.stage .nav:hover { background: #000d; }
+.stage .previous { left: 16px; }
+.stage .next { right: 16px; }
+.viewer-side { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.viewer-side .caption { padding: 22px 70px 6px 22px; }
+.close { position: absolute; top: 18px; right: 16px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--track); }
+.close:hover { background: var(--frame); }
+.place-name { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 600; }
+.place-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.strip { display: flex; flex: none; gap: 6px; margin-top: auto; padding: 14px 22px 22px; overflow-x: auto; scrollbar-width: thin; }
 .strip button { flex: 0 0 66px; height: 66px; border-radius: 8px; background: #7f869166 center / cover; opacity: .6; }
+.strip .strip-add { display: grid; place-items: center; border: 2px dashed var(--dim); background: none; opacity: 1; }
+.strip .strip-add:hover { border-color: var(--text); background: var(--track); }
 .strip .on { opacity: 1; outline: 3px solid var(--text); outline-offset: -3px; }
 .details { padding: 0 22px 22px; }
-.day-photo ~ .details { padding-top: 12px; }
 .story { margin: 8px 0 14px; font-size: 18px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment { margin-bottom: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment b { display: block; font-size: 14px; font-weight: 700; }
@@ -218,12 +233,6 @@ dialog::backdrop { background: #000b; }
 .places span { color: var(--dim); font-size: 14px; text-align: right; }
 .toast { position: fixed; bottom: 28px; left: 50%; z-index: 4; max-width: 92vw; padding: 12px 20px; border-radius: 14px; background: var(--button); color: var(--on-button); font-weight: 700; box-shadow: 0 8px 40px #0008; transform: translateX(-50%); pointer-events: none; }
 .toast:empty { display: none; }
-.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; background: #000; }
-.lightbox img { width: 100%; height: 100%; object-fit: contain; }
-.lightbox .nav { position: absolute; top: 50%; padding: 14px 18px; border-radius: 99px; background: var(--surface); font-weight: 700; }
-.lightbox .previous { left: 16px; }
-.lightbox .next { right: 16px; }
-.lightbox .caption { position: absolute; bottom: 16px; left: 50%; width: auto; max-width: 80vw; border-radius: 14px; background: var(--surface); transform: translateX(-50%); }
 .appearance { position: fixed; inset: auto; width: min(420px, 94vw); max-height: 80dvh; margin: 0; padding: 18px 20px; overflow: auto; border: 1px solid var(--frame); border-radius: 18px; background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #0007; }
 .appearance h2 { font-size: 18px; font-weight: 800; }
 .appearance h3 { margin-top: 16px; font-size: 15px; }
@@ -246,8 +255,6 @@ dialog::backdrop { background: #000b; }
   .pane { padding: 0 28px 20px; }
   .month-card { display: grid; grid-template-columns: 1fr 1fr; }
   .month-photo { height: 100%; }
-  .day-open .pane { position: fixed; inset: 0 0 0 auto; z-index: 2; width: 440px; padding: 12px; }
-  .day-open .card { background: var(--solid); box-shadow: 0 10px 50px #0009; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker.moving > span { animation: none; }
@@ -289,8 +296,9 @@ dialog::backdrop { background: #000b; }
   .pane { padding: 0 8px 8px; }
   .month-card { display: block; }
   .month-photo { aspect-ratio: 4 / 3; }
-  .day-open .pane { inset: 0; width: auto; padding: 0; }
-  .day-open .card { height: 100%; border-radius: 0; }
+  .viewer { overflow: auto; }
+  .viewer[open] { grid-template: 62dvh auto / minmax(0, 1fr); }
+  .viewer-side { overflow: visible; }
   .year-grid { grid-template-columns: 1fr 1fr; }
   .notice { flex-wrap: wrap; }
   .notice p { flex-basis: 100%; }

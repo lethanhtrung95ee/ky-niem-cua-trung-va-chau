@@ -6,11 +6,10 @@ import { useSettings, useTheme } from "../lib/settings.ts";
 import { type Library, useImage, useLibrary } from "../library.ts";
 import { AddPhotos, type Incoming } from "./AddPhotos.tsx";
 import { Appearance, sceneUrl } from "./Appearance.tsx";
-import { FadeImage } from "./bits.tsx";
+import { FadeImage, Icon } from "./bits.tsx";
 import { DayCell } from "./DayCell.tsx";
-import { DayPane } from "./DayPane.tsx";
+import { DayViewer } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
-import { Lightbox } from "./Lightbox.tsx";
 import { Menu } from "./Menu.tsx";
 import { MonthPane } from "./MonthPane.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
@@ -42,7 +41,6 @@ export function Calendar({ library, login, onForget }: Props) {
   useTheme(settings.theme);
   const [view, setView] = useState<View>(() => ({ year: yearOf(today), month: monthOf(today), mode: "month" }));
   const [selected, setSelected] = useState<{ date: DateKey; photoId?: string } | null>(null);
-  const [zoom, setZoom] = useState(false);
   const [own, setOwn] = useState<string | null>(); // undefined while loading, null when there is none
   useEffect(() => {
     library.personal.get("own-wallpaper").then((bytes) => setOwn(bytes ? URL.createObjectURL(new Blob([bytes])) : null));
@@ -56,6 +54,9 @@ export function Calendar({ library, login, onForget }: Props) {
 
   const index = library.month(year, month);
   const day = selected ? library.day(selected.date) : undefined;
+  useEffect(() => {
+    if (selected && day === null) setSelected(null); // its last photo was deleted
+  }, [selected, day]);
   useEffect(() => {
     library.loadMonth(year, month);
     if (selected) library.loadDay(selected.date);
@@ -92,7 +93,7 @@ export function Calendar({ library, login, onForget }: Props) {
     const first = dates.toSorted()[0];
     setAdding(null);
     setView({ year: yearOf(first), month: monthOf(first), mode: "month" });
-    setSelected(dates.length === 1 ? { date: first } : null);
+    setSelected((open) => (open && dates.length === 1 && open.date === first ? open : null));
     setFresh({ dates, text: `Đã thêm ${count} hình vào ${dates.toSorted().map(formatShort).join(", ")}` });
   };
   const missing = library.missingYears.has(year);
@@ -107,7 +108,10 @@ export function Calendar({ library, login, onForget }: Props) {
     : wall ? (wallLarge ?? wallThumb)
     : index?.days.length ? undefined : scenery;
 
-  const photos = day?.photos ?? [];
+  // A photo first shows as a soft blur, then sharp; only drawn scenes may be stretched to any size.
+  const look = settings.wallpaper === "own" && own ? "fit" : settings.wallpaper === "month" && wall ? (wallLarge ? "fit" : "soft") : "cover";
+
+  const photos = day?.photos ?? index?.days.find((d) => d.date === selected?.date)?.photos ?? [];
   const photoIndex = Math.max(0, photos.findIndex((p) => p.id === selected?.photoId));
   // Text typed in the day pane but not saved yet
   const dirty = useRef(false);
@@ -135,7 +139,7 @@ export function Calendar({ library, login, onForget }: Props) {
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.("input, textarea")) return;
-      if (document.querySelector("dialog[open]:not(.lightbox), :popover-open")) return;
+      if (document.querySelector("dialog[open]:not(.viewer), :popover-open")) return;
       const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
       if (step) {
         e.preventDefault();
@@ -145,9 +149,8 @@ export function Calendar({ library, login, onForget }: Props) {
           const [y, m] = addMonths(year, month, step);
           go({ ...view, year: y, month: m });
         }
-      } else if (zoom) return; // the dialog closes itself on Escape
+      } else if (selected) return; // the viewer closes itself on Escape
       else if (e.key.toLowerCase() === "t") goToday();
-      else if (e.key === "Escape" && selected) open(null);
     };
     addEventListener("keydown", keys);
     return () => removeEventListener("keydown", keys);
@@ -172,15 +175,15 @@ export function Calendar({ library, login, onForget }: Props) {
   const grid = monthGrid(year, month);
 
   return (
-    <div className={`app ${view.mode} ${selected ? "day-open" : ""}`}>
-      <FadeImage className="wallpaper" url={wallpaper} />
+    <div className={`app ${view.mode}`}>
+      <FadeImage className="wallpaper" url={wallpaper} look={look} />
       <div className="veil" />
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
           onChange={go} onToday={goToday}>
           <Menu login={login} onForget={onForget}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
           <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own ?? undefined} onOwn={chooseOwn} />
-          <button className="button primary" onClick={() => add("")}>Thêm hình</button>
+          <button className="button primary round" aria-label="Thêm hình" title="Thêm hình" onClick={() => add("")}><Icon name="plus" /></button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
         {missing && <MissingRepo year={year} onRetry={() => library.retry()} />}
@@ -188,20 +191,18 @@ export function Calendar({ library, login, onForget }: Props) {
           <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
           <div className="grid">
           {grid.map((date, i) => date
-            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => open({ date: d })} onAdd={add} />
+            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => (byDate.has(d) ? open({ date: d }) : add(d))} onAdd={add} />
             : <div key={i} />)}
         </div>
         </>}
       </main>
-      <section className="pane" aria-label="Chi tiết">
-        {selected
-          ? <DayPane key={selected.date} library={library} date={selected.date} day={day} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onZoom={() => setZoom(true)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />
-          : <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(date, photoId) => open({ date, photoId })} />}
+      <section className="pane" aria-label="Tổng hợp tháng">
+        <MonthPane library={library} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(date, photoId) => open({ date, photoId })} />
       </section>
+      {selected && photos.length > 0 && <DayViewer key={selected.date} library={library} date={selected.date} day={day} photos={photos} index={photoIndex} onPick={pick} onAdd={() => add(selected.date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.</div>}
       <div className="toast" role="status">{exporting || fresh.text}</div>
-      {zoom && selected && photos[photoIndex] && <Lightbox library={library} date={selected.date} title={day?.title ?? ""} photos={photos} index={photoIndex} onMove={(n) => pick(photoIndex + n)} onClose={() => setZoom(false)} />}
     </div>
   );
 }

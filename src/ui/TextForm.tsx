@@ -33,7 +33,8 @@ export function TextForm({ label, initial = "", multiline, required, authors, au
   const keys = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      onCancel();
+      event.preventDefault(); // or the window around it would close too
+      if (text === initial || confirm("Bỏ phần bạn đang viết? Nội dung chưa được lưu.")) onCancel();
     } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void submit();
   };
   const type = (value: string) => {

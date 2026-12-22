@@ -12,24 +12,37 @@ export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
 
 export const background = (url?: string): CSSProperties => (url ? { backgroundImage: `url("${url}")` } : {});
 
+/**
+ * How a picture fills its box. "cover" fills it. "fit" does too, but never enlarges the picture until it looks
+ * blocky: what is left over shows a blurred copy. "soft" shows only the blurred copy, for thumbnails.
+ */
+export type Look = "cover" | "fit" | "soft";
+interface Layer { id: number; url: string; look: Look; width: number; ratio: number }
+
 /** Shows a picture and cross-fades whenever the address changes, once the new one has loaded. */
-export function FadeImage({ url, className }: { url?: string; className: string }) {
-  const [layers, setLayers] = useState<{ id: number; url: string }[]>([]);
+export function FadeImage({ url, className, look = "cover" }: { url?: string; className: string; look?: Look }) {
+  const [layers, setLayers] = useState<Layer[]>([]);
   const next = useRef(0);
   useEffect(() => {
     if (!url) return setLayers([]);
     let live = true;
     const image = new Image();
-    image.onload = () => live && setLayers((l) => (l.at(-1)?.url === url ? l : [...l, { id: next.current++, url }]));
+    image.onload = () => {
+      const { naturalWidth: width, naturalHeight: height } = image;
+      if (live) setLayers((l) => (l.at(-1)?.url === url ? l : [...l, { id: next.current++, url, look, width, ratio: width / height }]));
+    };
     image.src = url;
     return () => {
       live = false;
     };
-  }, [url]);
+  }, [url, look]);
   return (
     <div className={className}>
       {layers.map((layer) => (
-        <i key={layer.id} style={background(layer.url)} onAnimationEnd={() => setLayers((l) => l.slice(Math.max(0, l.findIndex((x) => x.id === layer.id))))} />
+        <i key={layer.id} style={layer.look === "cover" ? background(layer.url) : undefined} onAnimationEnd={() => setLayers((l) => l.slice(Math.max(0, l.findIndex((x) => x.id === layer.id))))}>
+          {layer.look !== "cover" && <b className="blurred" style={background(layer.url)} />}
+          {layer.look === "fit" && <b className="sharp" style={{ ...background(layer.url), "--own": `${layer.width / devicePixelRatio}px`, "--ratio": layer.ratio } as CSSProperties} />}
+        </i>
       ))}
     </div>
   );
@@ -67,7 +80,13 @@ export function Dialog({ children, className, label, onClose }: { children: Reac
     return () => el.close();
   }, []);
   return (
-    <dialog ref={ref} className={className} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={ref} className={className} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClose={(e) => {
+        // The browser closes it by itself on a second Escape. Unsaved text must still be asked about.
+        if (e.target !== ref.current || ref.current.open || !ref.current.isConnected) return;
+        ref.current.showModal();
+        onClose();
+      }}>
       {children}
     </dialog>
   );
