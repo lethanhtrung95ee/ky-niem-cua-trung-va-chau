@@ -34,7 +34,7 @@ export function Appearance({ settings, update, monthPhoto, own, onOwn }: Props) 
   );
   return (
     <>
-      <button ref={button} className="button outline push" popoverTarget="appearance" onClick={place}>Giao diện</button>
+      <button ref={button} className="button outline" popoverTarget="appearance" onClick={place}>Giao diện</button>
       <div id="appearance" className="appearance" popover="auto" ref={popover as RefObject<HTMLDivElement>}>
         <h2>Giao diện</h2>
         <div className="frame segments">

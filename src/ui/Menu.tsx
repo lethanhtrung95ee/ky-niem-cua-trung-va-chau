@@ -12,7 +12,7 @@ export function Menu({ login, onForget, onLogin, children }: Props) {
   };
   return (
     <>
-      <button ref={button} className="button outline menu-button" aria-label="Khác" title="Khác" popoverTarget="menu" onClick={place}><Icon name="more" /></button>
+      <button ref={button} className="button menu-button push" aria-label="Khác" title="Khác" popoverTarget="menu" onClick={place}><Icon name="more" /></button>
       <div id="menu" className="menu" popover="auto" ref={popover} onClick={() => popover.current!.hidePopover()}>
         <p className="muted">{login ? `Đang dùng tài khoản ${login}` : "Đang xem hình mẫu"}</p>
         {children}

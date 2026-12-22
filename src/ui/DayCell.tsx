@@ -35,7 +35,7 @@ export function DayCell({ library, date, summary, holidays, isToday, selected, f
     };
   }, [hovering, photos.length]);
 
-  const classes = ["cell", photo && "has-photo", photo?.tone === "light" && "on-light", isWeekend(date) && "weekend", isToday && "today", selected && "selected", fresh && "fresh"];
+  const classes = ["cell", photo && "has-photo", isWeekend(date) && "weekend", isToday && "today", selected && "selected", fresh && "fresh"];
   return (
     <div className={classes.filter(Boolean).join(" ")} data-date={date} onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
       {photo && <FadeImage className="cell-photo" url={url} />}

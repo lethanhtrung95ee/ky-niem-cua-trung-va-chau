@@ -168,7 +168,6 @@ export function Calendar({ library, login, onForget, onLogin }: Props) {
 
   const byDate = new Map(index?.days.map((d) => [d.date, d]));
   const grid = monthGrid(year, month);
-  const sixWeeks = grid[35] !== null;
 
   return (
     <div className={`app ${view.mode} ${selected ? "day-open" : ""}`}>
@@ -177,8 +176,8 @@ export function Calendar({ library, login, onForget, onLogin }: Props) {
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} hasPhotos={(m) => !!library.month(year, m)?.days.length}
           onChange={go} onToday={goToday}>
-          <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own} onOwn={chooseOwn} />
           <Menu login={login} onForget={onForget} onLogin={onLogin}><button onClick={exportZip}>Xuất năm {year} ra ZIP</button></Menu>
+          <Appearance settings={settings} update={update} monthPhoto={wallThumb} own={own} onOwn={chooseOwn} />
           <button className="button primary" onClick={() => add("")}>Thêm hình</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}
@@ -188,7 +187,7 @@ export function Calendar({ library, login, onForget, onLogin }: Props) {
           <div className="grid">
           {grid.map((date, i) => date
             ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => open({ date: d })} onAdd={add} />
-            : <div key={i} className={i > 34 && !sixWeeks ? "spare" : ""} />)}
+            : <div key={i} />)}
         </div>
         </>}
       </main>
