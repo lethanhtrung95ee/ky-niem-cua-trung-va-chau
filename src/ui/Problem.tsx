@@ -2,7 +2,7 @@ import type { AppError } from "../storage/errors.ts";
 import { repoForYear } from "../storage/github.ts";
 
 export const newRepoUrl = (year: number) => `https://github.com/new?name=${repoForYear(year)}&visibility=private`;
-export const newTokenUrl = "https://github.com/settings/personal-access-tokens/new?name=memories-calendar&expires_in=366&contents=write";
+export const newTokenUrl = "https://github.com/settings/personal-access-tokens/new?name=memories-calendar&expires_in=365&contents=write";
 export const External = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 
 interface Props { error: AppError; onRetry: () => void; onForget?: () => void; onDismiss: () => void }

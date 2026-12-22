@@ -10,7 +10,7 @@ Repo này chỉ có code và hình mẫu tự vẽ. Hình thật nằm trong cá
 ## Bắt đầu dùng
 
 1. Tạo repo private `memories-<năm>` cho năm cần lưu.
-2. Tạo [fine-grained token](https://github.com/settings/personal-access-tokens/new?name=memories-calendar&expires_in=366&contents=write). Ở **Repository access** chọn **Only select repositories** rồi chọn các repo `memories-…` (không cần repo này). Quyền **Contents: Read and write**.
+2. Tạo [fine-grained token](https://github.com/settings/personal-access-tokens/new?name=memories-calendar&expires_in=365&contents=write). Ở **Repository access** chọn **Only select repositories** rồi chọn các repo `memories-…` (không cần repo này). Quyền **Contents: Read and write**.
 3. Mở trang, dán token và đặt mật khẩu mở khóa.
 
 Sang năm mới: tạo repo của năm đó, rồi thêm nó vào token đang dùng.
