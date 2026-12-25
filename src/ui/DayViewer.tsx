@@ -4,7 +4,7 @@ import { downloadBlob } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { toLunar } from "../lib/lunar.ts";
 import { placeLabel } from "../lib/places.ts";
-import { type Library, useImage } from "../library.ts";
+import { type Library, type PhotoAt, useImage } from "../library.ts";
 import { toAppError } from "../storage/errors.ts";
 import type { Comment, Day, PhotoLocation, PhotoRef } from "../storage/types.ts";
 import { background, Dialog, HolidayName, Icon } from "./bits.tsx";
@@ -41,10 +41,12 @@ interface Props {
   onDirty: (dirty: boolean) => void;
   mayLeave: () => boolean; // asks first when something written is not saved yet
   onMoved: (date: DateKey, photoId: string, count: number) => void;
+  onDelete: (photos: PhotoAt[]) => void;
+  onSelect: (first: PhotoAt) => void;
 }
 
 /** Photos over the whole window, with what belongs to the photo on it, and beside it the page of its day. */
-export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, onDirty, mayLeave, onMoved }: Props) {
+export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, onDirty, mayLeave, onMoved, onDelete, onSelect }: Props) {
   const { date, photo: shown } = items[index], next = items[index + 1];
   const photo = day?.photos.find((p) => p.id === shown.id);
   const thumb = useImage(library, date, shown, "thumb"), large = useImage(library, date, shown, "preview");
@@ -91,15 +93,14 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
   const removePhoto = () => {
     const last = day!.photos.length === 1 ? withTexts : "";
     if (!confirm(`${t("Delete this photo?", "Xóa hình này?")}${last}\n\n${forGood}`)) return;
-    save("Delete photo", (d) => { d.photos = d.photos.filter((p) => p.id !== shown.id); }).catch(() => {});
+    onDelete([{ date, id: shown.id }]);
   };
   const removeAll = () => {
     if (!confirm(`${t(`Delete all ${day!.photos.length} photos of ${formatShort(date)}?`, `Xóa hết ${day!.photos.length} hình của ngày ${formatShort(date)}?`)}${withTexts}\n\n${forGood}`)) return;
-    save("Delete all photos of a day", (d) => { d.photos = []; }).catch(() => {});
+    onDelete(day!.photos.map((p) => ({ date, id: p.id })));
   };
   const menu = useRef<HTMLDivElement>(null);
   const askDelete = (e: MouseEvent<HTMLButtonElement>) => {
-    if (day!.photos.length === 1) return removePhoto();
     const at = e.currentTarget.getBoundingClientRect(), box = menu.current!;
     box.style.top = `${at.bottom + 8}px`;
     box.style.right = `${document.documentElement.clientWidth - at.right}px`;
@@ -133,7 +134,8 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
         </div>
         <div className="menu" popover="auto" ref={menu} onClick={() => menu.current!.hidePopover()}>
           <button onClick={removePhoto}><Icon name="trash" />{t("Delete this photo", "Xóa hình này")}</button>
-          <button onClick={removeAll}><Icon name="trash" />{t(`Delete all ${day?.photos.length} photos of this day`, `Xóa hết ${day?.photos.length} hình của ngày này`)}</button>
+          {day && day.photos.length > 1 && <button onClick={removeAll}><Icon name="trash" />{t(`Delete all ${day.photos.length} photos of this day`, `Xóa hết ${day.photos.length} hình của ngày này`)}</button>}
+          <button className="plain" onClick={() => onSelect({ date, id: shown.id })}><Icon name="grid" />{t("Select several photos…", "Chọn nhiều hình để xóa…")}</button>
         </div>
         <div className="strip">
           <div>{items.map((item, i) => <StripPhoto key={item.date + item.photo.id} library={library} item={item} label={`${t("Photo", "Hình")} ${i + 1}, ${formatShort(item.date)}`} on={i === index} near={Math.abs(i - index) < 9} onPick={() => onPick(i)} />)}</div>

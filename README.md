@@ -74,6 +74,10 @@ Giải thích từng mốc và bài tự luyện: [docs/bai-hoc.md](docs/bai-hoc
 
 Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/ky-niem-cua-trung-va-chau/commits/main).
 
+**25/12/2026**
+
+- Chọn nhiều hình để xóa một lần. Hình biến mất ngay, việc xóa trên GitHub chạy ngầm.
+
 **22/12/2026**
 
 - Chuyển một hình, hoặc hết hình của một ngày, sang ngày khác.

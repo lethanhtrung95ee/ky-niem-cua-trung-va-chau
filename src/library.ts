@@ -9,6 +9,9 @@ const monthId = (y: number, m: number) => `${y}-${m}`;
 
 const samePlace = (a: PhotoLocation) => (b: PhotoLocation) => a.placeName === b.placeName;
 
+export interface PhotoAt { date: DateKey; id: string }
+const keyOf = ({ date, id }: PhotoAt) => `${date}/${id}`;
+
 /** Holds what has been loaded so far and tells React when it changes. The UI talks only to this. */
 export class Library {
   readonly provider: StorageProvider;
@@ -21,6 +24,11 @@ export class Library {
   /** Places used lately, the latest first, to pick again with one click. Kept encrypted, in this browser only. */
   places: PhotoLocation[] = [];
   private readPlaces?: Promise<void>;
+  /** Photos that are already off the screen while GitHub is still deleting them. */
+  private leaving = new Set<string>();
+  private toDelete: PhotoAt[] = [];
+  private deleting?: Promise<void>;
+  private lastWrite: Promise<unknown> = Promise.resolve();
   private failed = new Set<string>();
   private months = new Map<string, MonthIndex>();
   private days = new Map<DateKey, Day | null>();
@@ -72,12 +80,21 @@ export class Library {
 
   loadMonth(y: number, m: number) {
     const id = monthId(y, m);
-    if (!this.months.has(id)) this.load(`m${id}`, y, () => this.provider.getMonth(y, m), (v) => this.months.set(id, v));
+    if (!this.months.has(id)) this.load(`m${id}`, y, () => this.provider.getMonth(y, m), (v) => this.setMonth(id, v));
   }
   loadDay(date: DateKey) {
     if (!this.days.has(date)) this.load(`d${date}`, yearOf(date), () => this.provider.getDay(date), (v) => this.setDay(date, v));
   }
-  private setDay(date: DateKey, day: Day | null) {
+  private setMonth(id: string, index: MonthIndex) {
+    const days = !this.leaving.size ? index.days : index.days.map((d) => {
+      const photos = d.photos.filter((p) => !this.leaving.has(keyOf({ date: d.date, id: p.id })));
+      return photos.length === d.photos.length ? d : { ...d, photos, count: photos.length };
+    }).filter((d) => d.count);
+    this.months.set(id, { ...index, days });
+  }
+  private setDay(date: DateKey, loaded: Day | null) {
+    const photos = loaded?.photos.filter((p) => !this.leaving.has(keyOf({ date, id: p.id })));
+    const day = photos?.length ? { ...loaded!, photos } : null;
     this.days.set(date, day);
     day?.comments.forEach((c) => this.authors.add(c.author));
     day?.photos.forEach((p) => p.location?.placeName && !this.places.some(samePlace(p.location)) && this.places.push(p.location));
@@ -110,12 +127,63 @@ export class Library {
     return url;
   }
 
-  async save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
+  /** Writes one after the other, so that they do not get in each other's way. */
+  private write<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.lastWrite.then(work);
+    this.lastWrite = run.catch(() => {});
+    return run;
+  }
+  save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
+    return this.write(() => this.saveNow(year, edits, files, message, progress));
+  }
+
+  get deletingCount() {
+    return this.leaving.size;
+  }
+  /**
+   * Takes photos off the screen at once and deletes them in the background. Whatever is asked for while an
+   * earlier save is still running goes together in one commit. If it fails the photos come back.
+   */
+  removePhotos(photos: PhotoAt[]): Promise<void> {
+    for (const p of photos) this.leaving.add(keyOf(p));
+    this.toDelete.push(...photos);
+    for (const [id, index] of this.months) this.setMonth(id, index);
+    for (const date of new Set(photos.map((p) => p.date))) if (this.days.has(date)) this.setDay(date, this.days.get(date)!);
+    this.changed();
+    this.deleting ??= this.write(async () => {
+      const batch = this.toDelete;
+      this.toDelete = [];
+      this.deleting = undefined;
+      const dates = [...new Set(batch.map((p) => p.date))], done = () => batch.forEach((p) => this.leaving.delete(keyOf(p)));
+      try {
+        for (const [year, list] of Map.groupBy(dates, yearOf)) {
+          const edits = await Promise.all(list.map(async (date): Promise<DayEdit | null> => {
+            const base = await this.provider.getDay(date), gone = new Set(batch.filter((p) => p.date === date).map((p) => p.id));
+            return base && { base, mine: { ...base, photos: base.photos.filter((p) => !gone.has(p.id)) } };
+          }));
+          await this.saveNow(year, edits.filter((e) => e !== null), [], batch.length > 1 ? `Delete ${batch.length} photos` : "Delete photo");
+        }
+        done();
+        this.changed();
+      } catch (e) {
+        done();
+        for (const date of dates) {
+          const y = yearOf(date), m = monthOf(date);
+          await Promise.all([this.provider.getDay(date).then((d) => this.setDay(date, d)), this.provider.getMonth(y, m).then((i) => this.setMonth(monthId(y, m), i))]).catch(() => {});
+        }
+        this.report(e);
+        throw e;
+      }
+    });
+    return this.deleting;
+  }
+
+  private async saveNow(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
     const saved = await this.provider.save(year, edits, files, message, progress);
     for (const day of saved) {
       this.setDay(day.date, day.photos.length ? day : null);
       const y = yearOf(day.date), m = monthOf(day.date);
-      this.months.set(monthId(y, m), await this.provider.getMonth(y, m));
+      this.setMonth(monthId(y, m), await this.provider.getMonth(y, m));
     }
     this.problem = null;
     this.changed();
@@ -163,7 +231,7 @@ export class Library {
         Promise.all(months.map((id) => this.provider.getMonth(year, Number(id.split("-")[1])))),
         Promise.all(days.map((date) => this.provider.getDay(date))),
       ]);
-      months.forEach((id, i) => this.months.set(id, newMonths[i]));
+      months.forEach((id, i) => this.setMonth(id, newMonths[i]));
       days.forEach((date, i) => this.setDay(date, newDays[i]));
       this.changed();
     } catch (e) {

@@ -295,6 +295,49 @@ describe("moving photos to another day", () => {
   });
 });
 
+describe("deleting many photos in the background", () => {
+  const ids = (l: Library, date: string) => l.day(date)?.photos.map((p) => p.id);
+  const start = async () => {
+    await add(computer(), "2026-12-19", ["aa", "bb", "cc"], "Tiệc");
+    await add(computer(), "2026-12-20", ["dd"]);
+    const library = new Library(computer());
+    library.loadDay("2026-12-19");
+    library.loadMonth(2026, 12);
+    await expect.poll(() => !!library.day("2026-12-19") && !!library.month(2026, 12)).toBe(true);
+    return library;
+  };
+  it("takes them off the screen at once, and deletes later ones with them in one commit", async () => {
+    const library = await start();
+    const first = library.removePhotos([{ date: "2026-12-19", id: "aa" }, { date: "2026-12-20", id: "dd" }]);
+    expect(ids(library, "2026-12-19")).toEqual(["bb", "cc"]);
+    expect(library.month(2026, 12)!.days.map((d) => [d.date, d.count])).toEqual([["2026-12-19", 2]]);
+    await Promise.all([first, library.removePhotos([{ date: "2026-12-19", id: "bb" }])]);
+    expect(hub.history("memories-2026")).toEqual(["Delete 3 photos"]);
+    expect(library.deletingCount).toBe(0);
+    expect((await computer().getMonth(2026, 12)).days).toMatchObject([{ date: "2026-12-19", title: "Tiệc", count: 1 }]);
+    expect(hub.holds("memories-2026", "12/20/originals/dd.jpg")).toBe(false);
+  });
+  it("never shows a photo again while a second deletion waits, and keeps what is written meanwhile", async () => {
+    const library = await start(), seen: string[] = [];
+    const first = library.removePhotos([{ date: "2026-12-19", id: "aa" }]);
+    await Promise.resolve();
+    const second = library.removePhotos([{ date: "2026-12-19", id: "bb" }]);
+    library.subscribe(() => seen.push(ids(library, "2026-12-19")!.join()));
+    const day = library.day("2026-12-19")!;
+    await Promise.all([first, second, library.save(2026, [{ base: day, mine: { ...day, title: "Mới" } }], [], "Edit title")]);
+    expect(new Set(seen)).toEqual(new Set(["cc"]));
+    expect(await computer().getDay("2026-12-19")).toMatchObject({ title: "Mới", photos: [{ id: "cc" }] });
+  });
+  it("brings them back when GitHub refuses", async () => {
+    const library = await start();
+    hub.intercept = (c) => (c.path.endsWith("/git/trees") && c.method === "POST" ? { status: 403 } : undefined);
+    await expect(library.removePhotos([{ date: "2026-12-19", id: "aa" }])).rejects.toBeTruthy();
+    expect(ids(library, "2026-12-19")).toEqual(["aa", "bb", "cc"]);
+    expect(library.month(2026, 12)!.days[0].count).toBe(3);
+    expect(library.problem).not.toBeNull();
+  });
+});
+
 describe("problems", () => {
   it("names each one", async () => {
     await expect(computer().getMonth(2019, 1)).rejects.toMatchObject({ kind: "missing-repo", year: 2019 });

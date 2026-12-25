@@ -268,6 +268,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .month-rail { min-width: 0; padding: 18px 0 20px; }
 .rail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 14px; }
 .rail-head h2 { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.rail-head > div { display: flex; gap: 8px; flex: none; }
 .rail-head .button { display: flex; align-items: center; gap: 6px; flex: none; }
 .rail-head .icon { width: 13px; height: 13px; fill: currentColor; }
 .rail { --height: 250px; flex: none; overflow: hidden; }
@@ -324,6 +325,17 @@ dialog::backdrop { background: #000b; }
 .draft-photos button { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #000b; color: #fff; }
 .draft-photos button:hover { background: #c22f28; }
 .draft-photos span { position: absolute; inset: auto 0 0; padding: 3px; background: #000b; color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+.draft-photos .pick { position: relative; inset: auto; display: block; width: auto; height: auto; aspect-ratio: 1; border-radius: 11px; background: var(--track) center / cover; }
+.draft-photos .pick:hover { background-color: var(--track); filter: brightness(1.12); }
+.draft-photos .pick i { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; background: #0006; }
+.draft-photos .pick.on { box-shadow: inset 0 0 0 4px var(--accent), inset 0 0 0 99px #0005; }
+.draft-photos .pick.on i { border-color: var(--accent); background: var(--accent); color: #17181b; }
+.pick .icon { width: 17px; height: 17px; stroke-width: 3; }
+.select-top .link, .select-day .link { flex: none; }
+.select-top, .select-day { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.button.danger { display: flex; align-items: center; gap: 7px; background: #c22f28; color: #fff; }
+.button.danger .icon { width: 17px; height: 17px; }
+.button.danger:disabled { opacity: .45; }
 .draft-photos .failed span { background: #c22f28; }
 .location h2 { margin-bottom: 14px; }
 .move form { display: grid; gap: 16px; }
@@ -351,6 +363,7 @@ dialog::backdrop { background: #000b; }
 .menu { position: fixed; inset: auto; margin: 0; padding: 7px; border: 1px solid var(--frame); border-radius: 14px; background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #000a; }
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 9px; font-weight: 600; }
 .menu button:hover { background: #c22f28; }
+.menu .plain:hover { background: var(--hover); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 10px; margin-top: 12px; }
 .tile { display: block; font-size: 14px; font-weight: 600; cursor: pointer; }
 .tile i { display: grid; place-items: center; height: 58px; margin-bottom: 4px; border: 1px solid var(--frame); border-radius: 10px; background: var(--track) center / cover; font: 600 26px "Manrope Variable"; }

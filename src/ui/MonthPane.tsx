@@ -14,15 +14,15 @@ const holidaysLeft = (year: number, month: number, today: DateKey) => yearOf(tod
   : monthGrid(year, month).filter((date) => date !== null && date >= today).flatMap((date) => holidaysOn(date!).map((holiday) => ({ date: date!, holiday })));
 const countdown = (days: number) => (days ? t(days === 1 ? "tomorrow" : `in ${days} days`, `còn ${days} ngày`) : t("today", "Hôm nay"));
 
-interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void }
+interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void; onSelect: () => void }
 
-export function MonthPane({ library, year, month, missing, index, hero, scenery, today, onOpen, onAdd }: Props) {
+export function MonthPane({ library, year, month, missing, index, hero, scenery, today, onOpen, onAdd, onSelect }: Props) {
   const holidays = useMemo(() => holidaysLeft(year, month, today), [year, month, today]);
   const photos = photosOf(index), moving = photos.length >= ENOUGH;
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, moving ? undefined : hero?.date, hero?.photo, "preview");
   const total = index?.days.reduce((n, d) => n + d.count, 0) ?? 0;
-  const heading = !index && !missing ? t("Loading…", "Đang tải…") : total ? t(`${photoCount(total)} in ${monthName(month)}`, `${total} hình trong tháng ${month}`) : t(`No photos in ${monthName(month)} yet`, `Tháng ${month} chưa có hình`);
+  const heading = !index && !missing ? t("Loading…", "Đang tải…") : total ? photoCount(total) : t(`No photos in ${monthName(month)} yet`, `Tháng ${month} chưa có hình`);
   const quote = quoteOf(today), inLang = (text: string) => (lang === "vi" ? text.split("|").at(-1) : text.split("|")[0]);
   return (
     <>
@@ -30,7 +30,7 @@ export function MonthPane({ library, year, month, missing, index, hero, scenery,
       <div className="month-rail">
         <div className="rail-head">
           <h2>{heading}</h2>
-          {total > 0 ? <button className="button primary" onClick={() => onOpen()}><Icon name="play" />{t("View", "Xem")}</button>
+          {total > 0 ? <div><button className="button outline select-button" title={t("Select photos to delete", "Chọn hình để xóa")} onClick={onSelect}>{t("Select", "Chọn")}</button><button className="button primary" onClick={() => onOpen()}><Icon name="play" />{t("View", "Xem")}</button></div>
             : index && <button className="button add-button" onClick={onAdd}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>}
         </div>
         {moving ? <PhotoRail key={`${year}-${month}`} library={library} photos={photos} onPick={onOpen} />
