@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { holidaysOn, setOurDays } from "../src/lib/holidays.ts";
 import { Library } from "../src/library.ts";
 import { memoryCache } from "../src/storage/cache.ts";
 import { GitHubStorageProvider, repoForDate, whoAmI } from "../src/storage/github.ts";
@@ -335,6 +336,23 @@ describe("deleting many photos in the background", () => {
     expect(ids(library, "2026-12-19")).toEqual(["aa", "bb", "cc"]);
     expect(library.month(2026, 12)!.days[0].count).toBe(3);
     expect(library.problem).not.toBeNull();
+  });
+});
+
+describe("the days of the two of us", () => {
+  it("come from the newest year that lists them, and survive deleting photos", async () => {
+    const days = [{ date: "06-01", en: "Our day", vi: "Ngày của mình" }], app = computer();
+    await hub.fetch(`https://api.github.com/repos/tester/memories-2026/contents/special-days.json`, { method: "PUT", headers: { Authorization: `Bearer ${hub.token}` }, body: JSON.stringify({ message: "Days", content: btoa(unescape(encodeURIComponent(JSON.stringify(days)))) }) });
+    hub.create("memories-2027", { empty: true });
+    expect(await app.getOurDays(2027)).toBeNull();
+    expect(await app.getOurDays(2026)).toEqual(days);
+    const library = new Library(app);
+    await library.loadOurDays(2028); // 2028 has no repository, 2027 is empty
+    expect(holidaysOn("2030-06-01").map((h) => h.name)).toEqual(["Our day"]);
+    const [day] = await add(app, "2026-12-21", ["aa"]);
+    await app.save(2026, [change(day, { photos: [] })], [], "Delete");
+    expect(await computer().getOurDays(2026)).toEqual(days);
+    setOurDays([]);
   });
 });
 

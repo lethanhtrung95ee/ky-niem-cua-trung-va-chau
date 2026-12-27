@@ -2,6 +2,7 @@ import { t } from "../lib/lang.ts";
 import { fromUtf8, gitBlobSha, toBase64, utf8 } from "../lib/bytes.ts";
 import { type DateKey, dateKey, pad, yearOf } from "../lib/dates.ts";
 import { mergeDay } from "../lib/merge.ts";
+import type { OurDay } from "../lib/holidays.ts";
 import type { Cache } from "./cache.ts";
 import { AppError } from "./errors.ts";
 import { type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize, upgradeDay } from "./types.ts";
@@ -62,6 +63,8 @@ export async function whoAmI(token: string, call: typeof fetch = (...a) => fetch
   if (!response.ok) throw await toError(response);
   return (await response.json()).login;
 }
+
+const OUR_DAYS = "special-days.json";
 
 export class GitHubStorageProvider implements StorageProvider {
   onWarning?: (error: AppError) => void;
@@ -243,6 +246,11 @@ export class GitHubStorageProvider implements StorageProvider {
 
   async getDay(date: DateKey): Promise<Day | null> {
     return this.readDay(await this.repo(yearOf(date)), date);
+  }
+
+  async getOurDays(year: number): Promise<OurDay[] | null> {
+    const days = await this.readJson<OurDay[]>(await this.repo(year), OUR_DAYS);
+    return Array.isArray(days) ? days.filter((d) => typeof d?.date === "string" && !!d.en && !!d.vi) : null;
   }
 
   async getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob> {

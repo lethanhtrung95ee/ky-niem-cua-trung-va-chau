@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addMonths, dayOf, daysInMonth, isDateKey, isWeekend, monthGrid, weekday } from "../src/lib/dates.ts";
-import { holidaysOn } from "../src/lib/holidays.ts";
+import { holidaysOn, setOurDays } from "../src/lib/holidays.ts";
 import { toLunar } from "../src/lib/lunar.ts";
 
 describe("month grid", () => {
@@ -46,6 +46,15 @@ describe("holidays", () => {
   });
   it("leaves out the smaller ones", () => {
     for (const day of ["2026-12-22", "2026-06-28", "2027-01-18", "2026-11-27"]) expect(names(day)).toEqual([]);
+  });
+  it("shows the days of the two of us every year, before the others", () => {
+    setOurDays([{ date: "06-01", en: "Our day", vi: "Ngày của mình" }, { date: "12-25", en: "Met", vi: "Gặp", since: 2025 }]);
+    expect(names("2026-06-01")).toEqual(["Our day"]);
+    expect(names("2031-06-01")).toEqual(["Our day"]);
+    expect(names("2024-12-25")).toEqual(["Christmas Day"]);
+    expect(names("2025-12-25")).toEqual(["Met", "Christmas Day"]);
+    expect(names("2027-12-25")).toEqual(["Met · 2 years", "Christmas Day"]);
+    setOurDays([]);
   });
   it("finds US holidays that move", () => {
     expect(names("2026-11-26")).toEqual(["Thanksgiving"]);

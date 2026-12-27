@@ -1,4 +1,5 @@
 import type { DateKey } from "../lib/dates.ts";
+import type { OurDay } from "../lib/holidays.ts";
 import type { AppError } from "./errors.ts";
 
 export interface PhotoLocation {
@@ -63,6 +64,8 @@ export interface StorageProvider {
   getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob>;
   /** All edits must be in the same year. Saves them together and returns what was stored. */
   save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]>;
+  /** The days that come back every year, or null when this year's repository does not list any. */
+  getOurDays(year: number): Promise<OurDay[] | null>;
   /** The day that already holds this photo, if any. */
   findPhoto(year: number, id: string): Promise<DateKey | null>;
   /** Looks for changes made elsewhere. Resolves to true when cached months and days are out of date. */

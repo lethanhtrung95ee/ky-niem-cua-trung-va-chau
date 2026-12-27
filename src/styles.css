@@ -144,10 +144,13 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 @keyframes run { 0%, 18% { transform: none; } 82%, 100% { transform: translateX(var(--shift)); } }
 .holiday { font-size: 13px; font-weight: 600; }
 .cell .holiday { width: fit-content; max-width: 100%; margin-top: 3px; border-radius: 6px; text-shadow: none; }
-.cell .holiday :is(.us, .vn) { display: block; padding: 0 7px 0 4px; background: #2457c5; color: #fff; }
+.cell .holiday :is(.us, .vn, .ours) { display: block; padding: 0 7px 0 4px; background: #2457c5; color: #fff; }
 .cell .holiday .vn { background: #c8281e; }
+.cell .holiday .ours { background: #d6286c; }
 .us { color: var(--us); }
 .vn { color: var(--vn); }
+.ours { color: #ffa9c9; }
+.ours .icon { width: 13px; height: 13px; margin: 0 4px 0 2px; vertical-align: -2px; fill: currentColor; }
 .country { margin-right: 3px; padding: 0 2px; border: 1px solid; border-radius: 4px; font-size: 10px; font-weight: 800; }
 .count { position: absolute; right: 8px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: #000a; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .count em { font-style: normal; }
@@ -421,7 +424,7 @@ dialog::backdrop { background: #000b; }
   .ticker { font-size: 12px; }
   .holiday { font-size: 11px; }
   .cell .country { display: none; }
-  .cell .holiday :is(.us, .vn) { padding: 0 4px; }
+  .cell .holiday :is(.us, .vn, .ours) { padding: 0 4px; }
   .has-photo .ticker:nth-child(3) { display: none; }
   .cell-add, .count em { display: none; }
   .count { right: 3px; bottom: 3px; padding: 0 6px; }

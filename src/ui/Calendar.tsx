@@ -61,6 +61,8 @@ export function Calendar({ library, onForget }: Props) {
     if (index || missing) for (let m = 1; m <= 12; m++) library.loadMonth(year, m); // for the row of months; the one on show goes first
   });
 
+  useEffect(() => void library.loadOurDays(yearOf(today)), [library, today]);
+
   // Look for changes from another computer when coming back to this window.
   useEffect(() => {
     let last = Date.now();

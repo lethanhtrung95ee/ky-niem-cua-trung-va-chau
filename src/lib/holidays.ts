@@ -1,8 +1,20 @@
 import { type DateKey, dayOf, daysInMonth, monthOf, yearOf } from "./dates.ts";
-import { t } from "./lang.ts";
+import { lang, t } from "./lang.ts";
 import { toLunar } from "./lunar.ts";
 
-export interface Holiday { name: string; country: "US" | "VN" }
+export interface Holiday { name: string; country: "US" | "VN" | "OURS" }
+
+/** A day of the two of us that comes back every year. Kept in the private repository, never in this code. */
+export interface OurDay { date: string; en: string; vi: string; since?: number } // date is "month-day", e.g. "12-14"
+let ourDays: OurDay[] = [];
+export const setOurDays = (days: OurDay[]) => { ourDays = days; };
+
+function oursOn(y: number, m: number, d: number): Holiday[] {
+  return ourDays.filter(({ date, since }) => date.split("-").map(Number).join("-") === `${m}-${d}` && y >= (since ?? 0)).map(({ en, vi, since }) => {
+    const years = since ? y - since : 0;
+    return { name: `${lang === "vi" ? vi : en}${years ? ` · ${t(`${years} year${years > 1 ? "s" : ""}`, `${years} năm`)}` : ""}`, country: "OURS" };
+  });
+}
 
 // Only the ones people really mark, so that the calendar stays easy to read.
 const VN_SOLAR: Record<string, string> = {
@@ -46,5 +58,5 @@ export function holidaysOn(key: DateKey): Holiday[] {
   const named = (names: (string | undefined)[], country: "US" | "VN") =>
     names.filter((n): n is string => !!n).map((name) => ({ name, country }));
   const american = named(us, "US");
-  return american.length ? american : named(vn, "VN");
+  return [...oursOn(y, m, d), ...(american.length ? american : named(vn, "VN"))];
 }

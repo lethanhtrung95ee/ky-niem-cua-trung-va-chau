@@ -30,12 +30,21 @@ Sửa thẳng trên GitHub cũng được: mở file, bấm hình cây bút, s�
 | Châm ngôn mỗi ngày (thêm, bớt, sửa câu) | `src/lib/quotes.ts` |
 | Tên app | `APP_NAME` trong `src/lib/lang.ts` và `<title>` trong `index.html` |
 | Ngày lễ Mỹ và Việt Nam | `src/lib/holidays.ts` |
+| Ngày riêng của hai đứa, lặp lại mỗi năm | file `special-days.json` trong repo private `memories-<năm>` (xem mẫu bên dưới) |
 | Danh sách nền có sẵn, cảnh vẽ của từng tháng | `src/lib/settings.ts` |
 | Nét vẽ của các cảnh | `src/lib/scenes.ts` |
 | Tốc độ dải hình trôi | `SPEED` trong `src/ui/PhotoRail.tsx` |
 | Màu sắc, cỡ chữ, khoảng cách | `src/styles.css` (các màu chính nằm ở đầu file) |
 | Khung bên phải của tháng | `src/ui/MonthPane.tsx` |
 | Khung xem hình của một ngày | `src/ui/DayViewer.tsx` |
+
+Mẫu `special-days.json`, thêm ngày nào thì thêm một dòng. `date` là tháng-ngày. `since` là năm bắt đầu, có thì app đếm số năm, không có thì bỏ ra. App đọc file ở năm mới nhất có nó, nên không cần chép sang repo năm sau.
+
+```json
+[
+  { "date": "06-01", "en": "Our day", "vi": "Ngày của hai đứa", "since": 2020 }
+]
+```
 
 ## Chạy trên máy
 
@@ -73,6 +82,10 @@ Giải thích từng mốc và bài tự luyện: [docs/bai-hoc.md](docs/bai-hoc
 ## Nhật ký cập nhật
 
 Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/ky-niem-cua-trung-va-chau/commits/main).
+
+**26/12/2026**
+
+- Ngày riêng của hai đứa hiện trên lịch mỗi năm, có trái tim hồng.
 
 **25/12/2026**
 

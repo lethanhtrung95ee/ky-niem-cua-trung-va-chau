@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { type DateKey, formatLong, formatShort, daysBetween, monthGrid, monthName, monthOf, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { quoteOf } from "../lib/quotes.ts";
@@ -17,7 +16,7 @@ const countdown = (days: number) => (days ? t(days === 1 ? "tomorrow" : `in ${da
 interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void; onSelect: () => void }
 
 export function MonthPane({ library, year, month, missing, index, hero, scenery, today, onOpen, onAdd, onSelect }: Props) {
-  const holidays = useMemo(() => holidaysLeft(year, month, today), [year, month, today]);
+  const holidays = holidaysLeft(year, month, today);
   const photos = photosOf(index), moving = photos.length >= ENOUGH;
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, moving ? undefined : hero?.date, hero?.photo, "preview");

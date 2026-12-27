@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
+import { setOurDays } from "./lib/holidays.ts";
 import { planMove } from "./lib/move.ts";
 import { type Cache, memoryCache } from "./storage/cache.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
@@ -8,6 +9,8 @@ import { type Day, type DayEdit, dayFolder, type MonthIndex, type NewFile, type 
 const monthId = (y: number, m: number) => `${y}-${m}`;
 
 const samePlace = (a: PhotoLocation) => (b: PhotoLocation) => a.placeName === b.placeName;
+
+const FIRST_YEAR = 2026; // the calendar has no repository before it
 
 export interface PhotoAt { date: DateKey; id: string }
 const keyOf = ({ date, id }: PhotoAt) => `${date}/${id}`;
@@ -41,7 +44,10 @@ export class Library {
     this.provider = provider;
     this.personal = personal;
     provider.onWarning = (e) => this.report(e);
-    provider.onChange = (year) => void this.reload(year);
+    provider.onChange = (year) => {
+      void this.reload(year);
+      void this.loadOurDays(new Date().getFullYear());
+    };
   }
 
   subscribe = (fn: () => void) => {
@@ -98,6 +104,16 @@ export class Library {
     this.days.set(date, day);
     day?.comments.forEach((c) => this.authors.add(c.author));
     day?.photos.forEach((p) => p.location?.placeName && !this.places.some(samePlace(p.location)) && this.places.push(p.location));
+  }
+
+  /** Reads the yearly days of the two of us from the newest year that lists them. */
+  async loadOurDays(thisYear: number) {
+    for (let year = thisYear; year >= FIRST_YEAR; year--) {
+      const days = await this.provider.getOurDays(year).catch(() => null); // a year without a repository, or offline
+      if (!days) continue;
+      setOurDays(days);
+      return this.changed();
+    }
   }
 
   /** Reads the places used in this browser, and those of the latest days on show. */
@@ -214,7 +230,7 @@ export class Library {
 
   async refresh(year: number) {
     try {
-      if (await this.provider.refresh(year)) await this.reload(year);
+      if (await this.provider.refresh(year)) await Promise.all([this.reload(year), this.loadOurDays(new Date().getFullYear())]);
       if (this.problem?.kind === "network") this.dismissProblem();
     } catch (e) {
       this.report(e);
