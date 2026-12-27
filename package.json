@@ -11,8 +11,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/alegreya": "^6.0.0",
     "@fontsource-variable/manrope": "^5.3.2",
-    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource/charm": "^6.0.0",
     "fflate": "^0.8.4",
     "heic-to": "^1.6.7",
     "react": "^19.3.1",

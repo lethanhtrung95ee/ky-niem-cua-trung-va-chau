@@ -8,6 +8,7 @@ import { type Library, type PhotoAt, useImage } from "../library.ts";
 import { toAppError } from "../storage/errors.ts";
 import type { Comment, Day, PhotoLocation, PhotoRef } from "../storage/types.ts";
 import { background, Dialog, HolidayName, Icon } from "./bits.tsx";
+import { growFromClick } from "./grow.ts";
 import { LocationDialog } from "./LocationDialog.tsx";
 import { MoveDialog } from "./MoveDialog.tsx";
 import { Composer, Messages } from "./Messages.tsx";
@@ -51,6 +52,8 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
   const photo = day?.photos.find((p) => p.id === shown.id);
   const thumb = useImage(library, date, shown, "thumb"), large = useImage(library, date, shown, "preview");
   useImage(library, next?.date, next?.photo, "preview"); // ready before it is asked for
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => growFromClick(stage.current!), []);
   const add = `${t("Add photos to", "Thêm hình vào")} ${formatShort(date)}`;
   const [placing, setPlacing] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -118,7 +121,7 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
   return (
     <Dialog className="viewer" label={`${weekday(date)}, ${formatDate(date)}`} onClose={onClose}>
       <i className="blurred" style={background(thumb)} />
-      <div className="stage">
+      <div className="stage" ref={stage}>
         <div className="picture">
           {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={day?.title || `${t("Photo", "Hình")} ${index + 1}`} />}
           {index > 0 && <button className="nav previous" aria-label={t("Previous photo", "Hình trước")} title={t("Previous photo", "Hình trước")} onClick={() => onPick(index - 1)}><Icon name="left" /></button>}

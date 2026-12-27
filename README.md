@@ -86,6 +86,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 **26/12/2026**
 
 - Ngày riêng của hai đứa hiện trên lịch mỗi năm, có trái tim hồng.
+- Giao diện mới: chữ kiểu cuốn album, tên viết tay, lịch bớt viền, bấm vào hình thì hình phóng ra từ chính ô đó.
 
 **25/12/2026**
 

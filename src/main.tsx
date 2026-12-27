@@ -1,5 +1,5 @@
-import "@fontsource-variable/playfair-display/wght.css";
-import "@fontsource-variable/playfair-display/wght-italic.css";
+import "@fontsource-variable/alegreya";
+import "@fontsource/charm/700.css";
 import "@fontsource-variable/manrope/wght.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
