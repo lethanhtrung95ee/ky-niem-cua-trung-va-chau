@@ -193,16 +193,23 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 /* On a photo the caption sits at its bottom edge, over a dark fade */
 .month-tile .caption { position: absolute; inset: auto 0 0; background: linear-gradient(#0000, #000c); color: #fff; }
 .month-tile .muted { color: #ffffffd9; }
-.upcoming { display: grid; align-content: start; gap: 9px; padding: 18px 22px; }
-.upcoming h3 { margin-bottom: 2px; font: 700 21px/1.3 var(--display); }
-.upcoming h3:not(:first-child) { margin-top: 10px; }
-.upcoming button { border-radius: var(--small); }
-.upcoming button:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.to-do { display: flex; align-items: start; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
-.to-do b { min-width: 0; font-weight: inherit; }
-.to-do .avatar { width: 22px; height: 22px; font-size: 11px; }
-.upcoming :is(div, button) { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; }
-.upcoming i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
+/* What comes next, day by day: the date as on a calendar leaf, beside it what is on */
+.upcoming { display: grid; align-content: start; gap: 14px; padding: 18px 22px; }
+.upcoming h3 { font: 700 21px/1.3 var(--display); }
+.agenda-day { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; }
+.agenda-day small { color: var(--dim); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.agenda-date { align-self: start; overflow: hidden; border-radius: var(--medium); background: var(--track); text-align: center; transition: background-color .15s; }
+.agenda-date:hover { background: var(--frame); }
+.agenda-date small { display: block; padding: 2px 0; background: var(--track); font-weight: 700; }
+.agenda-date b { display: block; padding: 3px 0 6px; font: 700 26px/1.1 var(--display); font-variant-numeric: lining-nums; }
+.agenda-date.now b { background: var(--accent); color: #17181b; }
+.agenda-day > div { display: grid; align-content: start; gap: 4px; }
+.agenda-holiday { font-weight: 600; }
+.agenda-plan { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 7px; color: #fff; font-size: 14px; font-weight: 700; line-height: 22px; transition: filter .15s; }
+.agenda-plan:hover { filter: brightness(1.18); }
+.agenda-plan span { overflow-wrap: anywhere; }
+.agenda-plan time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.agenda-plan .avatar { width: 22px; height: 22px; font-size: 11px; }
 /* One day: the photo and the page about it are two cards, lying on a blurred copy of the photo */
 .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 14px; overflow: hidden; background: #16181c; }
 .viewer > .blurred { position: fixed; filter: blur(48px) brightness(.62) saturate(1.15); transition: background-image .6s; }

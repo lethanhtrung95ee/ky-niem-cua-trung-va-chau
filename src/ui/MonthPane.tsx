@@ -1,4 +1,4 @@
-import { type DateKey, formatLong, formatShort, daysBetween, monthGrid, monthName, monthOf, yearOf } from "../lib/dates.ts";
+import { type DateKey, dayOf, formatLong, daysBetween, monthGrid, monthName, monthOf, weekdayShort, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import type { Plan } from "../lib/plans.ts";
 import { quoteOf } from "../lib/quotes.ts";
@@ -14,14 +14,15 @@ import { lang, photoCount, t } from "../lib/lang.ts";
 /** The holidays still to come this month; none for another month. */
 const holidaysLeft = (year: number, month: number, today: DateKey) => yearOf(today) !== year || monthOf(today) !== month ? []
   : monthGrid(year, month).filter((date) => date !== null && date >= today).flatMap((date) => holidaysOn(date!).map((holiday) => ({ date: date!, holiday })));
-const countdown = (days: number) => (days ? t(days === 1 ? "tomorrow" : `in ${days} days`, `còn ${days} ngày`) : t("today", "Hôm nay"));
+const countdown = (days: number) => (days ? t(days === 1 ? "tomorrow" : `in ${days} days`, days === 1 ? "ngày mai" : `còn ${days} ngày`) : t("today", "hôm nay"));
 
 interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; plans: Plan[]; onDay: (date: DateKey) => void; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void; onSelect: () => void }
 
 export function MonthPane({ library, year, month, missing, index, hero, scenery, today, plans, onDay, onOpen, onAdd, onSelect }: Props) {
   const holidays = holidaysLeft(year, month, today);
   const thisMonth = yearOf(today) === year && monthOf(today) === month;
-  const toDo = thisMonth ? plans.filter((p) => p.date >= today && monthOf(p.date) === month && yearOf(p.date) === year).slice(0, 6) : [];
+  const soon = thisMonth ? plans.filter((p) => p.date >= today && monthOf(p.date) === month && yearOf(p.date) === year).slice(0, 6) : [];
+  const agenda = [...new Set([...holidays, ...soon].map((x) => x.date))].sort();
   const photos = photosOf(index), moving = photos.length >= ENOUGH;
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, moving ? undefined : hero?.date, hero?.photo, "preview");
@@ -41,14 +42,23 @@ export function MonthPane({ library, year, month, missing, index, hero, scenery,
           : hero ? <button className="month-still" aria-label={formatLong(hero.date)} title={formatLong(hero.date)} onClick={() => onOpen(hero)}><FadeImage className="month-photo" url={large ?? thumb} /></button>
           : <div className="month-still"><FadeImage className="month-photo" url={scenery} /></div>}
       </div>
-      {holidays.length + toDo.length > 0 && <div className="upcoming">
-        {toDo.length > 0 && <h3>{t("To do", "Việc sắp tới")}</h3>}
-        {toDo.map((p) => (
-          <button key={p.id} title={planLabel(p)} onClick={() => onDay(p.date)}><i>{formatShort(p.date)}</i><span className="to-do"><Avatar library={library} name={nameOf(p.person)} /><b>{p.time} {p.text}</b></span><span>{countdown(daysBetween(today, p.date))}</span></button>
-        ))}
-        {holidays.length > 0 && <h3>{t("Coming up", "Ngày lễ sắp tới")}</h3>}
-        {holidays.map((h) => (
-          <div key={h.date + h.holiday.name}><i>{formatShort(h.date)}</i><HolidayName holiday={h.holiday} /><span>{countdown(daysBetween(today, h.date))}</span></div>
+      {agenda.length > 0 && <div className="upcoming">
+        <h3>{t("Coming up", "Sắp tới")}</h3>
+        {agenda.map((date) => (
+          <div key={date} className="agenda-day">
+            <button className={`agenda-date ${date === today ? "now" : ""}`} aria-label={formatLong(date)} title={formatLong(date)} onClick={() => onDay(date)}>
+              <small>{weekdayShort(date)}</small><b>{dayOf(date)}</b>
+            </button>
+            <div>
+              <small>{countdown(daysBetween(today, date))}</small>
+              {holidays.filter((h) => h.date === date).map((h) => <p key={h.holiday.name} className="agenda-holiday"><HolidayName holiday={h.holiday} /></p>)}
+              {soon.filter((p) => p.date === date).map((p) => (
+                <button key={p.id} className={`agenda-plan of-${p.person}`} title={planLabel(p)} onClick={() => onDay(date)}>
+                  <Avatar library={library} name={nameOf(p.person)} /><span>{p.text}</span>{p.time && <time>{p.time}{p.end && `–${p.end}`}</time>}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>}
     </div>

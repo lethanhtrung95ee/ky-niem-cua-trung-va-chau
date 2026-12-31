@@ -40,6 +40,8 @@ export const monthName = (m: number) => (lang === "vi" ? `Tháng ${m}` : MONTHS[
 export const monthShort = (m: number) => (lang === "vi" ? `Thg ${m}` : MONTHS[m - 1].slice(0, 3));
 const weekdayIndex = (key: DateKey) => new Date(yearOf(key), monthOf(key) - 1, dayOf(key)).getDay();
 export const weekday = (key: DateKey) => WEEKDAYS[weekdayIndex(key)];
+/** "Thu" or "T5". */
+export const weekdayShort = (key: DateKey) => (lang === "vi" ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][weekdayIndex(key)] : weekday(key).slice(0, 3));
 export const isWeekend = (key: DateKey) => weekdayIndex(key) % 6 === 0;
 
 /** "December 19, 2026" or "19/12/2026". */
