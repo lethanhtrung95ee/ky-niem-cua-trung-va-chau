@@ -21,7 +21,7 @@ interface Props { library: Library; year: number; month: number; missing: boolea
 export function MonthPane({ library, year, month, missing, index, hero, scenery, today, plans, onDay, onOpen, onAdd, onSelect }: Props) {
   const holidays = holidaysLeft(year, month, today);
   const thisMonth = yearOf(today) === year && monthOf(today) === month;
-  const toDo = thisMonth ? plans.filter((p) => !p.done && p.date >= today && monthOf(p.date) === month && yearOf(p.date) === year).slice(0, 6) : [];
+  const toDo = thisMonth ? plans.filter((p) => p.date >= today && monthOf(p.date) === month && yearOf(p.date) === year).slice(0, 6) : [];
   const photos = photosOf(index), moving = photos.length >= ENOUGH;
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, moving ? undefined : hero?.date, hero?.photo, "preview");

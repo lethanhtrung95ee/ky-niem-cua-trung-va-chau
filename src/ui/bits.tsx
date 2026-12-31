@@ -85,7 +85,11 @@ export function Dialog({ children, className, label, onClose }: { children: Reac
     return () => el.close();
   }, []);
   return (
-    <dialog ref={ref} className={className} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}
+    <dialog ref={ref} className={className} aria-label={label} onCancel={(e) => {
+        if (e.target !== e.currentTarget) return; // Escape in a dialog on top of this one
+        e.preventDefault();
+        onClose();
+      }}
       onClose={(e) => {
         // The browser closes it by itself on a second Escape. Unsaved text must still be asked about.
         if (e.target !== ref.current || ref.current.open || !ref.current.isConnected) return;

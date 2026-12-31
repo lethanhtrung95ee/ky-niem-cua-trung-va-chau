@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import { elsewhere, type Plan, zoneOf } from "../src/lib/plans.ts";
+import { blocksOf, elsewhere, type Plan, zoneOf } from "../src/lib/plans.ts";
 import { Library } from "../src/library.ts";
 import { memoryCache } from "../src/storage/cache.ts";
 import { GitHubStorageProvider } from "../src/storage/github.ts";
@@ -46,19 +46,19 @@ it("keeps what both wrote at the same time", async () => {
   await Promise.all([add(one, plan("a")), add(two, plan("bb")), add(one, plan("ccc"))]);
   expect(await read(computer())).toEqual(["a", "bb", "ccc"]);
 });
-it("ticks off at once and takes it back when saving fails", async () => {
+it("shows a change at once and takes it back when saving fails", async () => {
   const app = computer();
   await add(app, plan("a"));
-  const tick = () => app.changePlans(2026, "Tick", (all) => all.map((p) => ({ ...p, done: true })), true);
+  const edit = () => app.changePlans(2026, "Edit", (all) => all.map((p) => ({ ...p, text: "new" })), true);
   hub.intercept = (c) => (c.method === "POST" ? "offline" : undefined);
   await read(app);
-  const failed = tick();
-  expect(app.allPlans()[0].done).toBe(true);
+  const failed = edit();
+  expect(app.allPlans()[0].text).toBe("new");
   await expect(failed).rejects.toMatchObject({ kind: "network" });
-  expect(app.allPlans()[0].done).toBeUndefined();
+  expect(app.allPlans()[0].text).toBe("a");
   hub.intercept = undefined;
-  await tick();
-  expect(app.allPlans()[0].done).toBe(true);
+  await edit();
+  expect(app.allPlans()[0].text).toBe("new");
   await app.changePlans(2026, "Delete", () => [], true);
   expect(hub.files("memories-2026").has("plans.json")).toBe(false);
 });
@@ -68,4 +68,9 @@ it("skips damaged entries and never writes to a public repository", async () => 
   const app = computer();
   await app.changePlans(2026, "Add plan", () => [plan("a"), { ...plan("b"), time: "late" }, { ...plan("c"), person: "x" as never }]);
   expect(await read(app)).toEqual(["a"]);
+});
+it("puts plans that overlap side by side", () => {
+  const at = (id: string, time?: string, end?: string) => plan(id, { ...(time && { time }), ...(end && { end }) });
+  const blocks = blocksOf([at("d", "23:30"), at("a", "09:00", "11:00"), at("b", "10:00"), at("c", "11:00", "12:00"), at("x")]);
+  expect(blocks.map((b) => [b.plan.id, b.from, b.to, b.lane, b.lanes])).toEqual([["a", 540, 660, 0, 2], ["b", 600, 660, 1, 2], ["c", 660, 720, 0, 1], ["d", 1410, 1440, 0, 1]]);
 });

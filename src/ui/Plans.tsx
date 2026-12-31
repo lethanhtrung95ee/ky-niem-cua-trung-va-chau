@@ -1,9 +1,9 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
 import { type DateKey, dayOf, formatDate, isDateKey, monthOf, weekday, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { t } from "../lib/lang.ts";
 import { toLunar } from "../lib/lunar.ts";
-import { dayShift, elsewhere, type Plan, zoneOf } from "../lib/plans.ts";
+import { blocksOf, dayShift, elsewhere, nowIn, type Plan, zoneOf } from "../lib/plans.ts";
 import { PEOPLE, type Person, useProfile } from "../lib/profile.ts";
 import { type Library, useLibrary } from "../library.ts";
 import { toAppError } from "../storage/errors.ts";
@@ -30,136 +30,161 @@ export function WhoseFilter({ library, whose, onChange }: { library: Library; wh
 /** The plans in a cell of the calendar: as many lines as there is room for, or only the faces. */
 export function CellPlans({ library, plans, room }: { library: Library; plans: Plan[]; room: number }) {
   if (!plans.length) return null;
-  const first = [...plans.filter((p) => !p.done), ...plans.filter((p) => p.done)];
-  const lines = first.slice(0, room), more = plans.length - lines.length;
+  const lines = plans.slice(0, room), more = plans.length - lines.length;
   const people = PEOPLE.filter((p) => plans.some((x) => x.person === p.id));
   const hidden = people.filter((p) => !lines.some((x) => x.person === p.id)); // so that nobody's plans go unseen
   return <>
     <span className={`cell-faces ${room > 0 ? "small-only" : ""}`} title={plans.map(planLabel).join("\n")}>{people.map((p) => <Avatar key={p.id} library={library} name={p.name} />)}</span>
     {lines.map((p, i) => (
-      <span key={p.id} className={`cell-plan ${p.done ? "done" : ""}`}>
+      <span key={p.id} className={`cell-plan of-${p.person}`}>
         <Avatar library={library} name={nameOf(p.person)} /><Ticker title={planLabel(p)}>{p.time && <b>{p.time} </b>}{p.text}</Ticker>{more > 0 && i === lines.length - 1 && <>{hidden.map((x) => <Avatar key={x.id} library={library} name={x.name} />)}<em>+{more}</em></>}
       </span>
     ))}
   </>;
 }
 
-interface FormProps { library: Library; date: DateKey; plan?: Plan; onDirty: (dirty: boolean) => void; onClose: () => void }
+/** The same moment for the other one of the two, such as "Châu 02:30 hôm sau". */
+function otherTime(library: Library, plan: Plan, me: Person["id"] | undefined): string {
+  const other = PEOPLE.find((p) => p.id !== plan.person)!, there = elsewhere(plan, zoneOf(other.id, me, library.allPlans()));
+  return there ? `${other.name} ${there.time}${dayShift(there.days)}` : "";
+}
 
-function PlanForm({ library, date, plan, onDirty, onClose }: FormProps) {
-  const profile = useProfile();
-  const [person, setPerson] = useState(plan?.person ?? profile?.id);
-  const [text, setText] = useState(plan?.text ?? "");
-  const [time, setTime] = useState(plan?.time ?? "");
-  const [day, setDay] = useState<string>(date);
+type Draft = Pick<Plan, "date"> & Partial<Plan>;
+
+function PlanDialog({ library, draft, onClose }: { library: Library; draft: Draft; onClose: () => void }) {
+  const me = useProfile()?.id;
+  const [plan, setPlan] = useState<Draft>({ person: me, text: "", ...draft });
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ready = !!text.trim() && !!person && isDateKey(day);
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!ready || busy) return;
-    const zone = plan?.person === person && plan.zone ? plan.zone : zoneOf(person, profile?.id, library.allPlans());
-    const next: Plan = { id: plan?.id ?? crypto.randomUUID(), person, date: day, ...(time && { time }), ...(zone && { zone }), text: text.trim(), ...(plan?.done && { done: true }), createdAt: plan?.createdAt ?? new Date().toISOString() };
+  const set = (change: Partial<Draft>) => { setPlan({ ...plan, ...change }); setDirty(true); };
+  const { person, date, time, end } = plan, text = plan.text!.trim();
+  const backwards = !!time && !!end && end <= time;
+  const ready = !!text && !!person && isDateKey(date) && !backwards;
+  const zone = person && (draft.person === person && draft.zone ? draft.zone : zoneOf(person, me, library.allPlans()));
+  const there = ready || time && person ? otherTime(library, { ...plan, zone } as Plan, me) : "";
+  const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError("");
     try {
-      await library.changePlans(yearOf(day), plan ? "Edit plan" : "Add plan", (all) => [...all.filter((p) => p.id !== next.id), next]);
-      // Another year is another repository: it is only taken away here once it is safe there.
-      if (yearOf(day) !== yearOf(date)) await library.changePlans(yearOf(date), "Move plan to another year", (all) => all.filter((p) => p.id !== next.id));
-      onDirty(false);
+      await work();
       onClose();
-    } catch (x) {
-      setError(toAppError(x).message);
+    } catch (e) {
+      setError(toAppError(e).message);
       setBusy(false);
     }
   };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready || busy) return;
+    const next: Plan = { id: draft.id ?? crypto.randomUUID(), person, date, ...(time && { time }), ...(time && end && { end }), ...(zone && { zone }), text, createdAt: draft.createdAt ?? new Date().toISOString() };
+    void run(async () => {
+      await library.changePlans(yearOf(date), draft.id ? "Edit plan" : "Add plan", (all) => [...all.filter((p) => p.id !== next.id), next]);
+      // Another year is another repository: it is only taken away here once it is safe there.
+      if (yearOf(date) !== yearOf(draft.date)) await library.changePlans(yearOf(draft.date), "Move plan to another year", (all) => all.filter((p) => p.id !== next.id));
+    });
+  };
+  const remove = () => {
+    if (confirm(`${t("Delete this plan?", "Xóa việc này?")}\n\n${draft.text}`)) void run(() => library.changePlans(yearOf(draft.date), "Delete plan", (all) => all.filter((p) => p.id !== draft.id)));
+  };
+  const close = () => {
+    if (!busy && (!dirty || confirm(t("Discard what you wrote? It is not saved yet.", "Bỏ phần bạn đang viết? Nội dung chưa được lưu.")))) onClose();
+  };
+  const title = draft.id ? t("Edit plan", "Sửa việc") : t("New plan", "Việc mới");
   return (
-    <form noValidate className="plan-form" onSubmit={save}>
-      <input className="field" value={text} maxLength={300} disabled={busy} autoFocus={!matchMedia("(pointer: coarse)").matches} placeholder={t("What is there to do?", "Cần làm gì?")} aria-label={t("What is there to do?", "Cần làm gì?")} onChange={(e) => { setText(e.target.value); onDirty(true); }} />
-      <div className="plan-options">
+    <Dialog className="dialog plan-dialog" label={title} onClose={close}>
+      <form noValidate onSubmit={save}>
+        <h2>{title}</h2>
+        <input className="field" value={plan.text} maxLength={300} disabled={busy} autoFocus={!matchMedia("(pointer: coarse)").matches} placeholder={t("What is there to do?", "Cần làm gì?")} aria-label={t("What is there to do?", "Cần làm gì?")} onChange={(e) => set({ text: e.target.value })} />
         <div className="people" role="group" aria-label={t("Who has to do it", "Ai làm việc này")}>
-          {PEOPLE.map((p) => <button key={p.id} type="button" className={`person ${p.id === person ? "on" : ""}`} aria-pressed={p.id === person} disabled={busy} onClick={() => setPerson(p.id)}><Avatar library={library} name={p.name} />{p.name}</button>)}
+          {PEOPLE.map((p) => <button key={p.id} type="button" className={`person ${p.id === person ? "on" : ""}`} aria-pressed={p.id === person} disabled={busy} onClick={() => set({ person: p.id })}><Avatar library={library} name={p.name} />{p.name}</button>)}
         </div>
-        <label>{person ? t(`Time where ${nameOf(person)} is`, `Giờ bên ${nameOf(person)}`) : t("Time", "Giờ")}<input className="field" type="time" value={time} disabled={busy} onChange={(e) => { setTime(e.target.value); onDirty(true); }} /></label>
-        {plan && <label>{t("Day", "Ngày")}<input className="field" type="date" min="2026-01-01" value={day} disabled={busy} onChange={(e) => { setDay(e.target.value); onDirty(true); }} /></label>}
-      </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="dialog-end">
-        <button type="button" className="button outline" disabled={busy} onClick={() => { onDirty(false); onClose(); }}>{t("Cancel", "Hủy")}</button>
-        <button className="button primary" disabled={!ready || busy}>{busy ? t("Saving…", "Đang lưu…") : t("Save", "Lưu")}</button>
-      </div>
-    </form>
+        <div className="plan-times">
+          <label>{t("Day", "Ngày")}<input className="field" type="date" min="2026-01-01" value={date} disabled={busy} onChange={(e) => set({ date: e.target.value })} /></label>
+          <label>{t("From", "Từ")}<input className="field" type="time" value={time ?? ""} disabled={busy} onChange={(e) => set({ time: e.target.value || undefined })} /></label>
+          <label>{t("To", "Đến")}<input className="field" type="time" value={(time && end) ?? ""} disabled={busy || !time} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
+        </div>
+        <p className="muted small">{backwards ? <span className="error">{t("The end has to be after the start.", "Giờ kết thúc phải sau giờ bắt đầu.")}</span>
+          : !time ? t("Without a time it is an all-day plan.", "Không chọn giờ thì là việc cả ngày.")
+          : <>{person && t(`Time where ${nameOf(person)} is.`, `Theo giờ bên ${nameOf(person)}.`)}{there && ` ${t("That is", "Lúc đó bên")} ${there}.`}</>}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="dialog-end">
+          {draft.id && <button type="button" className="button first" disabled={busy} onClick={remove}><Icon name="trash" />{t("Delete", "Xóa")}</button>}
+          <button type="button" className="button outline" disabled={busy} onClick={close}>{t("Cancel", "Hủy")}</button>
+          <button className="button primary" disabled={!ready || busy}>{busy ? t("Saving…", "Đang lưu…") : t("Save", "Lưu")}</button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
-/** What each of the two has to do on a day, one under the other. */
-export function DayPlans({ library, date, writing = false, onDirty }: { library: Library; date: DateKey; writing?: boolean; onDirty: (dirty: boolean) => void }) {
+const DAY_STARTS = 7, DAY_ENDS = 22; // hours on show; more when a plan is earlier or later
+const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+/** A day as in a calendar: a column for each of the two, in the time of where that person is. */
+export function DayPlans({ library, date }: { library: Library; date: DateKey }) {
   useLibrary(library);
   const me = useProfile()?.id;
-  const [open, setOpen] = useState(writing ? "new" : ""); // the plan being written, by id
-  const [error, setError] = useState("");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 60_000); // moves the line of now
+    return () => clearInterval(timer);
+  }, []);
   const all = library.allPlans(), plans = all.filter((p) => p.date === date);
-  const change = (message: string, edit: (plans: Plan[]) => Plan[]) => {
-    setError("");
-    library.changePlans(yearOf(date), message, edit, true).catch((e) => setError(toAppError(e).message));
-  };
-  const tick = (plan: Plan) => change(plan.done ? "Reopen plan" : "Finish plan", (list) => list.map((p) => {
-    if (p.id !== plan.id) return p;
-    const { done, ...rest } = p;
-    return plan.done ? rest : { ...rest, done: true };
-  }));
-  const remove = (plan: Plan) => {
-    if (confirm(`${t("Delete this plan?", "Xóa việc này?")}\n\n${plan.text}`)) change("Delete plan", (list) => list.filter((p) => p.id !== plan.id));
-  };
-  /** The same moment for the other one of the two. */
-  const otherTime = (plan: Plan) => {
-    const other = PEOPLE.find((p) => p.id !== plan.person)!, there = elsewhere(plan, zoneOf(other.id, me, all));
-    return there && `${t(`${there.time}${dayShift(there.days)} for ${other.name}`, `bên ${other.name} là ${there.time}${dayShift(there.days)}`)}`;
-  };
+  const columns = PEOPLE.map((person) => {
+    const own = plans.filter((p) => p.person === person.id), now = nowIn(zoneOf(person.id, me, all));
+    return { person, wholeDay: own.filter((p) => !p.time), blocks: blocksOf(own), now: now?.date === date ? now.minutes : undefined };
+  });
+  const blocks = columns.flatMap((c) => c.blocks);
+  const first = Math.min(DAY_STARTS, ...blocks.map((b) => Math.floor(b.from / 60))), last = Math.max(DAY_ENDS, ...blocks.map((b) => Math.ceil(b.to / 60)));
+  const hours = Array.from({ length: last - first }, (_, i) => first + i);
+  const add = (person?: Person["id"], time?: string) => setDraft({ date, ...(person && { person }), ...(time && { time }) });
   return (
-    <div className="day-plans">
-      {PEOPLE.map((person) => {
-        const own = plans.filter((p) => p.person === person.id);
-        return (
-          <section key={person.id} aria-label={person.name}>
-            <h4><Avatar library={library} name={person.name} />{person.name}{!own.length && <span>{t("nothing planned", "chưa có việc gì")}</span>}</h4>
-            {own.map((p) => open === p.id
-              ? <PlanForm key={p.id} library={library} date={date} plan={p} onDirty={onDirty} onClose={() => setOpen("")} />
-              : <div key={p.id} className={`plan ${p.done ? "done" : ""}`}>
-                <button className="tick" role="checkbox" aria-checked={!!p.done} aria-label={`${t("Done", "Xong")}: ${p.text}`} title={p.done ? t("Not done yet", "Chưa xong") : t("Done", "Đánh dấu xong")} onClick={() => tick(p)}>{p.done && <Icon name="check" />}</button>
-                <div><p>{p.text}</p>{p.time && <small><b>{p.time}</b>{otherTime(p) && ` · ${otherTime(p)}`}</small>}</div>
-                <span>
-                  <button aria-label={t("Edit plan", "Sửa việc")} title={t("Edit", "Sửa")} disabled={!!open} onClick={() => setOpen(p.id)}><Icon name="pencil" /></button>
-                  <button aria-label={t("Delete plan", "Xóa việc")} title={t("Delete", "Xóa")} onClick={() => remove(p)}><Icon name="trash" /></button>
-                </span>
-              </div>)}
-          </section>
-        );
-      })}
-      {error && <p className="error" role="alert">{error}</p>}
-      {open === "new" ? <PlanForm library={library} date={date} onDirty={onDirty} onClose={() => setOpen("")} />
-        : !open && <button className="button outline plan-add" onClick={() => setOpen("new")}><Icon name="plus" />{t("Add a plan", "Thêm việc")}</button>}
+    <div className="day-calendar">
+      <div className="day-row day-names"><span />{columns.map(({ person }) => <b key={person.id}><Avatar library={library} name={person.name} />{person.name}</b>)}</div>
+      <div className="day-row whole-day"><span>{t("All day", "Cả ngày")}</span>
+        {columns.map(({ person, wholeDay }) => (
+          <div key={person.id} onClick={(e) => e.target === e.currentTarget && add(person.id)}>
+            {wholeDay.map((p) => <button key={p.id} className={`event of-${p.person}`} title={p.text} onClick={() => setDraft(p)}>{p.text}</button>)}
+          </div>
+        ))}
+      </div>
+      <div className="day-row day-hours" style={{ "--hours": hours.length } as CSSProperties}>
+        <div className="hour-names">{hours.map((h) => <span key={h}>{hour(h)}</span>)}</div>
+        {columns.map(({ person, blocks, now }) => (
+          <div key={person.id} className="day-column">
+            {hours.map((h) => <i key={h} title={`${person.name}, ${hour(h)}`} onClick={() => add(person.id, hour(h))} />)}
+            {blocks.map(({ plan, from, to, lane, lanes }) => {
+              const there = otherTime(library, plan, me), when = `${plan.time}${plan.end ? `–${plan.end}` : ""}`;
+              return (
+                <button key={plan.id} className={`event of-${plan.person} ${to - from >= 90 ? "tall" : ""}`} title={[plan.text, when, there].filter(Boolean).join("\n")} onClick={() => setDraft(plan)}
+                  style={{ "--from": from / 60 - first, "--long": (to - from) / 60, left: `${(lane / lanes) * 100}%`, width: `calc(${100 / lanes}% - 3px)` } as CSSProperties}>
+                  <b>{plan.text}</b><small>{when}{there && ` · ${there}`}</small>
+                </button>
+              );
+            })}
+            {now !== undefined && now >= first * 60 && now <= last * 60 && <hr style={{ "--from": now / 60 - first } as CSSProperties} />}
+          </div>
+        ))}
+      </div>
+      <button className="button outline plan-add" onClick={() => add()}><Icon name="plus" />{t("Add a plan", "Thêm việc")}</button>
+      {draft && <PlanDialog library={library} draft={draft} onClose={() => setDraft(null)} />}
     </div>
   );
 }
 
-/** A day without photos: what there is to do, and the way to add photos. */
+/** A day without photos: its calendar, and the way to add photos. */
 export function DaySheet({ library, date, onAddPhotos, onClose }: { library: Library; date: DateKey; onAddPhotos: () => void; onClose: () => void }) {
-  const dirty = useRef(false);
-  const leave = (then: () => void) => {
-    if (!dirty.current || confirm(t("Discard what you wrote? It is not saved yet.", "Bỏ phần bạn đang viết? Nội dung chưa được lưu."))) then();
-  };
   const lunar = toLunar(yearOf(date), monthOf(date), dayOf(date)), holidays = holidaysOn(date);
-  const [empty] = useState(() => !library.allPlans().some((p) => p.date === date));
   return (
-    <Dialog className="dialog day-sheet" label={`${weekday(date)}, ${formatDate(date)}`} onClose={() => leave(onClose)}>
+    <Dialog className="dialog day-sheet" label={`${weekday(date)}, ${formatDate(date)}`} onClose={onClose}>
       <h2>{weekday(date)}, {formatDate(date)}</h2>
-      <p className="muted">{t("Lunar ", "")}{lunar.day}/{lunar.month}{t("", " âm lịch")}</p>
-      {holidays.length > 0 && <p className="date-holidays">{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
-      <DayPlans library={library} date={date} writing={empty} onDirty={(d) => { dirty.current = d; }} />
+      <p className="muted sheet-about">{t("Lunar ", "")}{lunar.day}/{lunar.month}{t("", " âm lịch")}{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>
+      <DayPlans library={library} date={date} />
       <div className="dialog-end sheet-end">
-        <button type="button" className="button first" onClick={() => leave(onAddPhotos)}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
-        <button type="button" className="button" onClick={() => leave(onClose)}>{t("Close", "Đóng")}</button>
+        <button type="button" className="button first" onClick={onAddPhotos}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
+        <button type="button" className="button" onClick={onClose}>{t("Close", "Đóng")}</button>
       </div>
     </Dialog>
   );

@@ -196,8 +196,8 @@ function DayPage({ library, day, busy, error, save, onDirty, where }: { library:
         </header>
         {error && <p className="error" role="alert">{error}</p>}
         {(day.date >= today() || library.allPlans().some((p) => p.date === day.date)) && <section>
-          <h3>{t("To do", "Việc trong ngày")}</h3>
-          <DayPlans library={library} date={day.date} onDirty={(d) => mark("plan", d)} />
+          <h3>{t("Plans of the day", "Lịch trong ngày")}</h3>
+          <DayPlans library={library} date={day.date} />
         </section>}
         <section>
           <h3>{day.comments.length ? <button aria-expanded={showComments} onClick={() => setShowComments(!showComments)}>{day.comments.length} {t(day.comments.length === 1 ? "comment" : "comments", "bình luận")}<Icon name="down" /></button> : t("Comments", "Bình luận")}</h3>
