@@ -1,14 +1,15 @@
-import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
 import { type DateKey, dayOf, formatDate, isDateKey, monthOf, weekday, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { t } from "../lib/lang.ts";
 import { toLunar } from "../lib/lunar.ts";
-import { blocksOf, dayShift, elsewhere, nowIn, type Plan, zoneOf } from "../lib/plans.ts";
+import { blocksOf, dayShift, elsewhere, movedTo, nowIn, type Plan, zoneOf } from "../lib/plans.ts";
 import { PEOPLE, type Person, useProfile } from "../lib/profile.ts";
 import { type Library, useLibrary } from "../library.ts";
 import { toAppError } from "../storage/errors.ts";
 import { Dialog, HolidayName, Icon, Ticker } from "./bits.tsx";
 import { Avatar } from "./Profile.tsx";
+import { usePlanDrag } from "./usePlanDrag.ts";
 
 /** Whose plans the calendar shows; "" is both. */
 export type Whose = Person["id"] | "";
@@ -138,15 +139,27 @@ export function DayPlans({ library, date }: { library: Library; date: DateKey })
   });
   const blocks = columns.flatMap((c) => c.blocks);
   const first = Math.min(DAY_STARTS, ...blocks.map((b) => Math.floor(b.from / 60))), last = Math.max(DAY_ENDS, ...blocks.map((b) => Math.ceil(b.to / 60)));
+  const calendar = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState("");
+  const { ghost, handlers, wasDrag } = usePlanDrag(calendar, first, last, (plan, spot) => {
+    const next = movedTo(plan, spot, zoneOf(spot.person, me, all));
+    if (next.person === plan.person && next.time === plan.time && next.end === plan.end) return;
+    setError("");
+    library.changePlans(yearOf(date), "Move plan", (list) => list.map((p) => (p.id === plan.id ? next : p)), true).catch((e) => setError(toAppError(e).message));
+  });
+  const moved = ghost && movedTo(ghost.plan, ghost.spot, zoneOf(ghost.spot.person, me, all));
+  const open = (plan: Plan) => { if (!wasDrag()) setDraft(plan); };
+  const eventClass = (p: Plan) => `event of-${p.person} ${ghost?.plan.id === p.id ? "leaving" : ""}`;
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const add = (person?: Person["id"], time?: string) => setDraft({ date, ...(person && { person }), ...(time && { time }) });
   return (
-    <div className="day-calendar">
+    <div className={`day-calendar ${ghost ? "dragging" : ""}`} ref={calendar}>
       <div className="day-row day-names"><span />{columns.map(({ person }) => <b key={person.id}><Avatar library={library} name={person.name} />{person.name}</b>)}</div>
       <div className="day-row whole-day"><span>{t("All day", "Cả ngày")}</span>
         {columns.map(({ person, wholeDay }) => (
           <div key={person.id} onClick={(e) => e.target === e.currentTarget && add(person.id)}>
-            {wholeDay.map((p) => <button key={p.id} className={`event of-${p.person}`} title={p.text} onClick={() => setDraft(p)}>{p.text}</button>)}
+            {wholeDay.map((p) => <button key={p.id} className={eventClass(p)} title={p.text} onClick={() => open(p)} {...handlers(p)}>{p.text}</button>)}
+            {moved?.person === person.id && !moved.time && <div className={`event ghost of-${person.id}`}>{moved.text}</div>}
           </div>
         ))}
       </div>
@@ -158,19 +171,45 @@ export function DayPlans({ library, date }: { library: Library; date: DateKey })
             {blocks.map(({ plan, from, to, lane, lanes }) => {
               const there = otherTime(library, plan, me), when = `${plan.time}${plan.end ? `–${plan.end}` : ""}`;
               return (
-                <button key={plan.id} className={`event of-${plan.person} ${to - from >= 90 ? "tall" : ""}`} title={[plan.text, when, there].filter(Boolean).join("\n")} onClick={() => setDraft(plan)}
+                <button key={plan.id} className={`${eventClass(plan)} ${to - from >= 90 ? "tall" : ""}`} title={[plan.text, when, there].filter(Boolean).join("\n")} onClick={() => open(plan)} {...handlers(plan)}
                   style={{ "--from": from / 60 - first, "--long": (to - from) / 60, left: `${(lane / lanes) * 100}%`, width: `calc(${100 / lanes}% - 3px)` } as CSSProperties}>
-                  <b>{plan.text}</b><small>{when}{there && ` · ${there}`}</small>
+                  <b>{plan.text}</b><small>{when}{there && ` · ${there}`}</small><i className="edge" />
                 </button>
               );
             })}
+            {moved?.person === person.id && blocksOf([moved]).map(({ from, to }) => (
+              <div key="ghost" className={`event ghost of-${person.id}`} style={{ "--from": from / 60 - first, "--long": (to - from) / 60 } as CSSProperties}>
+                <b>{moved.text}</b><small>{moved.time}{moved.end && `–${moved.end}`}{otherTime(library, moved, me) && ` · ${otherTime(library, moved, me)}`}</small>
+              </div>
+            ))}
             {now !== undefined && now >= first * 60 && now <= last * 60 && <hr style={{ "--from": now / 60 - first } as CSSProperties} />}
           </div>
         ))}
       </div>
+      {error && <p className="error" role="alert">{error}</p>}
       <button className="button outline plan-add" onClick={() => add()}><Icon name="plus" />{t("Add a plan", "Thêm việc")}</button>
       {draft && <PlanDialog library={library} draft={draft} onClose={() => setDraft(null)} />}
     </div>
+  );
+}
+
+const OPEN = "memories.day-plans";
+/** The calendar of a day as a part that opens and closes. The browser remembers which. */
+export function PlansSection({ library, date }: { library: Library; date: DateKey }) {
+  const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === "open");
+  const plans = library.allPlans().filter((p) => p.date === date);
+  const toggle = () => {
+    localStorage.setItem(OPEN, open ? "closed" : "open");
+    setOpen(!open);
+  };
+  return (
+    <section>
+      <h3><button aria-expanded={open} onClick={toggle}>
+        <span className="plans-title">{t("Plans of the day", "Lịch trong ngày")}{plans.length > 0 && <em>{plans.length}</em>}{PEOPLE.filter((p) => plans.some((x) => x.person === p.id)).map((p) => <Avatar key={p.id} library={library} name={p.name} />)}</span>
+        <Icon name="down" />
+      </button></h3>
+      {open && <DayPlans library={library} date={date} />}
+    </section>
   );
 }
 

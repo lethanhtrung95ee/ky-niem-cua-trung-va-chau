@@ -87,7 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **30/12/2026**
 
-- Lịch trong ngày: bấm vào một ngày để thấy hai cột Trung và Châu theo giờ, bấm vào ô giờ trống để thêm việc. Giờ hiện theo cả hai nơi. Chọn xem việc của cả hai hay một người ở góc trên lịch.
+- Lịch trong ngày: bấm vào một ngày để thấy hai cột Trung và Châu theo giờ, bấm vào ô giờ trống để thêm việc, kéo khối việc để đổi giờ, kéo mép dưới để đổi giờ kết thúc. Mục này đóng mở được. Giờ hiện theo cả hai nơi. Chọn xem việc của cả hai hay một người ở góc trên lịch.
 - Mỗi người có hình đại diện riêng, tự đưa lên. Chọn "Bạn là ai?" một lần, trình duyệt nhớ luôn, đổi lại trong **Cài đặt**. Hình nằm ở `avatars/` trong repo riêng tư `memories-2026`.
 
 **26/12/2026**

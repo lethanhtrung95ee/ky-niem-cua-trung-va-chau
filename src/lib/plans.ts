@@ -93,3 +93,15 @@ export function blocksOf(plans: Plan[]): Block[] {
   close();
   return out;
 }
+
+/** Where a plan is dropped: whose it is, and its minutes from midnight. Without `from` it takes the whole day. */
+export interface Spot { person: Person["id"]; from?: number; to?: number }
+const clockOf = (minutes: number) => {
+  const m = Math.min(minutes, 1439); // the last minute of the day stands for midnight
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+/** The plan at its new place. `zone` is where that person is; it only matters when the plan changes hands. */
+export function movedTo({ time: _time, end: _end, zone: old, ...plan }: Plan, { person, from, to }: Spot, zone: string | undefined): Plan {
+  const there = person === plan.person ? (old ?? zone) : zone;
+  return { ...plan, person, ...(from !== undefined && { time: clockOf(from) }), ...(from !== undefined && to !== undefined && { end: clockOf(to) }), ...(there && { zone: there }) };
+}

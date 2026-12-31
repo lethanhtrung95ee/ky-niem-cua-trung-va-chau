@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import { blocksOf, elsewhere, type Plan, zoneOf } from "../src/lib/plans.ts";
+import { blocksOf, elsewhere, movedTo, type Plan, zoneOf } from "../src/lib/plans.ts";
 import { Library } from "../src/library.ts";
 import { memoryCache } from "../src/storage/cache.ts";
 import { GitHubStorageProvider } from "../src/storage/github.ts";
@@ -73,4 +73,12 @@ it("puts plans that overlap side by side", () => {
   const at = (id: string, time?: string, end?: string) => plan(id, { ...(time && { time }), ...(end && { end }) });
   const blocks = blocksOf([at("d", "23:30"), at("a", "09:00", "11:00"), at("b", "10:00"), at("c", "11:00", "12:00"), at("x")]);
   expect(blocks.map((b) => [b.plan.id, b.from, b.to, b.lane, b.lanes])).toEqual([["a", 540, 660, 0, 2], ["b", 600, 660, 1, 2], ["c", 660, 720, 0, 1], ["d", 1410, 1440, 0, 1]]);
+});
+it("moves a plan to another time, person or the whole day", () => {
+  const p = plan("a", { time: "09:00", end: "10:30", zone: "Asia/Ho_Chi_Minh" });
+  expect(movedTo(p, { person: "chau", from: 855, to: 945 }, "Asia/Bangkok")).toEqual({ ...p, time: "14:15", end: "15:45" });
+  expect(movedTo(p, { person: "trung", from: 1350, to: 1440 }, "America/Chicago")).toEqual({ ...p, person: "trung", time: "22:30", end: "23:59", zone: "America/Chicago" });
+  const whole = movedTo(p, { person: "chau" }, undefined);
+  expect([whole.time, whole.end, whole.zone]).toEqual([undefined, undefined, "Asia/Ho_Chi_Minh"]);
+  expect("time" in whole).toBe(false);
 });

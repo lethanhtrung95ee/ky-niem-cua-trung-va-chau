@@ -418,6 +418,17 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
 .day-column .event small { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .day-column hr { position: absolute; inset: calc(var(--from) * var(--hour)) 0 auto; height: 2px; margin: 0; overflow: visible; border: 0; background: var(--accent); pointer-events: none; }
 .day-column hr::before { content: ""; position: absolute; top: -4px; left: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+/* Dragging: the plan fades where it was, and a copy shows where it will land */
+.event { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.dragging, .dragging * { cursor: grabbing !important; }
+.event.leaving { opacity: .35; }
+.event.ghost { z-index: 2; pointer-events: none; box-shadow: 0 0 0 2px var(--accent), 0 8px 22px #0009; }
+.day-column .ghost { left: 0; width: calc(100% - 4px); }
+.day-column .event .edge { position: absolute; inset: auto 0 0; height: 9px; border: 0; cursor: ns-resize; touch-action: none; }
+.day-column .event .edge:hover { background: linear-gradient(#0000, #fff5); }
+.plans-title { display: flex; align-items: center; gap: 8px; }
+.plans-title em { min-width: 22px; padding: 0 7px; border-radius: 99px; background: var(--track); font-size: 13px; font-style: normal; text-align: center; }
+.plans-title .avatar { width: 24px; height: 24px; margin-right: -4px; font-size: 11px; }
 .plan-add { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-left: 10px; }
 .plan-dialog form { display: grid; gap: 14px; }
 .plan-dialog .dialog-end { margin-top: 0; }
