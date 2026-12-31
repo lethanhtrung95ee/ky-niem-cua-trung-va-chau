@@ -2,6 +2,8 @@ import { type RefObject, useMemo, useRef } from "react";
 import { type Settings, WALLPAPERS } from "../lib/settings.ts";
 import { drawScene } from "../lib/scenes.ts";
 import { background, Icon } from "./bits.tsx";
+import { ProfilePicker } from "./Profile.tsx";
+import type { Library } from "../library.ts";
 import { changeLang, lang, t } from "../lib/lang.ts";
 
 const scenes = new Map<string, string>();
@@ -17,6 +19,7 @@ export const LanguageSwitch = () => (
 );
 
 interface Props {
+  library: Library;
   settings: Settings;
   update: (change: Partial<Settings>) => void;
   monthPhoto?: string;
@@ -29,7 +32,7 @@ interface Props {
 
 const TIMES: [Settings["minutes"], string][] = [[1, t("1 minute", "1 phút")], [2, t("2 minutes", "2 phút")], [0, t("Never", "Không đổi")]];
 
-export function Appearance({ settings, update, monthPhoto, own, onOwn, year, onExport, onForget }: Props) {
+export function Appearance({ library, settings, update, monthPhoto, own, onOwn, year, onExport, onForget }: Props) {
   const popover = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
   const tiles = useMemo(() => WALLPAPERS.map(([id, name]) => ({ id, name, url: sceneUrl(id) })), []);
   const place = () => {
@@ -45,6 +48,8 @@ export function Appearance({ settings, update, monthPhoto, own, onOwn, year, onE
       <button ref={button} className="button round push" aria-label={t("Settings", "Cài đặt")} title={t("Settings", "Cài đặt")} popoverTarget="appearance" onClick={place}><Icon name="settings" /></button>
       <div id="appearance" className="appearance" popover="auto" ref={popover as RefObject<HTMLDivElement>}>
         <h2>{t("Settings", "Cài đặt")}</h2>
+        <h3>{t("Who uses this browser", "Ai dùng trình duyệt này")}</h3>
+        <ProfilePicker library={library} />
         <h3>{t("Language", "Ngôn ngữ")}</h3>
         <LanguageSwitch />
         <h3>{t("Background", "Ảnh nền")}</h3>

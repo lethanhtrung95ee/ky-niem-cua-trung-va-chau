@@ -381,3 +381,30 @@ describe("problems", () => {
     expect(warnings).toEqual(["network"]);
   });
 });
+
+describe("pictures of the two people", () => {
+  const save = (p: GitHubStorageProvider, id: string, text: string) => p.save(2026, [], [{ path: `avatars/${id}.jpg`, blob: new Blob([text]), photoId: id }], "Change profile picture");
+  it("shows on the other computer and leaves the days alone", async () => {
+    const app = computer();
+    await add(app, "2026-12-21", ["aa"]);
+    expect(await app.getAvatar(2026, "trung")).toBeNull();
+    await save(app, "trung", "one");
+    const other = computer();
+    expect(await (await other.getAvatar(2026, "trung"))!.text()).toBe("one");
+    expect(await other.getAvatar(2026, "chau")).toBeNull();
+    expect((await other.getMonth(2026, 12)).days[0].count).toBe(1);
+    expect(hub.history("memories-2026")).toEqual(["Change profile picture", "Add photos", "init"]);
+  });
+  it("really removes a picture that was replaced", async () => {
+    const app = computer();
+    await add(app, "2026-12-21", ["aa"]);
+    await save(app, "trung", "one");
+    await save(app, "chau", "her");
+    await save(app, "trung", "two");
+    expect(hub.history("memories-2026")).toEqual(["Change profile picture"]);
+    const other = computer();
+    expect(await (await other.getAvatar(2026, "trung"))!.text()).toBe("two");
+    expect(await (await other.getAvatar(2026, "chau"))!.text()).toBe("her");
+    expect((await other.getMonth(2026, 12)).days[0].count).toBe(1);
+  });
+});

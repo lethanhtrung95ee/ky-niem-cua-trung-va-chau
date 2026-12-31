@@ -5,7 +5,7 @@ import { mergeDay } from "../lib/merge.ts";
 import type { OurDay } from "../lib/holidays.ts";
 import type { Cache } from "./cache.ts";
 import { AppError } from "./errors.ts";
-import { type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize, upgradeDay } from "./types.ts";
+import { avatarPath, type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize, upgradeDay } from "./types.ts";
 
 export const API = import.meta.env?.VITE_API_BASE ?? "https://api.github.com";
 
@@ -14,7 +14,8 @@ export const repoForYear = (year: number) => `memories-${year}`;
 export const repoForDate = (date: DateKey) => repoForYear(yearOf(date));
 
 interface Entry { sha: string; size: number }
-const isPhotoFile = (path: string) => /\/(originals|thumbs|previews)\//.test(path);
+const isAvatar = (path: string) => path.startsWith("avatars/");
+const isPhotoFile = (path: string) => isAvatar(path) || /\/(originals|thumbs|previews)\//.test(path);
 interface Repo { year: number; branch: string; commit: string | null; files: Map<string, Entry>; etag: string | null; isPrivate: boolean }
 interface TreeItem { path: string; mode: "100644"; type: "blob"; sha?: string | null; content?: string }
 interface Options {
@@ -253,6 +254,11 @@ export class GitHubStorageProvider implements StorageProvider {
     return Array.isArray(days) ? days.filter((d) => typeof d?.date === "string" && !!d.en && !!d.vi) : null;
   }
 
+  async getAvatar(year: number, id: string): Promise<Blob | null> {
+    const bytes = await this.read(await this.repo(year), avatarPath(id));
+    return bytes && new Blob([bytes], { type: "image/jpeg" });
+  }
+
   async getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob> {
     const repo = await this.repo(yearOf(date));
     const file = size === "thumb" ? photo.thumb : size === "preview" ? (photo.preview ?? photo.original) : photo.original;
@@ -367,6 +373,10 @@ export class GitHubStorageProvider implements StorageProvider {
       changed.set(path, null);
     };
 
+    for (const [path, entry] of uploads) if (isAvatar(path) && repo.files.get(path)?.sha !== entry.sha) {
+      items.set(path, { path, mode: "100644", type: "blob", sha: entry.sha });
+      changed.set(path, entry);
+    }
     const days: Day[] = [];
     for (const { base, mine } of edits) {
       const folder = dayFolder(mine.date), theirs = await this.readDay(repo, mine.date);
@@ -405,11 +415,12 @@ export class GitHubStorageProvider implements StorageProvider {
 
     // Git keeps every file of every earlier commit. To really delete a photo, the year starts over from
     // one commit with today's content, and the commits that still held the photo are dropped.
+    // The same goes for a picture of a person that was replaced.
     // A photo that only moved to another day is still there, so it is no reason for that.
     const next = new Map(repo.files);
     for (const [path, entry] of changed) if (entry) next.set(path, entry); else next.delete(path);
     const used = new Set([...next.values()].map((e) => e.sha));
-    const purge = [...changed].some(([path, entry]) => !entry && isPhotoFile(path) && !used.has(repo.files.get(path)!.sha));
+    const purge = [...changed].some(([path, entry]) => (!entry || isAvatar(path)) && isPhotoFile(path) && repo.files.has(path) && !used.has(repo.files.get(path)!.sha));
 
     const post = async (path: string, body: unknown) => (await this.patiently(() => this.request(year, path, { method: "POST", body }), progress)).json();
     const parent = await (await this.request(year, `/git/commits/${repo.commit}`)).json();

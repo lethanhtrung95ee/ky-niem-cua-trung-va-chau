@@ -62,6 +62,7 @@ export function Calendar({ library, onForget }: Props) {
   });
 
   useEffect(() => void library.loadOurDays(yearOf(today)), [library, today]);
+  useEffect(() => void library.loadAvatars(), [library]);
 
   // Look for changes from another computer when coming back to this window.
   useEffect(() => {
@@ -220,7 +221,7 @@ export function Calendar({ library, onForget }: Props) {
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday}>
-          <Appearance settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
+          <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
         </Header>
         {library.problem && <Problem error={library.problem} onRetry={() => library.retry()} onForget={onForget} onDismiss={() => library.dismissProblem()} />}

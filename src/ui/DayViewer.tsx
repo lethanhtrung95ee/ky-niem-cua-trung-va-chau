@@ -123,7 +123,7 @@ export function DayViewer({ library, items, index, day, onPick, onAdd, onClose, 
       <i className="blurred" style={background(thumb)} />
       <div className="stage" ref={stage}>
         <div className="picture">
-          {(large ?? thumb) && <img className={large ? "" : "loading"} src={large ?? thumb} alt={day?.title || `${t("Photo", "Hình")} ${index + 1}`} />}
+          {(large ?? thumb) && <img className={large ? "" : "loading"} draggable={false} src={large ?? thumb} alt={day?.title || `${t("Photo", "Hình")} ${index + 1}`} />}
           {index > 0 && <button className="nav previous" aria-label={t("Previous photo", "Hình trước")} title={t("Previous photo", "Hình trước")} onClick={() => onPick(index - 1)}><Icon name="left" /></button>}
           {next && <button className="nav next" aria-label={t("Next photo", "Hình sau")} title={t("Next photo", "Hình sau")} onClick={() => onPick(index + 1)}><Icon name="right" /></button>}
         </div>
@@ -197,10 +197,10 @@ function DayPage({ library, day, busy, error, save, onDirty, where }: { library:
         <section>
           <h3>{day.comments.length ? <button aria-expanded={showComments} onClick={() => setShowComments(!showComments)}>{day.comments.length} {t(day.comments.length === 1 ? "comment" : "comments", "bình luận")}<Icon name="down" /></button> : t("Comments", "Bình luận")}</h3>
           {day.comments.length === 0 && <p className="muted">{t("No comments yet.", "Chưa có bình luận nào.")}</p>}
-          <div hidden={!showComments}><Messages messages={day.comments} names={[...library.authors]} busy={busy} onDirty={mark} onDelete={removeMessage} onEdit={(m, text) => save("Edit comment", (d) => { d.comments.find((x) => x.id === m.id)!.text = text; })} /></div>
+          <div hidden={!showComments}><Messages library={library} messages={day.comments} names={[...library.authors]} busy={busy} onDirty={mark} onDelete={removeMessage} onEdit={(m, text) => save("Edit comment", (d) => { d.comments.find((x) => x.id === m.id)!.text = text; })} /></div>
         </section>
       </div>
-      <Composer names={[...library.authors]} onDirty={(d) => mark("new", d)} onSend={(text, author) => (setShowComments(true), save("Add comment", (d) => void d.comments.push({ id: crypto.randomUUID(), author, text, createdAt: new Date().toISOString() })))} />
+      <Composer library={library} onDirty={(d) => mark("new", d)} onSend={(text, author) => (setShowComments(true), save("Add comment", (d) => void d.comments.push({ id: crypto.randomUUID(), author, text, createdAt: new Date().toISOString() })))} />
     </>
   );
 }

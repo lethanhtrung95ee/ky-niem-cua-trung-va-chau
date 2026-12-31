@@ -252,23 +252,30 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .title-form textarea { padding-bottom: 6px; border-bottom: 2px solid var(--text); font: 700 34px/1.2 var(--display); }
 .note-form { margin-top: 8px; padding: 12px 14px 10px; border-radius: var(--medium); box-shadow: 0 0 0 2px var(--text); }
 .note-form textarea { min-height: 78px; font: 450 20px/1.5 var(--display); }
-.message { display: grid; grid-template-columns: 34px minmax(0, auto) auto; justify-content: start; gap: 10px; margin-top: 14px; }
-.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font: 700 15px/1 "Manrope Variable", sans-serif; }
-.message > div { padding-top: 5px; overflow-wrap: anywhere; }
-.message:has(form) { grid-template-columns: 34px minmax(0, 1fr); }
+.message { display: grid; grid-template-columns: 40px minmax(0, auto) auto; justify-content: start; gap: 10px; margin-top: 14px; }
+.avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; object-fit: cover; font: 700 16px/1 "Manrope Variable", sans-serif; }
+.message > div { padding-top: 8px; overflow-wrap: anywhere; }
+.message:has(form) { grid-template-columns: 40px minmax(0, 1fr); }
 .message b { margin-right: 3px; font-weight: 700; }
 .message-form { padding: 6px 12px 8px; border-radius: var(--medium); box-shadow: 0 0 0 2px var(--text); }
 .message :is(p, textarea) { font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
-.message span { display: flex; align-self: start; margin-top: 2px; opacity: 0; }
+.message span { display: flex; align-self: start; margin-top: 5px; opacity: 0; }
 .message:is(:hover, :focus-within) span { opacity: 1; }
 .message span button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--dim); }
 .message span button:hover { background: var(--track); color: var(--text); }
 .message span .icon { width: 15px; height: 15px; }
 .composer { flex: none; padding: 12px 20px 18px; border-top: 1px solid var(--line); }
-.composer label { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; font-weight: 700; white-space: nowrap; }
-.composer label input { flex: 1; min-width: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--text); border-radius: 0; outline: 0; background: none; font-weight: 600; }
-.composer > div { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border-radius: 24px; background: var(--bubble); }
-.composer > div:focus-within { box-shadow: 0 0 0 2px var(--text); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 4px 10px; }
+.people { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.people .link { margin-left: 6px; font-size: 14px; }
+.people .error { flex-basis: 100%; }
+.people .person { display: flex; align-items: center; gap: 9px; padding: 4px 16px 4px 4px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--frame); font-weight: 600; transition: transform .16s var(--out), background-color .15s; }
+.people .person:hover { background: var(--hover); }
+.people .person:active { transform: scale(.96); }
+.people .on { background: var(--hover); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 700; }
+.appearance .people { margin-top: 8px; }
+.write { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 24px; background: var(--bubble); }
+.write:focus-within { box-shadow: 0 0 0 2px var(--text); }
 .composer textarea { flex: 1; min-width: 0; max-height: 30dvh; padding: 5px 8px; border: 0; outline: 0; background: none; font-size: 16px; resize: none; field-sizing: content; }
 .send { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--button); color: var(--on-button); }
 .send:disabled { opacity: .25; cursor: default; }
@@ -357,6 +364,11 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
 .move form { display: grid; gap: 16px; }
 .move .segments button { flex: 1; text-align: center; }
 .move label { display: grid; gap: 6px; font-weight: 600; }
+.crop { width: min(380px, 94vw); }
+.crop canvas { display: block; width: min(260px, 70vw); margin: 18px auto; border-radius: 50%; box-shadow: 0 0 0 3px var(--accent); cursor: grab; touch-action: none; }
+.crop canvas:active { cursor: grabbing; }
+.crop label { display: flex; align-items: center; gap: 12px; font-weight: 600; white-space: nowrap; }
+.crop input { flex: 1; min-width: 0; }
 .places { min-height: 232px; margin: 8px 0; }
 .places button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 9px 12px; border-radius: var(--small); }
 .places button:hover { background: var(--track); }

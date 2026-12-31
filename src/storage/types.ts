@@ -66,6 +66,8 @@ export interface StorageProvider {
   save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]>;
   /** The days that come back every year, or null when this year's repository does not list any. */
   getOurDays(year: number): Promise<OurDay[] | null>;
+  /** The picture of a person, or null without one. */
+  getAvatar(year: number, id: string): Promise<Blob | null>;
   /** The day that already holds this photo, if any. */
   findPhoto(year: number, id: string): Promise<DateKey | null>;
   /** Looks for changes made elsewhere. Resolves to true when cached months and days are out of date. */
@@ -77,6 +79,7 @@ export interface StorageProvider {
   onChange?: (year: number) => void;
 }
 
+export const avatarPath = (id: string) => `avatars/${id}.jpg`;
 export const dayFolder = (date: DateKey) => `${date.slice(5, 7)}/${date.slice(8, 10)}`;
 
 export function sortPhotos(photos: Photo[]): Photo[] {

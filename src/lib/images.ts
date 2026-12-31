@@ -35,7 +35,7 @@ function draw(image: ImageBitmap, longest: number): HTMLCanvasElement {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
-const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
+export const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
   new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/jpeg", quality));
 
 /** How bright the part of the picture behind the text in a calendar cell is. */
@@ -48,6 +48,18 @@ function toneOf(canvas: HTMLCanvasElement): "light" | "dark" {
   let sum = 0;
   for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
   return sum / (data.length / 4) > 150 ? "light" : "dark";
+}
+
+/** Opens a picture to cut an avatar from. */
+export async function openPicture(file: File): Promise<HTMLCanvasElement> {
+  const type = detectType(await file.arrayBuffer());
+  if (!type) throw new UnusablePhoto(t("not a JPEG, PNG, WebP or HEIC", "không phải JPEG, PNG, WebP hay HEIC"));
+  const image = await decode(file, type);
+  try {
+    return draw(image, PREVIEW);
+  } finally {
+    image.close();
+  }
 }
 
 /** Reads a chosen file and makes what the app needs from it, all inside the browser. */

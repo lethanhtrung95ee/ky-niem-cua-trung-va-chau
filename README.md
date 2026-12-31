@@ -83,6 +83,10 @@ Giải thích từng mốc và bài tự luyện: [docs/bai-hoc.md](docs/bai-hoc
 
 Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/ky-niem-cua-trung-va-chau/commits/main).
 
+**30/12/2026**
+
+- Mỗi người có hình đại diện riêng, tự đưa lên. Chọn "Bạn là ai?" một lần, trình duyệt nhớ luôn, đổi lại trong **Cài đặt**. Hình nằm ở `avatars/` trong repo riêng tư `memories-2026`.
+
 **26/12/2026**
 
 - Ngày riêng của hai đứa hiện trên lịch mỗi năm, có trái tim hồng.

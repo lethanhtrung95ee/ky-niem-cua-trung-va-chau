@@ -1,20 +1,14 @@
-import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useState } from "react";
 import type { Comment } from "../storage/types.ts";
 import { Icon } from "./bits.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { t } from "../lib/lang.ts";
-
-const LAST_AUTHOR = "memories.author";
-const COLOURS = ["#b3463c", "#2f6f8f", "#7a5c1e", "#4c7a45", "#7b4a8c", "#a34e72"];
-
-/** `names` is everyone who has written in the calendar, so that each gets a colour of their own. */
-function Avatar({ name, names }: { name: string; names: string[] }) {
-  const at = names.indexOf(name.trim());
-  const colour = COLOURS[(at < 0 ? names.length : at) % COLOURS.length];
-  return <i className="avatar" style={{ background: colour }} aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i>;
-}
+import { useProfile } from "../lib/profile.ts";
+import type { Library } from "../library.ts";
+import { Avatar, ProfilePicker } from "./Profile.tsx";
 
 interface Props {
+  library: Library;
   messages: Comment[];
   names: string[];
   busy: boolean;
@@ -23,11 +17,11 @@ interface Props {
   onDelete: (message: Comment) => void;
 }
 
-export function Messages({ messages, names, busy, onDirty, onEdit, onDelete }: Props) {
+export function Messages({ library, messages, names, busy, onDirty, onEdit, onDelete }: Props) {
   const [editing, setEditing] = useState("");
   return messages.map((m) => (
     <div key={m.id} className="message">
-      <Avatar name={m.author} names={names} />
+      <Avatar library={library} name={m.author} names={names} />
       <div>
         {editing === m.id
           ? <TextForm className="message-form" label={t("Edit comment", "Sửa bình luận")} placeholder={t("Comment", "Bình luận")} initial={m.text} multiline required onDirty={(d) => onDirty(m.id, d)} onSave={(text) => onEdit(m, text)} onClose={() => setEditing("")} />
@@ -41,26 +35,20 @@ export function Messages({ messages, names, busy, onDirty, onEdit, onDelete }: P
   ));
 }
 
-/** The line at the bottom for writing a message. Asks for a name once and remembers it on this computer. */
-export function Composer({ names, onDirty, onSend }: { names: string[]; onDirty: (dirty: boolean) => void; onSend: (text: string, author: string) => Promise<void> }) {
+/** The line at the bottom for writing a message. Asks once who is writing; the browser remembers it. */
+export function Composer({ library, onDirty, onSend }: { library: Library; onDirty: (dirty: boolean) => void; onSend: (text: string, author: string) => Promise<void> }) {
+  const profile = useProfile();
   const [text, setText] = useState("");
-  const [author, setAuthor] = useState(() => localStorage.getItem(LAST_AUTHOR) ?? "");
-  const [asking, setAsking] = useState(false); // for the name
+  const [asking, setAsking] = useState(false); // who is writing
   const [busy, setBusy] = useState(false);
-  const nameBox = useRef<HTMLInputElement>(null);
-  const showName = asking || (!author.trim() && !!text.trim());
 
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (busy) return;
-    const name = author.trim();
-    if (!name) return nameBox.current?.focus();
-    localStorage.setItem(LAST_AUTHOR, name);
+    if (busy || !text.trim() || !profile) return; // without a profile the question is on screen
     setAsking(false);
-    if (!text.trim()) return;
     setBusy(true);
     try {
-      await onSend(text.trim(), name);
+      await onSend(text.trim(), profile.name);
       setText("");
       onDirty(false);
     } catch {
@@ -85,12 +73,11 @@ export function Composer({ names, onDirty, onSend }: { names: string[]; onDirty:
   };
   return (
     <form noValidate className="composer" onSubmit={send} onKeyDown={keys}>
-      {showName && <label>{t("Your name", "Bạn tên gì?")} <input ref={nameBox} value={author} onChange={(e) => { setAsking(true); setAuthor(e.target.value); }} placeholder={t("e.g. Trung", "Ví dụ: Trung")} list="message-names" maxLength={60} autoFocus={asking && !text} /></label>}
-      <datalist id="message-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
-      <div>
-        {author.trim() && <button type="button" title={`${author.trim()} – ${t("click to change the name", "bấm để đổi tên")}`} aria-label={t("Change the name", "Đổi tên người viết")} onClick={() => setAsking(!asking)}><Avatar name={author} names={names} /></button>}
+      {(asking || !profile) && <div className="who"><b>{t("Who are you?", "Bạn là ai?")}</b><ProfilePicker library={library} onPick={() => setAsking(false)} /></div>}
+      <div className="write">
+        {profile && <button type="button" title={`${profile.name} – ${t("click to change", "bấm để đổi")}`} aria-label={t("Change who is writing", "Đổi người viết")} aria-expanded={asking} onClick={() => setAsking(!asking)}><Avatar library={library} name={profile.name} /></button>}
         <textarea value={text} rows={1} maxLength={10_000} disabled={busy} placeholder={t("Add a comment…", "Viết bình luận…")} aria-label={t("Comment", "Bình luận")} onChange={(e) => { setText(e.target.value); onDirty(!!e.target.value); }} />
-        <button className="send" aria-label={t("Send", "Gửi")} title={t("Send", "Gửi")} disabled={busy || !text.trim()}><Icon name="send" /></button>
+        <button className="send" aria-label={t("Send", "Gửi")} title={t("Send", "Gửi")} disabled={busy || !text.trim() || !profile}><Icon name="send" /></button>
       </div>
     </form>
   );

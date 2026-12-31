@@ -3,8 +3,9 @@ import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
 import { setOurDays } from "./lib/holidays.ts";
 import { planMove } from "./lib/move.ts";
 import { type Cache, memoryCache } from "./storage/cache.ts";
+import { PEOPLE } from "./lib/profile.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
-import { type Day, type DayEdit, dayFolder, type MonthIndex, type NewFile, type PhotoLocation, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider } from "./storage/types.ts";
+import { avatarPath, type Day, type DayEdit, dayFolder, type MonthIndex, type NewFile, type PhotoLocation, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider } from "./storage/types.ts";
 
 const monthId = (y: number, m: number) => `${y}-${m}`;
 
@@ -20,6 +21,8 @@ export class Library {
   readonly provider: StorageProvider;
   problem: AppError | null = null;
   readonly authors = new Set<string>();
+  /** Addresses of the pictures of the two of us, by id. */
+  readonly avatars = new Map<string, string>();
   /** Years whose repository does not exist or cannot be reached with this token. */
   readonly missingYears = new Set<number>();
   /** Where personal things that do not belong in a repository are kept, such as the chosen wallpaper. */
@@ -47,6 +50,7 @@ export class Library {
     provider.onChange = (year) => {
       void this.reload(year);
       void this.loadOurDays(new Date().getFullYear());
+      if (year === FIRST_YEAR) void this.loadAvatars();
     };
   }
 
@@ -114,6 +118,24 @@ export class Library {
       setOurDays(days);
       return this.changed();
     }
+  }
+
+  /** The pictures are kept in the first year's repository only, so that a new one really replaces the old one. */
+  async loadAvatars() {
+    await Promise.all(PEOPLE.map(async ({ id }) => {
+      const blob = await this.provider.getAvatar(FIRST_YEAR, id).catch(() => null); // offline: the letter will do
+      if (blob) this.showAvatar(id, blob);
+    }));
+  }
+  private showAvatar(id: string, blob: Blob) {
+    const old = this.avatars.get(id);
+    this.avatars.set(id, URL.createObjectURL(blob));
+    if (old) URL.revokeObjectURL(old);
+    this.changed();
+  }
+  async saveAvatar(id: string, blob: Blob) {
+    await this.save(FIRST_YEAR, [], [{ path: avatarPath(id), blob, photoId: id }], "Change profile picture");
+    this.showAvatar(id, blob);
   }
 
   /** Reads the places used in this browser, and those of the latest days on show. */
@@ -230,7 +252,7 @@ export class Library {
 
   async refresh(year: number) {
     try {
-      if (await this.provider.refresh(year)) await Promise.all([this.reload(year), this.loadOurDays(new Date().getFullYear())]);
+      if (await this.provider.refresh(year)) await Promise.all([this.reload(year), this.loadOurDays(new Date().getFullYear()), year === FIRST_YEAR && this.loadAvatars()]);
       if (this.problem?.kind === "network") this.dismissProblem();
     } catch (e) {
       this.report(e);
