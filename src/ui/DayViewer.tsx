@@ -1,5 +1,5 @@
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { type DateKey, dayOf, formatDate, formatShort, monthOf, weekday, yearOf } from "../lib/dates.ts";
+import { type DateKey, dayOf, formatDate, formatShort, monthOf, today, weekday, yearOf } from "../lib/dates.ts";
 import { downloadBlob } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { toLunar } from "../lib/lunar.ts";
@@ -11,6 +11,7 @@ import { background, Dialog, HolidayName, Icon } from "./bits.tsx";
 import { growFromClick } from "./grow.ts";
 import { LocationDialog } from "./LocationDialog.tsx";
 import { MoveDialog } from "./MoveDialog.tsx";
+import { DayPlans } from "./Plans.tsx";
 import { Composer, Messages } from "./Messages.tsx";
 import { TextForm } from "./TextForm.tsx";
 import { useCities } from "./useCities.ts";
@@ -194,6 +195,10 @@ function DayPage({ library, day, busy, error, save, onDirty, where }: { library:
           {holidays.length > 0 && <p className="date-holidays">{holidays.map((h) => <HolidayName key={h.name} holiday={h} />)}</p>}
         </header>
         {error && <p className="error" role="alert">{error}</p>}
+        {(day.date >= today() || library.allPlans().some((p) => p.date === day.date)) && <section>
+          <h3>{t("To do", "Việc trong ngày")}</h3>
+          <DayPlans library={library} date={day.date} onDirty={(d) => mark("plan", d)} />
+        </section>}
         <section>
           <h3>{day.comments.length ? <button aria-expanded={showComments} onClick={() => setShowComments(!showComments)}>{day.comments.length} {t(day.comments.length === 1 ? "comment" : "comments", "bình luận")}<Icon name="down" /></button> : t("Comments", "Bình luận")}</h3>
           {day.comments.length === 0 && <p className="muted">{t("No comments yet.", "Chưa có bình luận nào.")}</p>}

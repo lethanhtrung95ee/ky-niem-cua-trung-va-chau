@@ -1,3 +1,4 @@
+import type { Plan, PlansEdit } from "./plans.ts";
 import { type Day, type Photo, sortPhotos } from "../storage/types.ts";
 
 /** Three-way pick: whichever side changed wins; if both did, `both` decides. */
@@ -24,6 +25,9 @@ function mergeById<T extends { id: string }>(base: T[], mine: T[], theirs: T[], 
   }
   return out;
 }
+
+/** Plans written on both computers are all kept; for one changed on both, the change made here wins. */
+export const mergePlans = ({ base, mine }: PlansEdit, theirs: Plan[]): Plan[] => mergeById(base, mine, theirs, (b, m, t) => pick(b ?? m, m, t, (x) => x));
 
 const joinNotes = (mine?: string, theirs?: string) => (mine && theirs ? `${theirs}\n\n${mine}` : mine || theirs);
 

@@ -1,9 +1,12 @@
 import { type DateKey, formatLong, formatShort, daysBetween, monthGrid, monthName, monthOf, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
+import type { Plan } from "../lib/plans.ts";
 import { quoteOf } from "../lib/quotes.ts";
 import { type Library, useImage } from "../library.ts";
 import type { MonthIndex } from "../storage/types.ts";
 import { FadeImage, HolidayName, Icon } from "./bits.tsx";
+import { nameOf, planLabel } from "./Plans.tsx";
+import { Avatar } from "./Profile.tsx";
 import { ENOUGH, PhotoRail } from "./PhotoRail.tsx";
 import { type MonthPhoto, photosOf } from "./useRotation.ts";
 import { lang, photoCount, t } from "../lib/lang.ts";
@@ -13,10 +16,12 @@ const holidaysLeft = (year: number, month: number, today: DateKey) => yearOf(tod
   : monthGrid(year, month).filter((date) => date !== null && date >= today).flatMap((date) => holidaysOn(date!).map((holiday) => ({ date: date!, holiday })));
 const countdown = (days: number) => (days ? t(days === 1 ? "tomorrow" : `in ${days} days`, `còn ${days} ngày`) : t("today", "Hôm nay"));
 
-interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void; onSelect: () => void }
+interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; plans: Plan[]; onDay: (date: DateKey) => void; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void; onSelect: () => void }
 
-export function MonthPane({ library, year, month, missing, index, hero, scenery, today, onOpen, onAdd, onSelect }: Props) {
+export function MonthPane({ library, year, month, missing, index, hero, scenery, today, plans, onDay, onOpen, onAdd, onSelect }: Props) {
   const holidays = holidaysLeft(year, month, today);
+  const thisMonth = yearOf(today) === year && monthOf(today) === month;
+  const toDo = thisMonth ? plans.filter((p) => !p.done && p.date >= today && monthOf(p.date) === month && yearOf(p.date) === year).slice(0, 6) : [];
   const photos = photosOf(index), moving = photos.length >= ENOUGH;
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, moving ? undefined : hero?.date, hero?.photo, "preview");
@@ -36,8 +41,12 @@ export function MonthPane({ library, year, month, missing, index, hero, scenery,
           : hero ? <button className="month-still" aria-label={formatLong(hero.date)} title={formatLong(hero.date)} onClick={() => onOpen(hero)}><FadeImage className="month-photo" url={large ?? thumb} /></button>
           : <div className="month-still"><FadeImage className="month-photo" url={scenery} /></div>}
       </div>
-      {holidays.length > 0 && <div className="upcoming">
-        <h3>{t("Coming up", "Ngày lễ sắp tới")}</h3>
+      {holidays.length + toDo.length > 0 && <div className="upcoming">
+        {toDo.length > 0 && <h3>{t("To do", "Việc sắp tới")}</h3>}
+        {toDo.map((p) => (
+          <button key={p.id} title={planLabel(p)} onClick={() => onDay(p.date)}><i>{formatShort(p.date)}</i><span className="to-do"><Avatar library={library} name={nameOf(p.person)} /><b>{p.time} {p.text}</b></span><span>{countdown(daysBetween(today, p.date))}</span></button>
+        ))}
+        {holidays.length > 0 && <h3>{t("Coming up", "Ngày lễ sắp tới")}</h3>}
         {holidays.map((h) => (
           <div key={h.date + h.holiday.name}><i>{formatShort(h.date)}</i><HolidayName holiday={h.holiday} /><span>{countdown(daysBetween(today, h.date))}</span></div>
         ))}

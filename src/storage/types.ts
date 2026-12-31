@@ -1,5 +1,6 @@
 import type { DateKey } from "../lib/dates.ts";
 import type { OurDay } from "../lib/holidays.ts";
+import type { Plan, PlansEdit } from "../lib/plans.ts";
 import type { AppError } from "./errors.ts";
 
 export interface PhotoLocation {
@@ -63,7 +64,9 @@ export interface StorageProvider {
   getDay(date: DateKey): Promise<Day | null>;
   getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob>;
   /** All edits must be in the same year. Saves them together and returns what was stored. */
-  save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]>;
+  save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress, plans?: PlansEdit): Promise<Day[]>;
+  /** What the two have to do in a year. */
+  getPlans(year: number): Promise<Plan[]>;
   /** The days that come back every year, or null when this year's repository does not list any. */
   getOurDays(year: number): Promise<OurDay[] | null>;
   /** The picture of a person, or null without one. */

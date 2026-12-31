@@ -3,8 +3,10 @@ import { type DateKey, dayOf, formatLong, isWeekend, monthOf, yearOf } from "../
 import type { Holiday } from "../lib/holidays.ts";
 import { toLunar } from "../lib/lunar.ts";
 import { type Library, useImage } from "../library.ts";
+import type { Plan } from "../lib/plans.ts";
 import type { DaySummary } from "../storage/types.ts";
 import { FadeImage, HolidayName, Icon, Ticker } from "./bits.tsx";
+import { CellPlans, planLabel } from "./Plans.tsx";
 import { photoCount, t } from "../lib/lang.ts";
 
 const HOVER_SECONDS = 10;
@@ -14,6 +16,7 @@ interface Props {
   date: DateKey;
   summary?: DaySummary;
   holidays: Holiday[];
+  plans: Plan[];
   isToday: boolean;
   selected: boolean;
   fresh: boolean;
@@ -21,7 +24,7 @@ interface Props {
   onAdd?: (date: DateKey) => void;
 }
 
-export function DayCell({ library, date, summary, holidays, isToday, selected, fresh, onOpen, onAdd }: Props) {
+export function DayCell({ library, date, summary, holidays, plans, isToday, selected, fresh, onOpen, onAdd }: Props) {
   const photos = summary?.photos ?? [];
   const [hovering, setHovering] = useState(false);
   const [index, setIndex] = useState(0);
@@ -42,12 +45,13 @@ export function DayCell({ library, date, summary, holidays, isToday, selected, f
   return (
     <div className={classes.filter(Boolean).join(" ")} data-date={date} onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
       {photo && <FadeImage className="cell-photo" url={url} />}
-      <button className="cell-open" onClick={() => onOpen(date)} aria-label={[formatLong(date), `${lunar.day}/${lunar.month} ${t("lunar", "âm lịch")}`, summary?.title, ...holidays.map((h) => h.name), summary && photoCount(summary.count)].filter(Boolean).join(", ")}>
+      <button className="cell-open" onClick={() => onOpen(date)} aria-label={[formatLong(date), `${lunar.day}/${lunar.month} ${t("lunar", "âm lịch")}`, summary?.title, ...holidays.map((h) => h.name), ...plans.map(planLabel), summary && photoCount(summary.count)].filter(Boolean).join(", ")}>
         <span className="cell-text">
           <span className="number">{dayOf(date)}</span>
           <span className={`lunar ${lunar.day === 1 || lunar.day === 15 ? "moon" : ""}`} title={t("Lunar date", "Ngày âm lịch")}>{lunar.day}{(lunar.day === 1 || dayOf(date) === 1) && <i>/{lunar.month}</i>}</span>
           {summary?.title && <Ticker title={summary.title}>{summary.title}</Ticker>}
           {holidays.slice(0, 2).map((h) => <Ticker key={h.name} className="holiday" title={h.name}><HolidayName holiday={h} /></Ticker>)}
+          <CellPlans library={library} plans={plans} room={2 - (summary?.title ? 1 : 0) - Math.min(2, holidays.length)} />
         </span>
       </button>
       {photos.length > 1 && <span className="count" aria-hidden="true">{photos.length}<em>{t(" photos", " hình")}</em></span>}

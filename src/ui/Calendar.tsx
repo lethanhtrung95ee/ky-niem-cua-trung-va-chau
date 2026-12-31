@@ -12,6 +12,7 @@ import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { MonthPane } from "./MonthPane.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
+import { DaySheet, type Whose, WhoseFilter } from "./Plans.tsx";
 import { SelectPhotos } from "./SelectPhotos.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
 import { type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
@@ -57,6 +58,7 @@ export function Calendar({ library, onForget }: Props) {
   const day = selected ? library.day(selected.date) : undefined;
   useEffect(() => {
     library.loadMonth(year, month);
+    for (const y of new Set([year, yearOf(today), yearOf(today) - 1])) library.loadPlans(y); // last year too: it tells where each of the two is
     if (selected) library.loadDay(selected.date);
     if (index || missing) for (let m = 1; m <= 12; m++) library.loadMonth(year, m); // for the row of months; the one on show goes first
   });
@@ -83,9 +85,11 @@ export function Calendar({ library, onForget }: Props) {
     };
   }, [library, year]);
   const [adding, setAdding] = useState<{ day: DateKey | ""; incoming: Incoming } | null>(null);
+  const [whose, setWhose] = useState<Whose>("");
+  const [sheet, setSheet] = useState<DateKey | null>(null); // a day without photos
   const [fresh, setFresh] = useState<{ dates: DateKey[]; text: string }>({ dates: [], text: "" });
   const add = (day: DateKey | "", files: File[] = []) => setAdding((open) => ({ day: open ? open.day : day, incoming: { files } }));
-  const dragging = useFileDrop(add, selected?.date ?? "");
+  const dragging = useFileDrop(add, selected?.date ?? sheet ?? "");
   useEffect(() => {
     if (!fresh.text) return;
     const timer = setTimeout(() => setFresh({ dates: [], text: "" }), 7000);
@@ -94,6 +98,7 @@ export function Calendar({ library, onForget }: Props) {
   const showSaved = (dates: DateKey[], count: number) => {
     const first = dates.toSorted()[0];
     setAdding(null);
+    setSheet(null);
     setView({ year: yearOf(first), month: monthOf(first), mode: "month" });
     setSelected((open) => (open && dates.length === 1 && open.date === first ? open : null));
     setFresh({ dates, text: `${t("Added", "Đã thêm")} ${photoCount(count)} ${t("to", "vào")} ${[...new Set(dates)].toSorted().map(formatShort).join(", ")}` });
@@ -150,7 +155,7 @@ export function Calendar({ library, onForget }: Props) {
     if (mayLeave()) setSelected(next);
   };
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => (dirty.current || library.deletingCount > 0) && e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => (dirty.current || library.deletingCount > 0 || library.savingPlans) && e.preventDefault();
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
   }, [library]);
@@ -213,6 +218,12 @@ export function Calendar({ library, onForget }: Props) {
 
   const byDate = new Map(index?.days.map((d) => [d.date, d]));
   const grid = monthGrid(year, month);
+  const plans = library.allPlans().filter((p) => !whose || p.person === whose);
+  const openDay = (d: DateKey) => {
+    if (byDate.has(d)) open({ date: d });
+    else if (d < today && !library.allPlans().some((p) => p.date === d)) add(d); // nothing left to plan there
+    else setSheet(d);
+  };
 
   return (
     <div className={`app ${view.mode}`}>
@@ -220,7 +231,7 @@ export function Calendar({ library, onForget }: Props) {
       <div className="veil" />
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
-          onChange={go} onToday={goToday}>
+          onChange={go} onToday={goToday} whose={<WhoseFilter library={library} whose={whose} onChange={setWhose} />}>
           <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
         </Header>
@@ -230,15 +241,16 @@ export function Calendar({ library, onForget }: Props) {
           <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{lang === "vi" ? d : <>{d.slice(0, 3)}<span>{d.slice(3)}</span></>}</div>)}</div>
           <div className="grid">
           {grid.map((date, i) => date
-            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={(d) => (byDate.has(d) ? open({ date: d }) : add(d))} onAdd={add} />
+            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} plans={plans.filter((p) => p.date === date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={openDay} onAdd={add} />
             : <div key={i} />)}
         </div>
         </>}
       </main>
       <section className="pane" aria-label={t("This month", "Tổng hợp tháng")}>
-        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onAdd={() => add("")} onSelect={() => setChoosing({})} />
+        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} plans={plans} onDay={openDay} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onAdd={() => add("")} onSelect={() => setChoosing({})} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} mayLeave={mayLeave} onMoved={showMoved} onDelete={remove} onSelect={(first) => setChoosing({ first })} />}
+      {sheet && <DaySheet key={sheet} library={library} date={sheet} onAddPhotos={() => { setSheet(null); add(sheet); }} onClose={() => setSheet(null)} />}
       {choosing && index && index.days.length > 0 && <SelectPhotos library={library} index={index} title={t(`Photos of ${monthName(month)}`, `Hình tháng ${month}`)} first={choosing.first} onDelete={remove} onClose={() => setChoosing(null)} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
       {dragging && !adding && <div className="toast">{t("Drop on a day to add to it. Drop anywhere else to sort the photos by the date they were taken.", "Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.")}</div>}

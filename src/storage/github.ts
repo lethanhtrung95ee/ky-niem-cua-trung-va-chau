@@ -1,7 +1,8 @@
 import { t } from "../lib/lang.ts";
 import { fromUtf8, gitBlobSha, toBase64, utf8 } from "../lib/bytes.ts";
 import { type DateKey, dateKey, pad, yearOf } from "../lib/dates.ts";
-import { mergeDay } from "../lib/merge.ts";
+import { mergeDay, mergePlans } from "../lib/merge.ts";
+import { isPlan, type Plan, type PlansEdit, sortPlans } from "../lib/plans.ts";
 import type { OurDay } from "../lib/holidays.ts";
 import type { Cache } from "./cache.ts";
 import { AppError } from "./errors.ts";
@@ -66,6 +67,7 @@ export async function whoAmI(token: string, call: typeof fetch = (...a) => fetch
 }
 
 const OUR_DAYS = "special-days.json";
+const PLANS = "plans.json";
 
 export class GitHubStorageProvider implements StorageProvider {
   onWarning?: (error: AppError) => void;
@@ -254,6 +256,14 @@ export class GitHubStorageProvider implements StorageProvider {
     return Array.isArray(days) ? days.filter((d) => typeof d?.date === "string" && !!d.en && !!d.vi) : null;
   }
 
+  private async readPlans(repo: Repo): Promise<Plan[]> {
+    const plans = await this.readJson<Plan[]>(repo, PLANS);
+    return Array.isArray(plans) ? plans.filter(isPlan) : [];
+  }
+  async getPlans(year: number): Promise<Plan[]> {
+    return this.readPlans(await this.repo(year));
+  }
+
   async getAvatar(year: number, id: string): Promise<Blob | null> {
     const bytes = await this.read(await this.repo(year), avatarPath(id));
     return bytes && new Blob([bytes], { type: "image/jpeg" });
@@ -325,7 +335,7 @@ export class GitHubStorageProvider implements StorageProvider {
     return out;
   }
 
-  async save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
+  async save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress, plans?: PlansEdit): Promise<Day[]> {
     // Checked every time: photos must never reach a repository that was made public.
     const response = await this.request(year, "", { expect: [404] });
     if (response.status === 404) throw new AppError("missing-repo", t(`There is no repository ${repoForYear(year)}, or the token has no access to it.`, `Chưa có repo ${repoForYear(year)}, hoặc token chưa được cấp quyền vào repo đó.`), year);
@@ -342,7 +352,7 @@ export class GitHubStorageProvider implements StorageProvider {
 
     for (let attempt = 0; attempt < 6; attempt++) {
       repo = await this.sync(repo);
-      const result = await this.commit(repo, edits, uploads, message, progress);
+      const result = await this.commit(repo, edits, uploads, message, progress, plans);
       if (result) {
         this.repos.set(year, Promise.resolve(result.repo));
         await this.remember(result.repo);
@@ -356,7 +366,7 @@ export class GitHubStorageProvider implements StorageProvider {
   }
 
   /** Writes everything as one commit. Returns null when someone else committed in between. */
-  private async commit(repo: Repo, edits: DayEdit[], uploads: Map<string, Entry>, message: string, progress?: SaveProgress) {
+  private async commit(repo: Repo, edits: DayEdit[], uploads: Map<string, Entry>, message: string, progress?: SaveProgress, plans?: PlansEdit) {
     const { year } = repo;
     const items = new Map<string, TreeItem>();
     const changed = new Map<string, Entry | null>();
@@ -376,6 +386,11 @@ export class GitHubStorageProvider implements StorageProvider {
     for (const [path, entry] of uploads) if (isAvatar(path) && repo.files.get(path)?.sha !== entry.sha) {
       items.set(path, { path, mode: "100644", type: "blob", sha: entry.sha });
       changed.set(path, entry);
+    }
+    if (plans) {
+      const merged = mergePlans(plans, await this.readPlans(repo));
+      if (merged.length) await write(PLANS, sortPlans(merged));
+      else remove(PLANS);
     }
     const days: Day[] = [];
     for (const { base, mine } of edits) {

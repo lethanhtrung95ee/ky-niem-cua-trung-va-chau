@@ -1,6 +1,6 @@
 # Kỷ niệm của Trung và Châu
 
-Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, nhật ký và bình luận.
+Lịch kỷ niệm bằng hình: mỗi ngày là một ô, có hình, tiêu đề, nhật ký, bình luận và việc cần làm của từng người.
 
 Mở app: <https://lethanhtrung95ee.github.io/ky-niem-cua-trung-va-chau/>
 
@@ -36,6 +36,7 @@ Sửa thẳng trên GitHub cũng được: mở file, bấm hình cây bút, s�
 | Tốc độ dải hình trôi | `SPEED` trong `src/ui/PhotoRail.tsx` |
 | Màu sắc, cỡ chữ, khoảng cách | `src/styles.css` (các màu chính nằm ở đầu file) |
 | Khung bên phải của tháng | `src/ui/MonthPane.tsx` |
+| Việc trong ngày của hai người | `src/ui/Plans.tsx`, đổi giờ hai nước ở `src/lib/plans.ts` |
 | Khung xem hình của một ngày | `src/ui/DayViewer.tsx` |
 
 Mẫu `special-days.json`, thêm ngày nào thì thêm một dòng. `date` là tháng-ngày. `since` là năm bắt đầu, có thì app đếm số năm, không có thì bỏ ra. App đọc file ở năm mới nhất có nó, nên không cần chép sang repo năm sau.
@@ -68,6 +69,7 @@ Mỗi lần push lên `main`, GitHub Actions chạy test, build và đưa lên P
 Dữ liệu trong mỗi repo năm:
 
 ```
+plans.json               việc cần làm của hai người trong năm
 12/index.json            tóm tắt tháng 12
 12/21/day.json           tiêu đề, hình, nhật ký, bình luận
 12/21/originals/         ảnh gốc, giữ nguyên
@@ -85,6 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **30/12/2026**
 
+- Việc trong ngày: bấm vào một ngày để ghi và xem Trung, Châu cần làm gì. Giờ hiện theo cả hai nơi. Chọn xem việc của cả hai hay một người ở góc trên lịch.
 - Mỗi người có hình đại diện riêng, tự đưa lên. Chọn "Bạn là ai?" một lần, trình duyệt nhớ luôn, đổi lại trong **Cài đặt**. Hình nằm ở `avatars/` trong repo riêng tư `memories-2026`.
 
 **26/12/2026**

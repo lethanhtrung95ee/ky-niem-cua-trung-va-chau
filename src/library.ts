@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { type DateKey, monthOf, yearOf } from "./lib/dates.ts";
 import { setOurDays } from "./lib/holidays.ts";
 import { planMove } from "./lib/move.ts";
+import { type Plan, sortPlans } from "./lib/plans.ts";
 import { type Cache, memoryCache } from "./storage/cache.ts";
 import { PEOPLE } from "./lib/profile.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
@@ -38,6 +39,9 @@ export class Library {
   private failed = new Set<string>();
   private months = new Map<string, MonthIndex>();
   private days = new Map<DateKey, Day | null>();
+  private plans = new Map<number, Plan[]>();
+  /** Changes to plans that already show while GitHub is still saving them. */
+  private planChanges: { year: number; change: (plans: Plan[]) => Plan[] }[] = [];
   private pending = new Map<string, Promise<unknown>>();
   private urls = new Map<string, Promise<string>>();
   private listeners = new Set<() => void>();
@@ -108,6 +112,35 @@ export class Library {
     this.days.set(date, day);
     day?.comments.forEach((c) => this.authors.add(c.author));
     day?.photos.forEach((p) => p.location?.placeName && !this.places.some(samePlace(p.location)) && this.places.push(p.location));
+  }
+
+  loadPlans(year: number) {
+    if (year >= FIRST_YEAR && !this.plans.has(year)) this.load(`p${year}`, year, () => this.provider.getPlans(year), (v) => void this.plans.set(year, v));
+  }
+  /** The plans of every year read so far, in order. */
+  allPlans(): Plan[] {
+    return sortPlans([...this.plans].flatMap(([year, plans]) => this.planChanges.filter((c) => c.year === year).reduce((list, c) => c.change(list), plans)));
+  }
+  get savingPlans() {
+    return this.planChanges.length > 0;
+  }
+  /** Saves a change to the plans of a year. With `atOnce` it shows right away, and is taken back if saving fails. */
+  async changePlans(year: number, message: string, change: (plans: Plan[]) => Plan[], atOnce = false) {
+    const shown = { year, change };
+    if (atOnce) {
+      this.planChanges.push(shown);
+      this.changed();
+    }
+    try {
+      await this.write(async () => {
+        const base = await this.provider.getPlans(year);
+        await this.provider.save(year, [], [], message, undefined, { base, mine: change(base) });
+        this.plans.set(year, await this.provider.getPlans(year));
+      });
+    } finally {
+      this.planChanges = this.planChanges.filter((c) => c !== shown);
+      this.changed();
+    }
   }
 
   /** Reads the yearly days of the two of us from the newest year that lists them. */
@@ -265,10 +298,12 @@ export class Library {
     this.failed.clear();
     this.missingYears.delete(year);
     try {
-      const [newMonths, newDays] = await Promise.all([
+      const [newMonths, newDays, newPlans] = await Promise.all([
         Promise.all(months.map((id) => this.provider.getMonth(year, Number(id.split("-")[1])))),
         Promise.all(days.map((date) => this.provider.getDay(date))),
+        this.plans.has(year) ? this.provider.getPlans(year) : null,
       ]);
+      if (newPlans) this.plans.set(year, newPlans);
       months.forEach((id, i) => this.setMonth(id, newMonths[i]));
       days.forEach((date, i) => this.setDay(date, newDays[i]));
       this.changed();
@@ -277,6 +312,7 @@ export class Library {
       this.missingYears.add(year);
       months.forEach((id) => this.months.delete(id));
       days.forEach((date) => this.days.delete(date));
+      this.plans.delete(year);
       this.changed();
     }
   }
