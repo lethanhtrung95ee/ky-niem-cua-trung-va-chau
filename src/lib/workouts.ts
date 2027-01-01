@@ -128,12 +128,5 @@ export const historyOf = (log: TrainingLog, name: string) =>
 export const weekOf = (date: DateKey): DateKey => addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 export const daysOfWeek = (monday: DateKey) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
-const MUSCLE_NAMES: Record<string, string> = {
-  Chest: "Ngực", Quads: "Đùi trước", "Upper Back": "Lưng trên", Glutes: "Mông", Lats: "Xô", Hamstrings: "Đùi sau", Biceps: "Tay trước", Triceps: "Tay sau",
-  "Front Delts": "Vai trước", "Side Delts": "Vai giữa", "Rear Delts": "Vai sau", "Lower Back": "Lưng dưới", Abs: "Bụng", Calves: "Bắp chân", "Upper Traps": "Cầu vai",
-  Forearms: "Cẳng tay", Obliques: "Liên sườn", Abductors: "Đùi ngoài", Adductors: "Đùi trong", Neck: "Cổ", Tibialis: "Ống chân", Serratus: "Cơ răng cưa",
-};
-export const muscleName = (name: string) => t(name, MUSCLE_NAMES[name] ?? name);
-
 export type Kind = "push" | "pull" | "legs" | "other";
 export const kindOf = (name: string): Kind => (/push/i.test(name) ? "push" : /pull/i.test(name) ? "pull" : /leg|lower/i.test(name) ? "legs" : "other");

@@ -2,11 +2,19 @@ Trung & Châu's memories uses these open source packages:
 
 React, React DOM        MIT           https://github.com/facebook/react
 GeoNames city list      CC-BY-4.0     https://www.geonames.org
+human-muscle-rig        CC-BY-4.0     https://github.com/robin38n/human-muscle-rig
 fflate                  MIT           https://github.com/101arrowz/fflate
 heic-to (with libheif)  LGPL-3.0      https://github.com/hoppergee/heic-to
 Alegreya font           OFL-1.1       https://github.com/huertatipografica/Alegreya
 Charm font              OFL-1.1       https://github.com/cadsondemak/Charm
 Manrope font            OFL-1.1       https://github.com/sharanda/manrope
+
+The pictures of the body (body-front, body-back) and the outlines of its muscles were made from
+human-muscle-rig 1.2.0 (c) 2026 Robin Neubauer, licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Adapted from BodyParts3D, (c) The Database Center for
+Life Science licensed under CC Attribution 4.0 International
+(https://dbarchive.biosciencedbc.jp/en/bodyparts3d/). Changed: rendered as still pictures from the front
+and from behind, muscles joined into groups and traced as outlines.
 
 heic-to is served unmodified as its own file (assets/heic-to-*.js). To use another version,
 change it in package.json and build again. All source code of this site is public.

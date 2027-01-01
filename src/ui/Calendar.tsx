@@ -260,7 +260,7 @@ export function Calendar({ library, onForget }: Props) {
     else setSheet(d);
   };
 
-  if (training && mine) return <><FadeImage className="ambient" url={tint} look="soft" /><WorkoutPage library={library} onClose={() => setTraining(false)} /></>;
+  if (training && mine) return <><FadeImage className="ambient" url={tint} look="soft" /><WorkoutPage library={library} view={training} onView={setTraining} /></>;
   return (
     <div className={`app ${view.mode}`}>
       <FadeImage className="ambient" url={tint} look="soft" />
@@ -268,7 +268,7 @@ export function Calendar({ library, onForget }: Props) {
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday} choices={<><WhoseFilter library={library} whose={whose} onChange={setWhose} /><ClockSwitch /></>}>
-          {mine && <button className="button workout-button" aria-label="Workout" onClick={() => mayLeave() && setTraining(true)}><Icon name="dumbbell" /><span>Workout</span></button>}
+          {mine && <button className="button workout-button" aria-label="Workout" onClick={() => mayLeave() && setTraining("workout")}><Icon name="dumbbell" /><span>Workout</span></button>}
           <NewsBell library={library} onOpen={openNews} />
           <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>

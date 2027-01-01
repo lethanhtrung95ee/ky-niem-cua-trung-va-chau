@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Library } from "../library.ts";
+import { type Choices as MuscleChoices, isMuscle } from "../lib/muscles.ts";
 import { KG_PER_LB, type BarWeights, readExports, type TrainingLog, USUAL_BARS } from "../lib/workouts.ts";
 import { type AppError, toAppError } from "../storage/errors.ts";
 import { lang } from "../lib/lang.ts";
 
-const HASH = "#workout";
-/** The page has an address of its own, so it stays after a refresh and the Back button leaves it. */
-export function useWorkoutPage(): [boolean, (open: boolean) => void] {
-  const [open, setOpen] = useState(location.hash === HASH);
+const HASHES = { "": "", workout: "#workout", body: "#workout-body" };
+export type WorkoutView = keyof typeof HASHES; // "" is the calendar of memories
+const current = () => (Object.keys(HASHES) as WorkoutView[]).find((v) => v && HASHES[v] === location.hash) ?? "";
+/** Each page has an address of its own, so it stays after a refresh and the Back button leaves it. */
+export function useWorkoutPage(): [WorkoutView, (view: WorkoutView) => void] {
+  const [open, setOpen] = useState(current);
   useEffect(() => {
-    const look = () => setOpen(location.hash === HASH);
+    const look = () => setOpen(current());
     addEventListener("popstate", look);
     addEventListener("hashchange", look);
     return () => {
@@ -18,7 +21,7 @@ export function useWorkoutPage(): [boolean, (open: boolean) => void] {
     };
   }, []);
   return [open, (next) => {
-    history.pushState(null, "", next ? HASH : location.pathname + location.search);
+    history.pushState(null, "", next ? HASHES[next] : location.pathname + location.search);
     setOpen(next);
   }];
 }
@@ -57,15 +60,15 @@ export function useWorkouts(library: Library): { log?: TrainingLog; problem?: Ap
 }
 
 export type Unit = "kg" | "lb";
-interface Choices { unit: Unit; bars: BarWeights }
+interface Choices { unit: Unit; bars: BarWeights; muscles: MuscleChoices }
 const KEY = "memories.workout";
 export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
   const [choices, set] = useState<Choices>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-      return { unit: saved.unit === "lb" ? "lb" : "kg", bars: { ...USUAL_BARS, ...saved.bars } };
+      return { unit: saved.unit === "lb" ? "lb" : "kg", bars: { ...USUAL_BARS, ...saved.bars }, muscles: Object.fromEntries(Object.entries(saved.muscles ?? {}).filter((e): e is [string, MuscleChoices[string]] => isMuscle(e[1]))) };
     } catch {
-      return { unit: "kg", bars: USUAL_BARS };
+      return { unit: "kg", bars: USUAL_BARS, muscles: {} };
     }
   });
   return [choices, (change) => set((old) => {

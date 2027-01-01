@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { addDays, dayOf, type DateKey, formatDate, formatLong, formatShort, today as todayKey, weekday } from "../lib/dates.ts";
 import { lang, t } from "../lib/lang.ts";
-import { type Bar, barOf, type BarWeights, baseOf, bestOf, daysOfWeek, type Exercise, historyOf, isWarmUp, kindOf, KG_PER_LB, loadOf, muscleName, setsOf, type TrainingLog, USUAL_BARS, weekOf, type Workout } from "../lib/workouts.ts";
+import { type Bar, barOf, type BarWeights, baseOf, bestOf, daysOfWeek, type Exercise, historyOf, isWarmUp, kindOf, KG_PER_LB, loadOf, setsOf, type TrainingLog, USUAL_BARS, weekOf, type Workout } from "../lib/workouts.ts";
+import { muscleName } from "../lib/muscles.ts";
 import type { Library } from "../library.ts";
 import { Dialog, Icon } from "./bits.tsx";
 import { External } from "./Problem.tsx";
-import { formatNumber, inUnit, type Unit, useChoices, useWorkouts } from "./useWorkouts.ts";
+import { formatNumber, inUnit, type Unit, useChoices, useWorkouts, type WorkoutView } from "./useWorkouts.ts";
+
+const BodyPage = lazy(() => import("./BodyPage.tsx")); // its shapes are only loaded when asked for
 
 const minutes = (seconds: number) => {
   const m = Math.round(seconds / 60);
@@ -16,9 +19,9 @@ const BARS: [Bar, string][] = [
   ["straight", t("Straight barbell", "Đòn thẳng")], ["smith", t("Smith machine", "Đòn máy Smith")], ["trap", "Trap bar"], ["ez", t("EZ bar", "Đòn EZ")],
 ];
 
-export function WorkoutPage({ library, onClose }: { library: Library; onClose: () => void }) {
+export function WorkoutPage({ library, view, onView }: { library: Library; view: WorkoutView; onView: (view: WorkoutView) => void }) {
   const { log, problem, busy, look } = useWorkouts(library);
-  const [{ unit, bars }, choose] = useChoices();
+  const [{ unit, bars, muscles }, choose] = useChoices();
   const today = todayKey();
   const latest = log?.workouts.at(-1);
   const [week, setWeek] = useState<DateKey>();
@@ -32,14 +35,15 @@ export function WorkoutPage({ library, onClose }: { library: Library; onClose: (
     setWeek(to);
     setDay(undefined);
   };
-  useEffect(() => void scrollTo(0, 0), []); // some browsers return a promise here, which is no clean-up
+  useEffect(() => void scrollTo(0, 0), [view]); // some browsers return a promise here, which is no clean-up
 
   return (
     <div className="workout">
       <header className="workout-top">
-        <button className="button back" onClick={onClose}><Icon name="left" />{t("Memories", "Kỷ niệm")}</button>
-        <h1>Workout</h1>
+        <button className="button back" onClick={() => onView(view === "body" ? "workout" : "")}><Icon name="left" />{view === "body" ? "Workout" : t("Memories", "Kỷ niệm")}</button>
+        <h1>{view === "body" ? t("Body", "Cơ thể") : "Workout"}</h1>
         <div className="workout-tools">
+          {view === "workout" && latest && <button className="button outline" onClick={() => onView("body")}>{t("Body", "Cơ thể")}</button>}
           <div className="clocks" role="group" aria-label={t("Unit", "Đơn vị")}>
             {(["kg", "lb"] as const).map((u) => <button key={u} className={unit === u ? "on" : ""} aria-pressed={unit === u} onClick={() => choose({ unit: u })}>{u}</button>)}
           </div>
@@ -49,7 +53,8 @@ export function WorkoutPage({ library, onClose }: { library: Library; onClose: (
       {problem && (problem.kind === "missing-repo" ? <NoAccess onRetry={look} /> : <div className="notice" role="alert"><p>{problem.message}</p><button className="button outline" onClick={look}>{t("Try again", "Thử lại")}</button></div>)}
       {!log && !problem && <p className="workout-empty">{t("Reading your training…", "Đang đọc dữ liệu tập…")}</p>}
       {log && !latest && !problem && !busy && <p className="workout-empty">{t("No workouts yet. Send an export from MacroFactor with the Shortcut and it shows up here.", "Chưa có buổi tập nào. Gửi file export từ MacroFactor bằng Shortcut là hiện ở đây.")}</p>}
-      {log && latest && <>
+      {log && latest && view === "body" && <Suspense fallback={<p className="workout-empty">{t("Opening…", "Đang mở…")}</p>}><BodyPage log={log} bars={bars} unit={unit} muscles={muscles} onMuscles={(next) => choose({ muscles: next })} onExercise={setExercise} /></Suspense>}
+      {log && latest && view === "workout" && <>
         <WeekHead log={log} monday={monday} workouts={inWeek} onWeek={goWeek} last={weekOf(today > latest.date ? today : latest.date)} first={weekOf(first!)} />
         <div className="week-days">
           {daysOfWeek(monday).map((date) => <DayTile key={date} date={date} workouts={inWeek.filter((w) => w.date === date)} on={date === shownDay} today={today} onPick={() => setDay(date)} />)}
