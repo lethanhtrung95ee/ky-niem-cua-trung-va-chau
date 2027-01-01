@@ -12,7 +12,7 @@ const monthId = (y: number, m: number) => `${y}-${m}`;
 
 const samePlace = (a: PhotoLocation) => (b: PhotoLocation) => a.placeName === b.placeName;
 
-const FIRST_YEAR = 2026; // the calendar has no repository before it
+export const FIRST_YEAR = 2026; // the calendar has no repository before it
 
 export interface PhotoAt { date: DateKey; id: string }
 const keyOf = ({ date, id }: PhotoAt) => `${date}/${id}`;

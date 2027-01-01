@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DateKey } from "../lib/dates.ts";
+import { addMonths, type DateKey } from "../lib/dates.ts";
+import { FIRST_YEAR, type Library } from "../library.ts";
 import type { MonthIndex, PhotoRef } from "../storage/types.ts";
 
 export interface MonthPhoto { date: DateKey; title: string; photo: PhotoRef }
@@ -22,6 +23,24 @@ export const photosOf = (index: MonthIndex | undefined): MonthPhoto[] =>
 export function coverOf(index: MonthIndex | undefined): MonthPhoto | undefined {
   const all = photosOf(index);
   return all.find((p) => p.title) ?? all[0];
+}
+
+/** The latest month with photos before one that has none. */
+export interface LookBack { year: number; month: number; index: MonthIndex }
+
+/** Searches backwards, "loading" until the answer is known. `ask` is told which month is still needed. */
+export function lookBack(library: Library, year: number, month: number, ask?: (year: number, month: number) => void): LookBack | "loading" | undefined {
+  for (let [y, m] = addMonths(year, month, -1); y >= FIRST_YEAR; [y, m] = addMonths(y, m, -1)) {
+    if (library.missingYears.has(y)) continue;
+    const index = library.month(y, m);
+    if (!index) {
+      if (library.problem) return undefined;
+      ask?.(y, m);
+      return "loading";
+    }
+    if (index.days.length) return { year: y, month: m, index };
+  }
+  return undefined;
 }
 
 /** Picks the wallpaper and the month picture from the month's photos and changes them on a timer. */

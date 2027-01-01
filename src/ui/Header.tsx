@@ -1,21 +1,19 @@
 import { useEffect, useRef } from "react";
 import { addMonths, monthName, monthShort } from "../lib/dates.ts";
-import { sceneOf } from "../lib/settings.ts";
 import { type Library, useImage } from "../library.ts";
-import { sceneUrl } from "./Appearance.tsx";
 import { background, Icon } from "./bits.tsx";
 import { coverOf } from "./useRotation.ts";
-import { APP_NAME, t } from "../lib/lang.ts";
+import { t } from "../lib/lang.ts";
 
 export interface View { year: number; month: number; mode: "month" | "year" }
 
-/** A month as a small picture: its first photo, or its drawing. */
+/** A month in the row: on its first photo, or only its name while there is none. */
 function MonthButton({ library, year, month, on, onPick }: { library: Library; year: number; month: number; on: boolean; onPick: () => void }) {
   const cover = coverOf(library.month(year, month));
   const url = useImage(library, cover?.date, cover?.photo, "thumb");
   return (
-    <button className={on ? "on" : ""} aria-label={monthName(month)} aria-current={on || undefined} onClick={onPick}>
-      <i style={background(cover ? url : sceneUrl(sceneOf(month)))} /><span>{monthShort(month)}</span>
+    <button className={`${on ? "on" : ""} ${cover ? "with-photo" : ""}`} aria-label={monthName(month)} aria-current={on || undefined} onClick={onPick}>
+      {cover && <i style={background(url)} />}<span>{monthShort(month)}</span>
     </button>
   );
 }
@@ -47,9 +45,7 @@ export function Header({ view, isCurrent, library, onChange, onToday, choices, c
   );
   return (
     <header className="header">
-      <div className="app-line"><p className="app-name">{APP_NAME}</p>{mode === "month" && <div className="choices">{choices}</div>}</div>
       <div className="toolbar">
-        <h1>{mode === "year" ? t("All year", "Cả năm") : monthName(month)}</h1>
         <div className="frame">
           {arrow(-1, `${year - 1}`, () => onChange({ ...view, year: year - 1 }))}
           <span className="year-number">{year}</span>
@@ -74,6 +70,7 @@ export function Header({ view, isCurrent, library, onChange, onToday, choices, c
           {arrow(1, t("Next month", "Tháng sau"), () => shift(1))}
         </nav>
       )}
+      {mode === "month" && <div className="choices">{choices}</div>}
     </header>
   );
 }

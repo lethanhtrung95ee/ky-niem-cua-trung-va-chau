@@ -12,12 +12,14 @@ import { DayCell } from "./DayCell.tsx";
 import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { MonthPane } from "./MonthPane.tsx";
+import { Poster } from "./Poster.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
 import { ClockSwitch, DaySheet, usePlans, type Whose, WhoseFilter } from "./Plans.tsx";
 import { SelectPhotos } from "./SelectPhotos.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
-import { type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
+import { lookBack, type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
 import { YearView } from "./YearView.tsx";
+import { hueOfImage } from "../lib/tone.ts";
 import { lang, photoCount, t } from "../lib/lang.ts";
 
 const WEEKDAYS = lang === "vi" ? ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"]
@@ -53,6 +55,7 @@ export function Calendar({ library, onForget }: Props) {
     // Last year too: it tells which US time zone. Around New Year, a plan can be in the other year on the other clock.
     for (const y of new Set([year, month === 12 ? year + 1 : year, month === 1 ? year - 1 : year, yearOf(today), yearOf(today) - 1])) library.loadPlans(y);
     if (selected) library.loadDay(selected.date);
+    if (missing || index?.days.length === 0) lookBack(library, year, month, (y, m) => library.loadMonth(y, m));
     if (index || missing) for (let m = 1; m <= 12; m++) library.loadMonth(year, m); // for the row of months; the one on show goes first
   });
 
@@ -109,18 +112,29 @@ export function Calendar({ library, onForget }: Props) {
     library.removePhotos(photos).then(() => setFresh({ dates: [], text: `${t("Deleted", "Đã xóa")} ${photoCount(photos.length)}` }), () => {}); // the library reports a failure
   };
 
-  const { wall, hero } = useRotation(index, settings.minutes);
+  // A month without photos shows those of the latest month that has some.
+  const empty = missing || index?.days.length === 0, past = empty ? lookBack(library, year, month) : undefined, back = past === "loading" ? undefined : past;
+  const { wall, hero } = useRotation(empty ? back?.index : index, settings.minutes);
   const wallThumb = useImage(library, wall?.date, wall?.photo, "thumb");
   const wallLarge = useImage(library, settings.wallpaper === "month" ? wall?.date : undefined, wall?.photo, "preview");
-  // The built-in picture is only for a month known to have no photos, not for one that is still loading.
-  const scenery = index || missing || library.problem ? sceneUrl(sceneOf(month)) : undefined;
+  // The built-in picture is only for when there is no photo at all, not for while they are still loading.
+  const scenery = (empty && !past) || library.problem ? sceneUrl(sceneOf(month)) : undefined;
   const wallpaper = settings.wallpaper === "own" ? (own === null ? sceneUrl(sceneOf(month)) : own)
     : settings.wallpaper !== "month" ? sceneUrl(settings.wallpaper)
     : wall ? (wallLarge ?? wallThumb)
-    : index?.days.length ? undefined : scenery;
+    : scenery;
 
-  // A photo first shows as a soft blur, then sharp; only drawn scenes may be stretched to any size.
-  const look = settings.wallpaper === "own" && own ? "fit" : settings.wallpaper === "month" && wall ? (wallLarge ? "fit" : "soft") : "cover";
+  // A photo first shows as a soft blur, then sharp.
+  const look = settings.wallpaper === "month" && wall && !wallLarge ? "soft" : "cover";
+  // The colour of the page comes from the picture.
+  const tint = settings.wallpaper === "month" && wall ? wallThumb : wallpaper;
+  useEffect(() => {
+    let live = true;
+    if (tint) hueOfImage(tint).then((hue) => live && hue !== undefined && document.documentElement.style.setProperty("--hue", `${hue}`), () => {});
+    return () => {
+      live = false;
+    };
+  }, [tint]);
 
   // What the viewer goes through: one day, or the month from its first photo to its last.
   const inMonth: Item[] = index?.days.flatMap((d) => d.photos.map((photo) => ({ date: d.date, photo }))) ?? [];
@@ -205,7 +219,7 @@ export function Calendar({ library, onForget }: Props) {
   const yearPhotos = indexes.every((i) => i) ? indexes.flatMap(photosOf) : [];
   const openPhoto = (p: MonthPhoto) => {
     if (!mayLeave()) return;
-    setView({ year, month: monthOf(p.date), mode: "month" });
+    setView({ year: yearOf(p.date), month: monthOf(p.date), mode: "month" });
     setSelected({ date: p.date, photoId: p.photo.id, wholeMonth: true });
   };
 
@@ -220,8 +234,8 @@ export function Calendar({ library, onForget }: Props) {
 
   return (
     <div className={`app ${view.mode}`}>
-      <FadeImage className="wallpaper" url={wallpaper} look={look} />
-      <div className="veil" />
+      <FadeImage className="ambient" url={tint} look="soft" />
+      <Poster url={wallpaper} look={look} today={today} onOpen={settings.wallpaper === "month" && wall ? () => openPhoto(wall) : undefined}>{view.mode === "year" ? year : monthName(month)}</Poster>
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday} choices={<><ClockSwitch library={library} /><WhoseFilter library={library} whose={whose} onChange={setWhose} /></>}>
@@ -240,7 +254,7 @@ export function Calendar({ library, onForget }: Props) {
         </>}
       </main>
       <section className="pane" aria-label={t("This month", "Tổng hợp tháng")}>
-        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} scenery={index?.days.length ? undefined : scenery} today={today} plans={plans} onDay={openDay} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onAdd={() => add("")} onSelect={() => setChoosing({})} />
+        <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} back={back} onBack={openPhoto} today={today} plans={plans} onDay={openDay} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onSelect={() => setChoosing({})} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} mayLeave={mayLeave} onMoved={showMoved} onDelete={remove} onSelect={(first) => setChoosing({ first })} />}
       {sheet && <DaySheet key={sheet} library={library} date={sheet} onAddPhotos={() => { setSheet(null); add(sheet); }} onClose={() => setSheet(null)} />}

@@ -17,11 +17,10 @@ export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
 export const background = (url?: string): CSSProperties => (url ? { backgroundImage: `url("${url}")` } : {});
 
 /**
- * How a picture fills its box. "cover" fills it. "fit" does too, but never enlarges the picture until it looks
- * blocky: what is left over shows a blurred copy. "soft" shows only the blurred copy, for thumbnails.
+ * How a picture fills its box. "cover" fills it. "soft" fills it with a blurred copy, for a thumbnail too small to show large.
  */
-export type Look = "cover" | "fit" | "soft";
-interface Layer { id: number; url: string; look: Look; width: number; ratio: number }
+export type Look = "cover" | "soft";
+interface Layer { id: number; url: string; look: Look }
 
 /** Shows a picture and cross-fades whenever the address changes, once the new one has loaded. */
 export function FadeImage({ url, className, look = "cover" }: { url?: string; className: string; look?: Look }) {
@@ -32,8 +31,7 @@ export function FadeImage({ url, className, look = "cover" }: { url?: string; cl
     let live = true;
     const image = new Image();
     image.onload = () => {
-      const { naturalWidth: width, naturalHeight: height } = image;
-      if (live) setLayers((l) => (l.at(-1)?.url === url ? l : [...l, { id: next.current++, url, look, width, ratio: width / height }]));
+      if (live) setLayers((l) => (l.at(-1)?.url === url ? l : [...l, { id: next.current++, url, look }]));
     };
     image.src = url;
     return () => {
@@ -44,8 +42,7 @@ export function FadeImage({ url, className, look = "cover" }: { url?: string; cl
     <div className={className}>
       {layers.map((layer) => (
         <i key={layer.id} style={layer.look === "cover" ? background(layer.url) : undefined} onAnimationEnd={() => setLayers((l) => l.slice(Math.max(0, l.findIndex((x) => x.id === layer.id))))}>
-          {layer.look !== "cover" && <b className="blurred" style={background(layer.url)} />}
-          {layer.look === "fit" && <b className="sharp" style={{ ...background(layer.url), "--own": `${layer.width / devicePixelRatio}px`, "--ratio": layer.ratio } as CSSProperties} />}
+          {layer.look === "soft" && <b className="blurred" style={background(layer.url)} />}
         </i>
       ))}
     </div>

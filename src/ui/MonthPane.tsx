@@ -1,46 +1,41 @@
 import { type DateKey, dayOf, formatLong, daysBetween, monthGrid, monthName, monthOf, weekdayShort, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import type { Plan } from "../lib/plans.ts";
-import { quoteOf } from "../lib/quotes.ts";
 import { type Library, useImage } from "../library.ts";
 import type { MonthIndex } from "../storage/types.ts";
 import { FadeImage, HolidayName, Icon } from "./bits.tsx";
 import { nameOf, planLabel } from "./Plans.tsx";
 import { Avatar } from "./Profile.tsx";
 import { ENOUGH, PhotoRail } from "./PhotoRail.tsx";
-import { type MonthPhoto, photosOf } from "./useRotation.ts";
-import { lang, photoCount, t } from "../lib/lang.ts";
+import { type LookBack, type MonthPhoto, photosOf } from "./useRotation.ts";
+import { photoCount, t } from "../lib/lang.ts";
 
 /** The holidays still to come this month; none for another month. */
 const holidaysLeft = (year: number, month: number, today: DateKey) => yearOf(today) !== year || monthOf(today) !== month ? []
   : monthGrid(year, month).filter((date) => date !== null && date >= today).flatMap((date) => holidaysOn(date!).map((holiday) => ({ date: date!, holiday })));
 const countdown = (days: number) => (days ? t(days === 1 ? "tomorrow" : `in ${days} days`, days === 1 ? "ngày mai" : `còn ${days} ngày`) : t("today", "hôm nay"));
 
-interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; scenery?: string; today: DateKey; plans: Plan[]; onDay: (date: DateKey) => void; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onAdd: () => void; onSelect: () => void }
+interface Props { library: Library; year: number; month: number; missing: boolean; index?: MonthIndex; hero?: MonthPhoto; back?: LookBack; today: DateKey; plans: Plan[]; onDay: (date: DateKey) => void; onOpen: (photo?: Pick<MonthPhoto, "date" | "photo">) => void; onBack: (photo: MonthPhoto) => void; onSelect: () => void }
 
-export function MonthPane({ library, year, month, missing, index, hero, scenery, today, plans, onDay, onOpen, onAdd, onSelect }: Props) {
+export function MonthPane({ library, year, month, missing, index, hero, back, today, plans, onDay, onOpen, onBack, onSelect }: Props) {
   const holidays = holidaysLeft(year, month, today);
   const thisMonth = yearOf(today) === year && monthOf(today) === month;
   const soon = thisMonth ? plans.filter((p) => p.date >= today && monthOf(p.date) === month && yearOf(p.date) === year).slice(0, 6) : [];
   const agenda = [...new Set([...holidays, ...soon].map((x) => x.date))].sort();
-  const photos = photosOf(index), moving = photos.length >= ENOUGH;
+  const own = photosOf(index), photos = own.length ? own : photosOf(back?.index), moving = photos.length >= ENOUGH;
   const thumb = useImage(library, hero?.date, hero?.photo, "thumb");
   const large = useImage(library, moving ? undefined : hero?.date, hero?.photo, "preview");
   const total = index?.days.reduce((n, d) => n + d.count, 0) ?? 0;
-  const heading = !index && !missing ? t("Loading…", "Đang tải…") : total ? photoCount(total) : t(`No photos in ${monthName(month)} yet`, `Tháng ${month} chưa có hình`);
-  const quote = quoteOf(today), inLang = (text: string) => (lang === "vi" ? text.split("|").at(-1) : text.split("|")[0]);
+  const heading = !index && !missing ? t("Loading…", "Đang tải…") : total ? photoCount(total) : back ? t(`Looking back at ${monthName(back.month)}`, `Nhìn lại tháng ${back.month}`) : t(`No photos in ${monthName(month)} yet`, `Tháng ${month} chưa có hình`);
   return (
-    <>
-    <div className="card month-card">
+    <div className="month-card">
       <div className="month-rail">
         <div className="rail-head">
           <h2>{heading}</h2>
-          {total > 0 ? <div><button className="button outline select-button" title={t("Select photos to delete", "Chọn hình để xóa")} onClick={onSelect}>{t("Select", "Chọn")}</button><button className="button primary" onClick={() => onOpen()}><Icon name="play" />{t("View", "Xem")}</button></div>
-            : index && <button className="button add-button" onClick={onAdd}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>}
+          {total > 0 && <div><button className="button outline select-button" title={t("Select photos to delete", "Chọn hình để xóa")} onClick={onSelect}>{t("Select", "Chọn")}</button><button className="button primary" onClick={() => onOpen()}><Icon name="play" />{t("View", "Xem")}</button></div>}
         </div>
-        {moving ? <PhotoRail key={`${year}-${month}`} library={library} photos={photos} onPick={onOpen} />
-          : hero ? <button className="month-still" aria-label={formatLong(hero.date)} title={formatLong(hero.date)} onClick={() => onOpen(hero)}><FadeImage className="month-photo" url={large ?? thumb} /></button>
-          : <div className="month-still"><FadeImage className="month-photo" url={scenery} /></div>}
+        {moving ? <PhotoRail key={own.length ? `${year}-${month}` : `${back?.year}-${back?.month}`} library={library} photos={photos} onPick={own.length ? onOpen : onBack} />
+          : hero && <button className="month-still" aria-label={formatLong(hero.date)} title={formatLong(hero.date)} onClick={() => (own.length ? onOpen : onBack)(hero)}><FadeImage className="month-photo" url={large ?? thumb} /></button>}
       </div>
       {agenda.length > 0 && <div className="upcoming">
         <h3>{t("Coming up", "Sắp tới")}</h3>
@@ -62,11 +57,5 @@ export function MonthPane({ library, year, month, missing, index, hero, scenery,
         ))}
       </div>}
     </div>
-    <figure className="card quote">
-      <blockquote>{quote.en}</blockquote>
-      <p lang="vi">{quote.vi}</p>
-      <figcaption><b>{inLang(quote.who)}</b>{quote.from && `, ${inLang(quote.from)}`}</figcaption>
-    </figure>
-    </>
   );
 }

@@ -87,6 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
+- Giao diện mới kiểu lịch treo tường: hình của tháng đứng riêng bên trái, tên tháng và câu của ngày nằm dưới hình, lịch không còn đè lên mặt người trong hình. Màu nền lấy từ chính tấm hình. Tháng chưa có hình thì nhìn lại tháng gần nhất có hình, thay cho cảnh vẽ. Chữ thường đổi sang Alegreya Sans.
 - Chọn xem lịch theo giờ Mỹ hay giờ Việt Nam ở góc trên. Hôm nay, ngày và giờ của mọi việc đổi theo, tính cả daylight saving. Việc cả ngày cũng dời một ngày. Khi ghi việc thì chọn luôn giờ đó là giờ nước nào. Việc kéo qua nửa đêm hiện ở cả hai ngày.
 
 **30/12/2026**
