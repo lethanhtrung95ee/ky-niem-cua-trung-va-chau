@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addDays, dayOf, type DateKey, formatDate, formatLong, formatShort, today as todayKey, weekday } from "../lib/dates.ts";
 import { lang, t } from "../lib/lang.ts";
-import { type Bar, barOf, type BarWeights, baseOf, bestOf, daysOfWeek, type Exercise, historyOf, isWarmUp, kindOf, KG_PER_LB, loadOf, muscleName, setsOf, type TrainingLog, USUAL_BARS, volumeOf, weekOf, type Workout } from "../lib/workouts.ts";
+import { type Bar, barOf, type BarWeights, baseOf, bestOf, daysOfWeek, type Exercise, historyOf, isWarmUp, kindOf, KG_PER_LB, loadOf, muscleName, setsOf, type TrainingLog, USUAL_BARS, weekOf, type Workout } from "../lib/workouts.ts";
 import type { Library } from "../library.ts";
 import { Dialog, Icon } from "./bits.tsx";
 import { External } from "./Problem.tsx";
@@ -50,7 +50,7 @@ export function WorkoutPage({ library, onClose }: { library: Library; onClose: (
       {!log && !problem && <p className="workout-empty">{t("Reading your training…", "Đang đọc dữ liệu tập…")}</p>}
       {log && !latest && !problem && !busy && <p className="workout-empty">{t("No workouts yet. Send an export from MacroFactor with the Shortcut and it shows up here.", "Chưa có buổi tập nào. Gửi file export từ MacroFactor bằng Shortcut là hiện ở đây.")}</p>}
       {log && latest && <>
-        <WeekHead log={log} monday={monday} bars={bars} unit={unit} workouts={inWeek} onWeek={goWeek} last={weekOf(today > latest.date ? today : latest.date)} first={weekOf(first!)} />
+        <WeekHead log={log} monday={monday} workouts={inWeek} onWeek={goWeek} last={weekOf(today > latest.date ? today : latest.date)} first={weekOf(first!)} />
         <div className="week-days">
           {daysOfWeek(monday).map((date) => <DayTile key={date} date={date} workouts={inWeek.filter((w) => w.date === date)} on={date === shownDay} today={today} onPick={() => setDay(date)} />)}
         </div>
@@ -91,12 +91,11 @@ function NoAccess({ onRetry }: { onRetry: () => void }) {
 
 // --- The week ---
 
-function WeekHead({ log, monday, first, last, workouts, bars, unit, onWeek }: { log: TrainingLog; monday: DateKey; first: DateKey; last: DateKey; workouts: Workout[]; bars: BarWeights; unit: Unit; onWeek: (monday: DateKey) => void }) {
+function WeekHead({ log, monday, first, last, workouts, onWeek }: { log: TrainingLog; monday: DateKey; first: DateKey; last: DateKey; workouts: Workout[]; onWeek: (monday: DateKey) => void }) {
   const before = log.workouts.filter((w) => weekOf(w.date) === addDays(monday, -7));
-  const total = (list: Workout[]) => ({ count: list.length, seconds: list.reduce((n, w) => n + w.seconds, 0), sets: list.reduce((n, w) => n + setsOf(w), 0), volume: list.reduce((n, w) => n + volumeOf(w, bars), 0) });
+  const total = (list: Workout[]) => ({ count: list.length, seconds: list.reduce((n, w) => n + w.seconds, 0), sets: list.reduce((n, w) => n + setsOf(w), 0) });
   const now = total(workouts), then = total(before), sunday = addDays(monday, 6);
   const fact = (name: string, value: string, old: string) => <div><dt>{name}</dt><dd>{value}</dd>{then.count > 0 && <small>{t("last week", "tuần trước")} {old}</small>}</div>;
-  const volume = (kg: number) => `${formatNumber(inUnit(kg, unit), 0)} ${unit}`;
   return (
     <section className="week-head">
       <div className="week-name">
@@ -108,7 +107,6 @@ function WeekHead({ log, monday, first, last, workouts, bars, unit, onWeek }: { 
         {fact(t("Workouts", "Buổi tập"), `${now.count}`, `${then.count}`)}
         {fact(t("Time", "Thời gian"), minutes(now.seconds), minutes(then.seconds))}
         {fact("Set", `${now.sets}`, `${then.sets}`)}
-        {fact(t("Total lifted", "Tổng khối lượng"), volume(now.volume), volume(then.volume))}
       </dl>
     </section>
   );

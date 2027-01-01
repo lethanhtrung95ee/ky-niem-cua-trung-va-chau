@@ -2,7 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { GitHubStorageProvider } from "../src/storage/github.ts";
 import { memoryCache } from "../src/storage/cache.ts";
-import { barOf, bestOf, type ExportedFile, loadOf, readExports, USUAL_BARS, volumeOf, weekOf } from "../src/lib/workouts.ts";
+import { barOf, bestOf, type ExportedFile, loadOf, readExports, setsOf, USUAL_BARS, weekOf } from "../src/lib/workouts.ts";
 import { FakeGitHub } from "./fake-github.ts";
 
 // Made-up training, in the same shape as a MacroFactor export.
@@ -63,7 +63,7 @@ describe("weights", () => {
     ])]).workouts;
     const bars = { ...USUAL_BARS, straight: 20 };
     expect(w.exercises.map((e) => loadOf(e, e.sets[0], bars))).toEqual([20, 50, 12, undefined]);
-    expect(volumeOf(w, bars)).toBe(200 + 500 + 120);
+    expect(setsOf(w)).toBe(4); // the warm-up does not count
     expect(bestOf(w.exercises[3], bars)).toEqual({ load: undefined, reps: 5 });
   });
 

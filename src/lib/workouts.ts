@@ -114,8 +114,6 @@ export const loadOf = (e: Exercise, set: WorkoutSet, bars: BarWeights) => (set.w
 
 export const isWarmUp = (set: WorkoutSet) => /warm/i.test(set.type);
 export const setsOf = (w: Workout) => w.exercises.reduce((n, e) => n + e.sets.filter((s) => !isWarmUp(s)).length, 0);
-export const volumeOf = (w: Workout, bars: BarWeights) =>
-  w.exercises.reduce((sum, e) => sum + e.sets.reduce((n, s) => n + (isWarmUp(s) ? 0 : (loadOf(e, s, bars) ?? 0) * (s.reps ?? 0)), 0), 0);
 
 export interface Best { load?: number; reps: number }
 /** The heaviest set, and among equally heavy ones that with the most repetitions. */

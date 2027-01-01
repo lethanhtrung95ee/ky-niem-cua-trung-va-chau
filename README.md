@@ -88,7 +88,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
-- Trang **Workout** (chỉ hiện khi trình duyệt chọn Trung): đọc file export MacroFactor trong repo private `fitness-data/inbox`, gộp các file trùng ngày và lấy file mới nhất. Có lịch tập theo tuần, từng set của mỗi bài, nhóm cơ, đường tiến bộ, đổi kg/lb và sửa trọng lượng thanh đòn. Token cần thêm quyền đọc repo `fitness-data`.
+- Trang **Workout** (chỉ hiện khi trình duyệt chọn Trung): đọc file export MacroFactor trong repo private `fitness-data/inbox`, gộp các file trùng ngày và lấy file mới nhất. Có lịch tập theo tuần, từng set của mỗi bài, số set mỗi nhóm cơ, đường tiến bộ, đổi kg/lb và sửa trọng lượng thanh đòn. Token cần thêm quyền đọc repo `fitness-data`.
 - Bé mèo đi dạo ở cuối màn hình: có 7 bé, chọn hoặc tắt trong Cài đặt, kéo đi chỗ khác được. Hình của [emptyboat](https://emptyboat.itch.io/fantasy-tavern-catgirl-maid-npc-pack-7-characters-4-directions), để trong repo riêng tư (`pets/`) vì tác giả không cho chia sẻ lại file rời.
 - Nút chuông "Có gì mới": người kia thêm hình, viết nhật ký, đặt tiêu đề hay bình luận thì hiện số, danh sách để bấm vào xem, và chữ "Mới" trên ngày đó. Xem rồi thì tự hết.
 - Sửa lỗi mở hình của tháng có nhiều hình thì hình bị dời ra khỏi màn hình.
