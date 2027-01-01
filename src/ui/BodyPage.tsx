@@ -19,7 +19,7 @@ interface Props {
   onExercise: (name: string) => void;
 }
 type Mode = "numbers" | "trend" | "next";
-const MODES: [Mode, string][] = [["numbers", t("Weights", "Mức tạ")], ["trend", t("Trend", "Xu hướng")], ["next", t("What next", "Nên tập gì")]];
+const MODES: [Mode, string][] = [["numbers", t("Weights", "Mức tạ")], ["trend", t("Trend", "Xu hướng")], ["next", t("Train today", "Hôm nay tập gì")]];
 
 const ago = (days: number) => (days <= 0 ? t("today", "hôm nay") : days === 1 ? t("yesterday", "hôm qua") : t(`${days} days ago`, `cách đây ${days} ngày`));
 const reps = (n: number) => `${formatNumber(n)} reps`;
@@ -34,8 +34,7 @@ export default function BodyPage({ target, onTarget, ...props }: Props & { targe
   const needs = useMemo(() => needsOf(log, today, target), [log, today, target]);
   const need = (m: Muscle) => needs.find((n) => n.muscle === m)!;
   const toneOf = (m: Muscle): Tone => {
-    const state = need(m).state;
-    return mode === "trend" ? trends.get(m)!.direction ?? "" : mode === "next" && state !== "minor" ? state : "";
+    return mode === "trend" ? trends.get(m)!.direction ?? "" : mode === "next" && need(m).state === "short" ? "short" : "";
   };
   const pick = { picked, onPick: setPicked, onOver: setOver };
   const figure = (name: string, picture: string, parts: Partial<Record<Muscle, string>>) => (
@@ -63,7 +62,7 @@ export default function BodyPage({ target, onTarget, ...props }: Props & { targe
         {figure(t("Back", "Mặt sau"), back, shapes.back)}
       </div>
       <div className="body-side">
-        {picked && (mode === "numbers" ? <Facts key={picked} muscle={picked} {...props} /> : mode === "trend" ? <TrendFacts muscle={picked} trend={trends.get(picked)!} onExercise={onExercise} /> : <NeedFacts log={log} need={need(picked)} target={target} today={today} />)}
+        {picked && (mode === "numbers" ? <Facts key={picked} muscle={picked} {...props} /> : mode === "trend" ? <TrendFacts muscle={picked} trend={trends.get(picked)!} onExercise={onExercise} /> : <NeedFacts need={need(picked)} target={target} />)}
         {mode === "trend" && <TrendGroups trends={trends} {...pick} />}
         {mode === "next" && <NeedGroups log={log} needs={needs} target={target} onTarget={onTarget} today={today} {...pick} />}
         {mode === "numbers" && <div className="body-list" role="group" aria-label={t("Muscles", "Các nhóm cơ")}>

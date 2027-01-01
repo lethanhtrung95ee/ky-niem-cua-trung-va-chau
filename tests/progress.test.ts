@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../src/lib/dates.ts";
-import { adviceOf, needsOf, strengthOf, trendOf, weeksOf } from "../src/lib/progress.ts";
+import { adviceOf, needsOf, strengthOf, trendOf } from "../src/lib/progress.ts";
 import type { TrainingLog, Workout, WorkoutSet } from "../src/lib/workouts.ts";
 
 const bars = { straight: 20, trap: 25, smith: 10, ez: 0 }, today = "2026-03-30";
@@ -47,9 +47,5 @@ describe("what next", () => {
   it("picks the workout that gives most to what is short", () => {
     expect(adviceOf(data, needs, 10)).toEqual({ workout: "Legs", covers: ["Quads", "Calves"] });
     expect(adviceOf(data, needsOf(data, today, 1), 1)).toBeUndefined();
-  });
-  it("counts weeks only as far back as the files go", () => {
-    expect(weeksOf(data, "Quads", today)).toEqual([6]);
-    expect(weeksOf(log([], [[13, { Quads: 5 }], [0, { Quads: 2 }]]), "Quads", today)).toEqual([5, 2]);
   });
 });

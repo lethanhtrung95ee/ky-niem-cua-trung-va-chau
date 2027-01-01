@@ -90,7 +90,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
-- Trang **Cơ thể** có thêm **Xu hướng** (từng nhóm cơ mạnh lên hay yếu đi trong 4 tuần) và **Nên tập gì** (cơ nào mới tập cần nghỉ, cơ nào chưa đủ set trong 7 ngày, buổi nào hợp nhất lúc này; số set mục tiêu đổi được).
+- Trang **Cơ thể** có thêm **Xu hướng** (từng nhóm cơ mạnh lên hay yếu đi trong 4 tuần) và **Hôm nay tập gì** (buổi hợp nhất hôm nay, cơ nào sáng lên là chưa đủ set trong 7 ngày; số set gọi là đủ đổi được).
 - Nút **Cơ thể** trong trang Workout: hình 3D mặt trước và mặt sau, bấm vào nhóm cơ để xem set nặng nhất, mức tạ trung bình mỗi set trong 7 ngày qua và lần tập gần nhất. Hình làm từ [human-muscle-rig](https://github.com/robin38n/human-muscle-rig) (CC BY 4.0).
 - Trang **Workout** (chỉ hiện khi trình duyệt chọn Trung): đọc file export MacroFactor trong repo private `fitness-data/inbox`, gộp các file trùng ngày và lấy file mới nhất. Có lịch tập theo tuần, từng set của mỗi bài, số set mỗi nhóm cơ, đường tiến bộ, đổi kg/lb và sửa trọng lượng thanh đòn. Token cần thêm quyền đọc repo `fitness-data`.
 - Bé mèo đi dạo ở cuối màn hình: có 7 bé, chọn hoặc tắt trong Cài đặt, kéo đi chỗ khác được. Hình của [emptyboat](https://emptyboat.itch.io/fantasy-tavern-catgirl-maid-npc-pack-7-characters-4-directions), để trong repo riêng tư (`pets/`) vì tác giả không cho chia sẻ lại file rời.

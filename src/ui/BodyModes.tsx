@@ -1,12 +1,11 @@
-import type { ReactNode } from "react";
-import { addDays, type DateKey, formatDate, formatShort } from "../lib/dates.ts";
+import { addDays, type DateKey, formatDate } from "../lib/dates.ts";
 import { t } from "../lib/lang.ts";
 import { type Muscle, muscleName } from "../lib/muscles.ts";
-import { adviceOf, directionOf, type ExerciseTrend, type Need, type State, type Trend, TREND_DAYS, TREND_TIMES, weeksOf } from "../lib/progress.ts";
+import { adviceOf, directionOf, type ExerciseTrend, type Need, type State, type Trend, TREND_DAYS, TREND_TIMES } from "../lib/progress.ts";
 import type { TrainingLog } from "../lib/workouts.ts";
 import { formatNumber } from "./useWorkouts.ts";
 
-export type Tone = "up" | "down" | "steady" | "short" | "rest" | "enough" | "";
+export type Tone = "up" | "down" | "steady" | "short" | "";
 const percent = (n: number) => `${["−", "", "+"][Math.sign(Math.round(n)) + 1]}${formatNumber(Math.abs(Math.round(n)))}%`;
 const ARROWS = { up: "↑", down: "↓", steady: "→" };
 const numberOfSets = (n: number) => t(`${formatNumber(n)} set${n === 1 ? "" : "s"}`, `${formatNumber(n)} set`);
@@ -61,40 +60,50 @@ function Spark({ trend: { points, change } }: { trend: ExerciseTrend }) {
   return <svg className={change === undefined ? "" : directionOf(change)} viewBox="0 0 90 28" aria-hidden="true"><polyline points={at.map((p) => p.join()).join(" ")} /><circle cx={at.at(-1)![0]} cy={at.at(-1)![1]} r="3.5" /></svg>;
 }
 
-// --- What next ---
+// --- What to train today ---
 
-const STATES: [State, string][] = [
-  ["short", t("Not enough yet, rested", "Chưa đủ, tập được rồi")], ["rest", t("Just trained, let it rest", "Mới tập, để nghỉ")], ["enough", t("Enough for this week", "Đủ cho 7 ngày")], ["minor", t("Small muscles, not counted as missing", "Cơ nhỏ, không tính là thiếu")],
-];
+const names = (list: Muscle[]) => list.map(muscleName).join(", ");
 
-export function NeedGroups({ log, needs, target, onTarget, today, ...pick }: PickProps & { log: TrainingLog; needs: Need[]; target: number; onTarget: (sets: number) => void; today: DateKey }) {
-  const advice = adviceOf(log, needs, target), last = log.workouts.at(-1)!.date, names = (list: Muscle[]) => list.map(muscleName).join(", ");
+/** One answer first, then why. Only the muscles that lack sets are lit on the body. */
+export function NeedGroups({ log, needs, target, onTarget, today, picked, onPick, onOver }: PickProps & { log: TrainingLog; needs: Need[]; target: number; onTarget: (sets: number) => void; today: DateKey }) {
+  const advice = adviceOf(log, needs, target), last = log.workouts.at(-1)!.date;
+  const of = (state: State) => needs.filter((n) => n.state === state), short = of("short").sort((a, b) => a.sets - b.sets), left = short.filter((n) => advice && !advice.covers.includes(n.muscle));
+  const resting = of("rest").map((n) => n.muscle), enough = of("enough").map((n) => n.muscle);
   return (
-    <>
-      {advice && <div className="body-advice"><p>{t("Fits best now", "Hợp nhất lúc này")}</p><h2>{advice.workout}</h2><p>{t("gives to", "bù được")} {names(advice.covers)}</p></div>}
-      <Groups {...pick} groups={STATES.map(([state, title]) => ({ tone: state === "minor" ? "" : state, title, list: needs.filter((n) => n.state === state).sort((a, b) => a.sets - b.sets).map((n): [Muscle, string] => [n.muscle, formatNumber(n.sets)]) }))} />
-      <label className="body-target">{t("Sets wanted for each muscle in 7 days", "Số set muốn đạt mỗi cơ trong 7 ngày")}
-        <input className="field" type="number" min="1" max="40" inputMode="numeric" defaultValue={target} onChange={(e) => { const n = e.target.valueAsNumber; if (n >= 1 && n <= 40) onTarget(n); }} /></label>
-      <p className="muted">{t("Sets of the last 7 days as MacroFactor counts them: half a set where a muscle only helps. Trained today or yesterday means rest. Go by how you feel, too.", "Số set 7 ngày qua theo cách đếm của MacroFactor: cơ chỉ tập phụ tính nửa set. Mới tập hôm nay hoặc hôm qua thì để nghỉ. Vẫn nên nghe cơ thể mình.")} {t("Last workout in the files:", "Buổi tập mới nhất trong file:")} {formatDate(last)}{last < addDays(today, -1) && t(". Send a new export if you have trained since.", ". Nếu sau đó có tập thì gửi file mới.")}</p>
-    </>
+    <div className="body-next">
+      <p>{t("Train today", "Hôm nay nên tập")}</p>
+      <h2>{advice?.workout ?? (short.length ? names(short.slice(0, 3).map((n) => n.muscle)) : t("Nothing, take a rest", "Nghỉ cũng được"))}</h2>
+      {short.length > 0 && <>
+        <p>{t("The lit muscles have not had enough in the last 7 days:", "Cơ sáng lên là cơ tập chưa đủ trong 7 ngày qua:")}</p>
+        <ul>
+          {short.map((n) => (
+            <li key={n.muscle}><button className={picked === n.muscle ? "on" : ""} aria-pressed={picked === n.muscle} onClick={() => onPick(n.muscle)} onPointerEnter={(e) => e.pointerType === "mouse" && onOver(n.muscle)} onPointerLeave={() => onOver(undefined)}>
+              <span>{muscleName(n.muscle)}</span><i><b style={{ width: `${(n.sets / target) * 100}%` }} /></i><em>{formatNumber(n.sets)}/{numberOfSets(target)}</em>
+            </button></li>
+          ))}
+        </ul>
+      </>}
+      {left.length > 0 && <p>{t(`${advice!.workout} does little for ${names(left.map((n) => n.muscle))}. Add an exercise if you have time.`, `${advice!.workout} ít tập ${names(left.map((n) => n.muscle))}. Còn thời gian thì thêm một bài.`)}</p>}
+      {resting.length > 0 && <p><strong>{t("Let rest, just trained:", "Để nghỉ, vì mới tập:")}</strong> {names(resting)}</p>}
+      {enough.length > 0 && <p><strong>{t("Had enough:", "Đã đủ:")}</strong> {names(enough)}</p>}
+      {last < addDays(today, -1) && <p>{t(`The newest workout in the files is from ${formatDate(last)}. Send a new export if you have trained since.`, `Buổi mới nhất trong file là ${formatDate(last)}. Nếu sau đó có tập thì gửi file mới.`)}</p>}
+      <details>
+        <summary>{t("How this is worked out", "Cách tính")}</summary>
+        <p className="muted">{t("Sets of the last 7 days as MacroFactor counts them: half a set where a muscle only helps. Trained today or yesterday means rest. Go by how you feel, too.", "Số set 7 ngày qua theo cách đếm của MacroFactor: cơ chỉ tập phụ tính nửa set. Mới tập hôm nay hoặc hôm qua thì để nghỉ. Vẫn nên nghe cơ thể mình.")}</p>
+        <label className="body-target">{t("Enough means this many sets", "Bao nhiêu set thì gọi là đủ")}
+          <input className="field" type="number" min="1" max="40" inputMode="numeric" defaultValue={target} onChange={(e) => { const n = e.target.valueAsNumber; if (n >= 1 && n <= 40) onTarget(n); }} /></label>
+      </details>
+    </div>
   );
 }
 
-export function NeedFacts({ log, need, target, today }: { log: TrainingLog; need: Need; target: number; today: DateKey }) {
-  const weeks = weeksOf(log, need.muscle, today), before = weeks.slice(0, -1), top = Math.max(target, ...weeks), missing = target - need.sets;
-  const row = (title: string, value: ReactNode, note: ReactNode) => <div><dt>{title}</dt><dd>{value}</dd><p>{note}</p></div>;
+export function NeedFacts({ need: { muscle, sets, ago, state }, target }: { need: Need; target: number }) {
+  const when = ago === undefined ? t("Not trained yet.", "Chưa tập lần nào.") : ago === 0 ? t("Last trained today.", "Mới tập hôm nay.") : ago === 1 ? t("Last trained yesterday.", "Mới tập hôm qua.") : t(`Last trained ${ago} days ago.`, `Lần cuối tập cách đây ${ago} ngày.`);
+  const verdict = { short: t("Train it", "Nên tập"), rest: t("Let it rest", "Để nghỉ"), enough: t("Had enough", "Đã đủ"), minor: t("Optional", "Không bắt buộc") }[state];
   return (
-    <section className="body-facts" aria-live="polite">
-      <h2>{muscleName(need.muscle)}</h2>
-      <dl>
-        {row(t("Last 7 days", "7 ngày qua"), <>{formatNumber(need.sets)} <small>/ {numberOfSets(target)}</small></>, missing > 0 ? need.state === "minor" ? "" : t(`${formatNumber(missing)} more to go`, `còn thiếu ${formatNumber(missing)}`) : t("enough", "đủ rồi"))}
-        {row(t("Last worked (2 sets or more)", "Lần gần nhất (từ 2 set)"), need.ago === undefined ? t("Never", "Chưa có") : need.ago === 0 ? t("Today", "Hôm nay") : need.ago === 1 ? t("Yesterday", "Hôm qua") : t(`${need.ago} days ago`, `${need.ago} ngày trước`), need.state === "rest" ? t("still resting", "đang nghỉ") : t("rested", "đã nghỉ đủ"))}
-      </dl>
-      {before.length > 0 && <div className="body-weeks" role="img" aria-label={`${t("Sets by week", "Số set từng tuần")}: ${weeks.map((n) => formatNumber(n)).join(", ")}`}>
-        <i style={{ bottom: `${22 + (target / top) * 80}px` }} />
-        {weeks.map((n, i) => <span key={i} title={`${formatShort(addDays(today, -7 * (weeks.length - 1 - i) - 6))} – ${formatShort(addDays(today, -7 * (weeks.length - 1 - i)))}: ${numberOfSets(n)}`}><b style={{ height: `${(n / top) * 80}px` }} /><em>{formatNumber(n)}</em></span>)}
-      </div>}
-      {before.length > 0 && <p className="muted">{t(`Sets by week, this one last. Mean before: ${formatNumber(before.reduce((a, b) => a + b) / before.length)}. The line is the goal.`, `Số set từng tuần, tuần này ở cuối. Trung bình trước đó: ${formatNumber(before.reduce((a, b) => a + b) / before.length)}. Đường ngang là mục tiêu.`)}</p>}
+    <section className="body-facts body-verdict" aria-live="polite">
+      <h2>{muscleName(muscle)}: {verdict}</h2>
+      <p>{t(`${numberOfSets(sets)} in the last 7 days, ${target} is enough.`, `${numberOfSets(sets)} trong 7 ngày qua, đủ là ${target}.`)} {when}</p>
     </section>
   );
 }

@@ -778,9 +778,9 @@ button.week-day:active { transform: scale(.98); }
 .body-figures figcaption { margin-top: 8px; color: var(--dim); font-size: 15px; }
 .body-figures path { fill: #0000; cursor: pointer; mix-blend-mode: overlay; transition: fill .15s; }
 .body-modes { position: absolute; top: 0; left: 0; right: 0; justify-content: center; }
-.body-figures .up, .body-figures .enough { fill: #00c49d; }
-.body-figures .down, .body-figures .short { fill: #ff6a1f; }
-.body-figures .rest { fill: #2f94ff; }
+.body-figures .up { fill: #00c49d; }
+.body-figures .down { fill: #ff6a1f; }
+.body-figures .short { fill: #ffa800; }
 .body-figures .steady { fill: #fff9; }
 .body-figures .over { fill: #ffdc8f; }
 .body-figures .numbers .on { fill: #ffa800; }
@@ -814,18 +814,14 @@ button.week-day:active { transform: scale(.98); }
   .body-side { padding-top: 0; }
 }
 .body-group { --tone: var(--dim); margin-top: 18px; }
-.body-group.up, .body-group.enough, .body-facts .up { --tone: var(--legs); }
-.body-group.down, .body-group.short, .body-facts .down { --tone: var(--push); }
-.body-group.rest { --tone: var(--pull); }
+.body-group.up, .body-facts .up { --tone: var(--legs); }
+.body-group.down, .body-facts .down { --tone: var(--push); }
 .body-group.steady, .body-facts .steady { --tone: #e8e4e0; }
 .body-group h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 17px; font-weight: 700; }
 .body-group h3::before { content: ""; width: 13px; height: 13px; border-radius: 4px; background: var(--tone); }
 .body-group .body-list { margin-top: 4px; }
 .body-group .body-list small { margin-left: 6px; font-size: 14px; font-variant-numeric: lining-nums tabular-nums; }
-.body-advice { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.body-facts + .body-advice, .body-facts + .muted { margin-top: 20px; }
-.body-advice > p { color: var(--dim); font-size: 16px; }
-.body-advice h2 { font-size: 36px; line-height: 1.2; }
+.body-facts + .muted { margin-top: 20px; }
 .body-target { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 12px; margin: 22px 0 10px; font-size: 16px; line-height: 1.3; }
 .body-change b { font-size: 34px; line-height: 1.2; }
 .body-facts .body-trends li { grid-template-columns: minmax(0, 1fr) 90px 58px; }
@@ -833,9 +829,16 @@ button.week-day:active { transform: scale(.98); }
 .body-trends svg { width: 90px; height: 28px; }
 .body-trends polyline { fill: none; stroke: var(--tone, var(--dim)); stroke-width: 2; stroke-linejoin: round; }
 .body-trends circle { fill: var(--tone, var(--dim)); }
-.body-weeks { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 106px; margin: 18px 0 6px; }
-.body-weeks i { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--dim); }
-.body-weeks span { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; }
-.body-weeks b { flex: none; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--dim); }
-.body-weeks span:last-child b { background: var(--accent); }
-.body-weeks em { flex: none; height: 22px; font-size: 13px; font-style: normal; font-variant-numeric: lining-nums tabular-nums; }
+.body-next h2 { margin-bottom: 14px; font-size: 44px; line-height: 1.15; }
+.body-next p { margin-top: 12px; text-wrap: pretty; }
+.body-next > p:first-child { margin: 0; color: var(--dim); }
+.body-next ul { margin: 6px 0 16px -10px; padding: 0; list-style: none; }
+.body-next li button { display: grid; grid-template-columns: 96px minmax(0, 1fr) 74px; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; border-radius: var(--medium); font-weight: 600; text-align: left; }
+.body-next li button:hover, .body-next li .on { background: var(--hover); }
+.body-next i { display: block; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.body-next i b { display: block; height: 100%; background: var(--accent); }
+.body-next em { font-style: normal; font-variant-numeric: lining-nums tabular-nums; text-align: right; white-space: nowrap; }
+.body-next details { margin-top: 18px; }
+.body-next summary { color: var(--dim); font-weight: 600; cursor: pointer; }
+.body-verdict { margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.body-facts.body-verdict h2 { font-size: 26px; }

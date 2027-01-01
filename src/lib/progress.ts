@@ -63,13 +63,6 @@ export function needsOf(log: TrainingLog, today: DateKey, target: number): Need[
   });
 }
 
-/** The sets of each of the last weeks of seven days, the one up to today last; only weeks the files reach back to. */
-export function weeksOf(log: TrainingLog, muscle: Muscle, today: DateKey, count = 8): number[] {
-  const first = [...log.muscles.keys()].sort()[0];
-  if (!first) return [];
-  return Array.from({ length: count }, (_, i) => addDays(today, -7 * (count - 1 - i))).filter((end, i) => i === count - 1 || addDays(end, -6) >= first).map((end) => setsUntil(log, muscle, end));
-}
-
 export interface Advice { workout: string; covers: Muscle[] }
 /** Of the workouts done so far, the one that gives most to the muscles that lack sets and least to those that still rest. */
 export function adviceOf(log: TrainingLog, needs: Need[], target: number): Advice | undefined {
