@@ -1,11 +1,14 @@
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
-import { minutesOf, type Plan, type Spot } from "../lib/plans.ts";
+import { minutesOf, type Shown, type Spot } from "../lib/plans.ts";
 import { PEOPLE } from "../lib/profile.ts";
 
 const STEP = 15, SHORTEST = 30; // minutes
 const HOLD = 350; // ms a finger rests before it drags; until then it scrolls the page
 
-interface Grip { plan: Plan; resize: boolean; x: number; y: number; offset: number; active: boolean; moved: boolean; timer?: number; spot?: Spot }
+/** When a plan ends, in minutes from the midnight before it starts. */
+const endOf = (plan: Shown) => minutesOf(plan.end!) + (plan.overnight ? 1440 : 0);
+
+interface Grip { plan: Shown; resize: boolean; x: number; y: number; offset: number; active: boolean; moved: boolean; timer?: number; spot?: Spot }
 
 /** The box around that scrolls. */
 function scroller(el: Element): Element | null {
@@ -17,9 +20,9 @@ function scroller(el: Element): Element | null {
  * Lets plans be dragged: up and down for another time, to the other column for the other person, to the
  * top row for the whole day, and by the lower edge for another end. `first` and `last` are the hours on show.
  */
-export function usePlanDrag(calendar: RefObject<HTMLDivElement | null>, first: number, last: number, onDrop: (plan: Plan, spot: Spot) => void) {
+export function usePlanDrag(calendar: RefObject<HTMLDivElement | null>, first: number, last: number, onDrop: (plan: Shown, spot: Spot) => void) {
   const grip = useRef<Grip | null>(null);
-  const [ghost, setGhost] = useState<{ plan: Plan; spot: Spot } | null>(null);
+  const [ghost, setGhost] = useState<{ plan: Shown; spot: Spot } | null>(null);
   useEffect(() => {
     // React's own listener could not stop the page from scrolling.
     const el = calendar.current!, hold = (e: TouchEvent) => { if (grip.current?.active && e.cancelable) e.preventDefault(); };
@@ -37,8 +40,8 @@ export function usePlanDrag(calendar: RefObject<HTMLDivElement | null>, first: n
     if (g.resize) return { person: g.plan.person, from, to: Math.min(Math.max(minutes(y), from + SHORTEST), last * 60) };
     const person = PEOPLE[Math.max(0, columns.findLastIndex((c) => x >= c.left))].id;
     if (y < top) return { person };
-    const long = g.plan.end ? minutesOf(g.plan.end) - from : 0;
-    const start = Math.max(first * 60, Math.min(minutes(y - g.offset), last * 60 - (long || SHORTEST)));
+    const long = g.plan.end ? endOf(g.plan) - from : 0;
+    const start = Math.max(first * 60, Math.min(minutes(y - g.offset), last * 60 - (long && !g.plan.overnight ? long : SHORTEST)));
     return { person, from: start, ...(long && { to: start + long }) };
   };
   const stop = () => {
@@ -47,7 +50,7 @@ export function usePlanDrag(calendar: RefObject<HTMLDivElement | null>, first: n
     setGhost(null);
   };
 
-  const handlers = (plan: Plan) => ({
+  const handlers = (plan: Shown) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       if (e.button || !e.isPrimary) return;
       const el = e.currentTarget, resize = !!(e.target as Element).closest(".edge");
@@ -58,7 +61,7 @@ export function usePlanDrag(calendar: RefObject<HTMLDivElement | null>, first: n
         g.timer = window.setTimeout(() => {
           g.active = true;
           navigator.vibrate?.(12);
-          setGhost({ plan, spot: { person: plan.person, ...(plan.time && { from: minutesOf(plan.time) }), ...(plan.end && { to: minutesOf(plan.end) }) } });
+          setGhost({ plan, spot: { person: plan.person, ...(plan.time && { from: minutesOf(plan.time) }), ...(plan.end && { to: endOf(plan) }) } });
         }, HOLD);
       }
     },

@@ -1,15 +1,15 @@
-import { type DateKey, daysBetween, isDateKey } from "./dates.ts";
+import { addDays, type DateKey, daysBetween, isDateKey } from "./dates.ts";
 import { t } from "./lang.ts";
 import { PEOPLE, type Person } from "./profile.ts";
 
-/** Something one of the two has to do. Day and time are those of the place where that person is. */
+/** Something one of the two has to do. Day and time are what a clock in `zone` shows. */
 export interface Plan {
   id: string;
   person: Person["id"];
   date: DateKey;
   time?: string; // "09:30"; missing when it is any time that day
-  end?: string; // later the same day; missing when not said
-  zone?: string; // time zone of the person, e.g. "Asia/Ho_Chi_Minh"; missing when not known yet
+  end?: string; // the next day when it is not after `time`; missing when not said
+  zone?: string; // e.g. "Asia/Ho_Chi_Minh"; missing in some older plans
   text: string;
   createdAt: string;
 }
@@ -22,57 +22,68 @@ export const isPlan = (p: Partial<Plan> | null): p is Plan =>
   && [p.time, p.end].every((x) => x === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(x));
 
 /** Whatever has no time comes first. */
-export const sortPlans = (plans: Plan[]) => plans.toSorted((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.createdAt.localeCompare(b.createdAt));
+export const sortPlans = <T extends Plan>(plans: T[]): T[] => plans.toSorted((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.createdAt.localeCompare(b.createdAt));
 
 export const hereZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/**
- * Where a person is: this computer's zone for whoever uses it, otherwise that of their latest plan.
- * Châu lives in Vietnam. Where Trung is only becomes known on her side once he has written a plan.
- */
-export function zoneOf(person: Person["id"], me: Person["id"] | undefined, plans: Plan[]): string | undefined {
-  if (person === me) return hereZone();
-  const last = plans.filter((p) => p.person === person && p.zone).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
-  return last?.zone ?? (person === "chau" ? "Asia/Ho_Chi_Minh" : undefined);
+const clocks = new Map<string, Intl.DateTimeFormat>(); // making one is slow
+/** What a clock in that zone shows, as "2026-12-30T09:30". Daylight saving time is part of the zone. */
+const clockIn = (at: number, zone: string) => {
+  let clock = clocks.get(zone);
+  if (!clock) clocks.set(zone, (clock = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })));
+  return clock.format(at).replace(" ", "T");
+};
+const asUtc = (clock: string) => Date.parse(`${clock}:00Z`);
+/** The moment a clock in that zone shows this. */
+function momentOf(clock: string, zone: string): number {
+  const wanted = asUtc(clock);
+  let at = wanted;
+  for (let i = 0; i < 2; i++) at += wanted - asUtc(clockIn(at, zone)); // twice, for the days when the clocks change
+  return at;
 }
 
-/** What a clock in that zone shows, as "2026-12-30T09:30". */
-const clockIn = (at: number, zone: string) =>
-  new Date(at).toLocaleString("sv-SE", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(" ", "T");
-const asUtc = (clock: string) => Date.parse(`${clock}:00Z`);
+/** A plan with its day and time as another clock shows them. */
+export interface Shown extends Plan {
+  source: Plan; // as it is stored
+  overnight: boolean; // ends the next day
+}
 
-/** The same moment on a clock elsewhere, or null when it cannot be told or is no different. */
-export function elsewhere(plan: Plan, zone: string | undefined): { time: string; days: number } | null {
-  if (!plan.time || !plan.zone || !zone) return null;
+/** The plan on a clock in `zone`. A plan for the whole day keeps its date everywhere. `home` is where an older plan without a zone was meant. */
+export function shownIn(plan: Plan, zone: string, home: string): Shown {
+  const { date, time, end, zone: own = home } = plan, overnight = !!time && !!end && end <= time;
+  const same = { ...plan, source: plan, overnight };
+  if (!time || own === zone) return same;
   try {
-    const wanted = asUtc(`${plan.date}T${plan.time}`);
-    let at = wanted;
-    for (let i = 0; i < 2; i++) at += wanted - asUtc(clockIn(at, plan.zone)); // twice, for the days when the clocks change
-    const there = clockIn(at, zone), days = daysBetween(plan.date, there.slice(0, 10)), time = there.slice(11);
-    return time === plan.time && !days ? null : { time, days };
+    const from = clockIn(momentOf(`${date}T${time}`, own), zone), to = end && clockIn(momentOf(`${addDays(date, overnight ? 1 : 0)}T${end}`, own), zone);
+    return { ...same, zone, date: from.slice(0, 10), time: from.slice(11), ...(to && { end: to.slice(11) }), overnight: !!to && to.slice(0, 10) > from.slice(0, 10) };
   } catch {
-    return null; // a zone this browser does not know
+    return same; // a zone this browser does not know
   }
+}
+/** What takes place on a day, the end of last night included. */
+export const plansOn = (plans: Shown[], date: DateKey) => plans.filter((p) => p.date === date || fromLastNight(p, date));
+export const fromLastNight = (p: Shown, date: DateKey) => p.overnight && p.end !== "00:00" && addDays(p.date, 1) === date;
+
+/** The same moment on a clock elsewhere, or null when there is no time to tell or it is no different. */
+export function elsewhere(plan: Plan, zone: string): { time: string; days: number } | null {
+  if (!plan.time || !plan.zone) return null;
+  const there = shownIn(plan, zone, plan.zone), days = daysBetween(plan.date, there.date);
+  return there.time === plan.time && !days ? null : { time: there.time!, days };
 }
 export const dayShift = (days: number) => (days < 0 ? t(" the day before", " hôm trước") : days > 0 ? t(" the day after", " hôm sau") : "");
 
 export const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-/** The date and time it is now in a zone, or null when the zone is not known. */
-export function nowIn(zone: string | undefined): { date: DateKey; minutes: number } | null {
-  if (!zone) return null;
-  try {
-    const clock = clockIn(Date.now(), zone);
-    return { date: clock.slice(0, 10), minutes: minutesOf(clock.slice(11)) };
-  } catch {
-    return null;
-  }
+/** The date and time it is now in a zone. */
+export function nowIn(zone: string, at = Date.now()): { date: DateKey; time: string } {
+  const clock = clockIn(at, zone);
+  return { date: clock.slice(0, 10), time: clock.slice(11) };
 }
 
 /** A plan as a block of the day: minutes from midnight, and which of `lanes` side by side it stands in. */
-export interface Block { plan: Plan; from: number; to: number; lane: number; lanes: number }
+export interface Block { plan: Shown; from: number; to: number; lane: number; lanes: number }
 
-/** Places the plans that have a time. Those that overlap share the width; one without an end takes an hour. */
-export function blocksOf(plans: Plan[]): Block[] {
+/** Places the plans of a day that have a time. Those that overlap share the width; one without an end takes an hour. */
+export function blocksOf(plans: Shown[], date: DateKey): Block[] {
   const out: Block[] = [];
   let group: Block[] = [], until = 0;
   const close = () => {
@@ -81,9 +92,9 @@ export function blocksOf(plans: Plan[]): Block[] {
     out.push(...group);
     group = [];
   };
-  for (const plan of sortPlans(plans)) {
+  for (const plan of sortPlans(plans)) { // one from last night comes first, its date being earlier
     if (!plan.time) continue;
-    const from = minutesOf(plan.time), end = plan.end ? minutesOf(plan.end) : from + 60, to = Math.min(1440, Math.max(end, from + 30));
+    const late = fromLastNight(plan, date), from = late ? 0 : minutesOf(plan.time), end = plan.overnight && !late ? 1440 : plan.end ? minutesOf(plan.end) : from + 60, to = Math.min(1440, Math.max(end, from + 30));
     if (from >= until) close();
     let lane = 0;
     while (group.some((b) => b.lane === lane && b.to > from)) lane++;
@@ -95,13 +106,12 @@ export function blocksOf(plans: Plan[]): Block[] {
 }
 
 /** Where a plan is dropped: whose it is, and its minutes from midnight. Without `from` it takes the whole day. */
-export interface Spot { person: Person["id"]; from?: number; to?: number }
-const clockOf = (minutes: number) => {
-  const m = Math.min(minutes, 1439); // the last minute of the day stands for midnight
+export interface Spot { person: Person["id"]; from?: number; to?: number } // past 1440 is the next day
+const timeAt = (minutes: number) => {
+  const m = minutes % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
-/** The plan at its new place. `zone` is where that person is; it only matters when the plan changes hands. */
-export function movedTo({ time: _time, end: _end, zone: old, ...plan }: Plan, { person, from, to }: Spot, zone: string | undefined): Plan {
-  const there = person === plan.person ? (old ?? zone) : zone;
-  return { ...plan, person, ...(from !== undefined && { time: clockOf(from) }), ...(from !== undefined && to !== undefined && { end: clockOf(to) }), ...(there && { zone: there }) };
+/** The plan at its new place, on the clock in `zone`. */
+export function movedTo({ source: _source, overnight: _overnight, time: _time, end: _end, ...plan }: Shown, { person, from, to }: Spot, zone: string): Plan {
+  return { ...plan, person, zone, ...(from !== undefined && { time: timeAt(from) }), ...(from !== undefined && to !== undefined && { end: timeAt(to) }) };
 }

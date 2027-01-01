@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { addMonths, type DateKey, formatShort, monthGrid, monthName, monthOf, today as todayKey, yearOf } from "../lib/dates.ts";
+import { addMonths, type DateKey, formatShort, monthGrid, monthName, monthOf, yearOf } from "../lib/dates.ts";
 import { exportYear } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
+import { plansOn } from "../lib/plans.ts";
 import { sceneOf, useSettings } from "../lib/settings.ts";
 import { type Library, type PhotoAt, useImage, useLibrary } from "../library.ts";
 import { AddPhotos, type Incoming } from "./AddPhotos.tsx";
@@ -12,7 +13,7 @@ import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { MonthPane } from "./MonthPane.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
-import { DaySheet, type Whose, WhoseFilter } from "./Plans.tsx";
+import { ClockSwitch, DaySheet, usePlans, type Whose, WhoseFilter } from "./Plans.tsx";
 import { SelectPhotos } from "./SelectPhotos.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
 import { type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
@@ -22,15 +23,6 @@ import { lang, photoCount, t } from "../lib/lang.ts";
 const WEEKDAYS = lang === "vi" ? ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"]
   : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-function useToday(): DateKey {
-  const [day, setDay] = useState(() => todayKey());
-  useEffect(() => {
-    const timer = setInterval(() => setDay(todayKey()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return day;
-}
-
 interface Props {
   library: Library;
   onForget: () => void;
@@ -38,7 +30,7 @@ interface Props {
 
 export function Calendar({ library, onForget }: Props) {
   useLibrary(library);
-  const today = useToday();
+  const { plans: allPlans, today } = usePlans(library);
   const [settings, update] = useSettings();
   const [view, setView] = useState<View>(() => ({ year: yearOf(today), month: monthOf(today), mode: "month" }));
   const [selected, setSelected] = useState<{ date: DateKey; photoId?: string; wholeMonth?: boolean } | null>(null);
@@ -58,7 +50,8 @@ export function Calendar({ library, onForget }: Props) {
   const day = selected ? library.day(selected.date) : undefined;
   useEffect(() => {
     library.loadMonth(year, month);
-    for (const y of new Set([year, yearOf(today), yearOf(today) - 1])) library.loadPlans(y); // last year too: it tells where each of the two is
+    // Last year too: it tells which US time zone. Around New Year, a plan can be in the other year on the other clock.
+    for (const y of new Set([year, month === 12 ? year + 1 : year, month === 1 ? year - 1 : year, yearOf(today), yearOf(today) - 1])) library.loadPlans(y);
     if (selected) library.loadDay(selected.date);
     if (index || missing) for (let m = 1; m <= 12; m++) library.loadMonth(year, m); // for the row of months; the one on show goes first
   });
@@ -218,10 +211,10 @@ export function Calendar({ library, onForget }: Props) {
 
   const byDate = new Map(index?.days.map((d) => [d.date, d]));
   const grid = monthGrid(year, month);
-  const plans = library.allPlans().filter((p) => !whose || p.person === whose);
+  const plans = allPlans.filter((p) => !whose || p.person === whose);
   const openDay = (d: DateKey) => {
     if (byDate.has(d)) open({ date: d });
-    else if (d < today && !library.allPlans().some((p) => p.date === d)) add(d); // nothing left to plan there
+    else if (d < today && !plansOn(allPlans, d).length) add(d); // nothing left to plan there
     else setSheet(d);
   };
 
@@ -231,7 +224,7 @@ export function Calendar({ library, onForget }: Props) {
       <div className="veil" />
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
-          onChange={go} onToday={goToday} whose={<WhoseFilter library={library} whose={whose} onChange={setWhose} />}>
+          onChange={go} onToday={goToday} choices={<><ClockSwitch library={library} /><WhoseFilter library={library} whose={whose} onChange={setWhose} /></>}>
           <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
         </Header>

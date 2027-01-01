@@ -36,7 +36,7 @@ Sửa thẳng trên GitHub cũng được: mở file, bấm hình cây bút, s�
 | Tốc độ dải hình trôi | `SPEED` trong `src/ui/PhotoRail.tsx` |
 | Màu sắc, cỡ chữ, khoảng cách | `src/styles.css` (các màu chính nằm ở đầu file) |
 | Khung bên phải của tháng | `src/ui/MonthPane.tsx` |
-| Việc trong ngày của hai người | `src/ui/Plans.tsx`, đổi giờ hai nước ở `src/lib/plans.ts` |
+| Việc trong ngày của hai người | `src/ui/Plans.tsx`, đổi giờ hai nước ở `src/lib/plans.ts`, chọn giờ Mỹ hay Việt Nam ở `src/lib/clock.ts` |
 | Khung xem hình của một ngày | `src/ui/DayViewer.tsx` |
 
 Mẫu `special-days.json`, thêm ngày nào thì thêm một dòng. `date` là tháng-ngày. `since` là năm bắt đầu, có thì app đếm số năm, không có thì bỏ ra. App đọc file ở năm mới nhất có nó, nên không cần chép sang repo năm sau.
@@ -84,6 +84,10 @@ Giải thích từng mốc và bài tự luyện: [docs/bai-hoc.md](docs/bai-hoc
 ## Nhật ký cập nhật
 
 Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy đủ: [danh sách commit](https://github.com/lethanhtrung95ee/ky-niem-cua-trung-va-chau/commits/main).
+
+**01/01/2027**
+
+- Chọn xem lịch theo giờ Mỹ hay giờ Việt Nam ở góc trên. Hôm nay, ngày và giờ của mọi việc đổi theo, tính cả daylight saving. Khi ghi việc thì chọn luôn giờ đó là giờ nước nào. Việc kéo qua nửa đêm hiện ở cả hai ngày.
 
 **30/12/2026**
 

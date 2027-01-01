@@ -26,11 +26,11 @@ interface Props {
   library: Library;
   onChange: (view: View) => void;
   onToday: () => void;
-  whose: React.ReactNode; // the choice of whose plans to show
+  choices: React.ReactNode; // which clock, and whose plans
   children: React.ReactNode;
 }
 
-export function Header({ view, isCurrent, library, onChange, onToday, whose, children }: Props) {
+export function Header({ view, isCurrent, library, onChange, onToday, choices, children }: Props) {
   const { year, month, mode } = view;
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -47,7 +47,7 @@ export function Header({ view, isCurrent, library, onChange, onToday, whose, chi
   );
   return (
     <header className="header">
-      <div className="app-line"><p className="app-name">{APP_NAME}</p>{mode === "month" && whose}</div>
+      <div className="app-line"><p className="app-name">{APP_NAME}</p>{mode === "month" && <div className="choices">{choices}</div>}</div>
       <div className="toolbar">
         <h1>{mode === "year" ? t("All year", "Cả năm") : monthName(month)}</h1>
         <div className="frame">

@@ -85,6 +85,10 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .whose button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; white-space: nowrap; }
 .whose button:has(.avatar) { padding-left: 4px; }
 .whose b { font-weight: inherit; }
+.choices { display: flex; align-items: center; gap: 20px; }
+.clocks b { opacity: .75; }
+.clocks time { font-variant-numeric: tabular-nums; }
+:is(.day-sheet, .viewer) .clocks { margin-top: 12px; font-size: 13px; text-shadow: none; }
 .whose .avatar { width: 22px; height: 22px; font-size: 11px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .toolbar .push { margin-left: auto; }
@@ -442,6 +446,7 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
 .plan-dialog .field:focus-visible { outline-offset: -1px; }
 .plan-times { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; }
 .plan-times label { display: grid; gap: 4px; min-width: 0; font-size: 14px; font-weight: 600; }
+.plan-clock { width: fit-content; }
 .plan-times .field:disabled { opacity: .45; }
 .crop { width: min(380px, 94vw); }
 .crop canvas { display: block; width: min(260px, 70vw); margin: 18px auto; border-radius: 50%; box-shadow: 0 0 0 3px var(--accent); cursor: grab; touch-action: none; }
@@ -503,8 +508,9 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
   main, .app.year main { padding: 14px 8px; }
   .header { margin-bottom: 10px; }
   .app-name { font-size: 18px; white-space: nowrap; }
-  .app-line { gap: 6px; margin-bottom: 4px; }
-  .whose > span, .whose b { display: none; }
+  .app-line { flex-wrap: wrap; gap: 2px 6px; margin-bottom: 4px; }
+  .whose > span, .whose button:has(.avatar) b { display: none; }
+  .choices { flex: 1; justify-content: space-between; gap: 6px; }
   .whose button { padding: 0 9px; font-size: 13px; }
   .whose button:has(.avatar) { padding: 0 5px; }
   .plan-times { grid-template-columns: 1fr 1fr; }
