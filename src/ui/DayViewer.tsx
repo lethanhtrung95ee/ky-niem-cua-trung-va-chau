@@ -26,8 +26,14 @@ function StripPhoto({ library, item, on, near, label, onPick }: { library: Libra
   if (near) wanted.current = true;
   const url = useImage(library, item.date, wanted.current ? item.photo : undefined, "thumb");
   useEffect(() => {
-    const el = button.current!, strip = el.parentElement!;
-    if (on) strip.scrollTo({ left: el.offsetLeft - strip.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+    if (!on) return;
+    const show = (behavior: ScrollBehavior) => {
+      const el = button.current!, strip = el.parentElement!;
+      strip.scrollTo({ left: el.offsetLeft - strip.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2, behavior });
+    };
+    if (button.current!.offsetWidth) return show("smooth");
+    const frame = requestAnimationFrame(() => show("instant")); // the dialog around it is not open yet
+    return () => cancelAnimationFrame(frame);
   }, [on]);
   return <button ref={button} className={on ? "on" : ""} aria-label={label} title={label} aria-pressed={on} style={background(url)} onClick={onPick} />;
 }
