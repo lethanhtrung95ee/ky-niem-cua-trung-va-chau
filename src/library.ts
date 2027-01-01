@@ -25,6 +25,9 @@ export class Library {
   readonly authors = new Set<string>();
   /** Addresses of the pictures of the two of us, by id. */
   readonly avatars = new Map<string, string>();
+  /** Addresses of the pictures of the walking cats, by id. Empty until one is asked for. */
+  readonly pets = new Map<string, string>();
+  private wantedPets = new Set<string>();
   /** Years whose repository does not exist or cannot be reached with this token. */
   readonly missingYears = new Set<number>();
   /** Where personal things that do not belong in a repository are kept, such as the chosen wallpaper. */
@@ -164,6 +167,14 @@ export class Library {
       const blob = await this.provider.getAvatar(FIRST_YEAR, id).catch(() => null); // offline: the letter will do
       if (blob) this.showAvatar(id, blob);
     }));
+  }
+  async loadPet(id: string) {
+    this.wantedPets.add(id);
+    if (!id || this.pets.has(id)) return;
+    const blob = await this.provider.getPet(FIRST_YEAR, id).catch(() => null); // only for fun: no message without it
+    if (!blob || this.pets.has(id)) return;
+    this.pets.set(id, URL.createObjectURL(blob));
+    this.changed();
   }
   private showAvatar(id: string, blob: Blob) {
     const old = this.avatars.get(id);
@@ -391,6 +402,7 @@ export class Library {
       days.forEach((date, i) => this.setDay(date, newDays[i]));
       this.changed();
       void this.checkNews();
+      if (year === FIRST_YEAR) this.wantedPets.forEach((id) => void this.loadPet(id));
     } catch (e) {
       if (toAppError(e).kind !== "missing-repo") return this.report(e);
       this.missingYears.add(year);

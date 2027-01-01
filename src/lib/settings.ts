@@ -3,6 +3,7 @@ import { t } from "./lang.ts";
 
 export interface Settings {
   wallpaper: string; // "month" (the photos of the month), a scene id or "own"
+  pet: string; // the cat that walks over the page, an id of PETS, or "" for none
   minutes: 0 | 1 | 2; // how often the wallpaper changes; 0 is never
 }
 
@@ -16,7 +17,7 @@ const SEASONS = ["mountain-1", "blossom-2", "mountain-2", "forest-1", "sea-1", "
 export const sceneOf = (month: number) => SEASONS[month - 1];
 
 const KEY = "memories.settings";
-const DEFAULTS: Settings = { wallpaper: "month", minutes: 1 };
+const DEFAULTS: Settings = { wallpaper: "month", minutes: 1, pet: "pink" };
 
 export function useSettings(): [Settings, (change: Partial<Settings>) => void] {
   const [settings, set] = useState<Settings>(() => {

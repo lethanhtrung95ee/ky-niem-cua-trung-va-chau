@@ -1,3 +1,4 @@
+import { PETS } from "../lib/pets.ts";
 import { type RefObject, useMemo, useRef } from "react";
 import { type Settings, WALLPAPERS } from "../lib/settings.ts";
 import { drawScene } from "../lib/scenes.ts";
@@ -46,12 +47,20 @@ export function Appearance({ library, settings, update, monthPhoto, own, onOwn, 
   return (
     <>
       <button ref={button} className="button round push" aria-label={t("Settings", "Cài đặt")} title={t("Settings", "Cài đặt")} popoverTarget="appearance" onClick={place}><Icon name="settings" /></button>
-      <div id="appearance" className="appearance" popover="auto" ref={popover as RefObject<HTMLDivElement>}>
+      <div id="appearance" className="appearance" popover="auto" onToggle={() => PETS.forEach(([id]) => void library.loadPet(id))} ref={popover as RefObject<HTMLDivElement>}>
         <h2>{t("Settings", "Cài đặt")}</h2>
         <h3>{t("Who uses this browser", "Ai dùng trình duyệt này")}</h3>
         <ProfilePicker library={library} />
         <h3>{t("Language", "Ngôn ngữ")}</h3>
         <LanguageSwitch />
+        {library.pets.size > 0 && <>
+          <h3>{t("The cat on the page", "Bé mèo đi dạo")}</h3>
+          <div className="pets">
+            {PETS.map(([id, name]) => <button key={id} className={settings.pet === id ? "on" : ""} aria-pressed={settings.pet === id} aria-label={name} title={name} onClick={() => update({ pet: id })}><i style={background(library.pets.get(id))} /></button>)}
+            <button className={settings.pet ? "" : "on"} aria-pressed={!settings.pet} onClick={() => update({ pet: "" })}>{t("None", "Tắt")}</button>
+          </div>
+          <small className="credit">{t("Drawn by emptyboat", "Hình của emptyboat")}</small>
+        </>}
         <h3>{t("Background", "Ảnh nền")}</h3>
         <div className="tiles">
           {tile("month", t("This month", "Hình của tháng"), monthPhoto, () => update({ wallpaper: "month" }))}

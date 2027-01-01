@@ -75,6 +75,8 @@ export interface StorageProvider {
   getOurDays(year: number): Promise<OurDay[] | null>;
   /** The picture of a person, or null without one. */
   getAvatar(year: number, id: string): Promise<Blob | null>;
+  /** The picture of a cat that walks over the page, or null without one. */
+  getPet(year: number, id: string): Promise<Blob | null>;
   /** The day that already holds this photo, if any. */
   findPhoto(year: number, id: string): Promise<DateKey | null>;
   /** Looks for changes made elsewhere. Resolves to true when cached months and days are out of date. */

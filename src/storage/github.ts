@@ -3,6 +3,7 @@ import { fromUtf8, gitBlobSha, toBase64, utf8 } from "../lib/bytes.ts";
 import { type DateKey, dateKey, pad, yearOf } from "../lib/dates.ts";
 import { mergeDay, mergePlans } from "../lib/merge.ts";
 import { isPlan, type Plan, type PlansEdit, sortPlans } from "../lib/plans.ts";
+import { petPath } from "../lib/pets.ts";
 import type { OurDay } from "../lib/holidays.ts";
 import type { Cache } from "./cache.ts";
 import { AppError } from "./errors.ts";
@@ -278,6 +279,11 @@ export class GitHubStorageProvider implements StorageProvider {
     return bytes && new Blob([bytes], { type: "image/jpeg" });
   }
 
+  async getPet(year: number, id: string): Promise<Blob | null> {
+    const bytes = await this.read(await this.repo(year), petPath(id));
+    return bytes && new Blob([bytes], { type: "image/png" });
+  }
+
   async getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob> {
     const repo = await this.repo(yearOf(date));
     const file = size === "thumb" ? photo.thumb : size === "preview" ? (photo.preview ?? photo.original) : photo.original;
@@ -300,7 +306,7 @@ export class GitHubStorageProvider implements StorageProvider {
     await this.repo(year);
     await this.checks.get(year);
     const repo = await this.repo(year);
-    return [...repo.files].filter(([path]) => !/\/(thumbs|previews)\//.test(path)).map(([path, { size }]) => ({
+    return [...repo.files].filter(([path]) => !/^pets\/|\/(thumbs|previews)\//.test(path)).map(([path, { size }]) => ({
       path, size, read: async () => new Blob([(await this.read(repo, path, false))!]),
     }));
   }

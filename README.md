@@ -87,6 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
+- Bé mèo đi dạo ở cuối màn hình: có 7 bé, chọn hoặc tắt trong Cài đặt, kéo đi chỗ khác được. Hình của [emptyboat](https://emptyboat.itch.io/fantasy-tavern-catgirl-maid-npc-pack-7-characters-4-directions), để trong repo riêng tư (`pets/`) vì tác giả không cho chia sẻ lại file rời.
 - Nút chuông "Có gì mới": người kia thêm hình, viết nhật ký, đặt tiêu đề hay bình luận thì hiện số, danh sách để bấm vào xem, và chữ "Mới" trên ngày đó. Xem rồi thì tự hết.
 - Sửa lỗi mở hình của tháng có nhiều hình thì hình bị dời ra khỏi màn hình.
 - Đầu trang xếp như thiệp cưới: tên hai đứa ở giữa, dưới là số ngày từ ngày đầu, mỗi bên là hình của một người với giờ ở nơi người đó. Tháng và năm nằm một dòng trên lịch; hai đầu hàng tháng là năm trước và năm sau. Chọn lịch theo giờ nước nào ở ngay trên các thứ. Dưới hình chỉ còn tiêu đề và ngày của chính hình đó; câu của ngày dời sang cột phải. Các nút không còn hộp nền, nền trang giữ màu thật của hình.

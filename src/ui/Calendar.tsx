@@ -13,6 +13,7 @@ import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { MonthPane } from "./MonthPane.tsx";
 import { NewsBell } from "./NewsBell.tsx";
+import { Pet } from "./Pet.tsx";
 import { Poster, Quote } from "./Poster.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
 import { ClockSwitch, DaySheet, usePlans, type Whose, WhoseFilter } from "./Plans.tsx";
@@ -284,6 +285,7 @@ export function Calendar({ library, onForget }: Props) {
       {sheet && <DaySheet key={sheet} library={library} date={sheet} onAddPhotos={() => { setSheet(null); add(sheet); }} onClose={() => setSheet(null)} />}
       {choosing && index && index.days.length > 0 && <SelectPhotos library={library} index={index} title={t(`Photos of ${monthName(month)}`, `Hình tháng ${month}`)} first={choosing.first} onDelete={remove} onClose={() => setChoosing(null)} />}
       {adding && <AddPhotos library={library} day={adding.day} incoming={adding.incoming} onClose={() => setAdding(null)} onSaved={showSaved} />}
+      {settings.pet && <Pet key={settings.pet} library={library} id={settings.pet} />}
       {dragging && !adding && <div className="toast">{t("Drop on a day to add to it. Drop anywhere else to sort the photos by the date they were taken.", "Thả vào một ô để thêm vào ngày đó. Thả ra ngoài ô để app tự xếp theo ngày chụp.")}</div>}
       <div className="toast" role="status">{exporting || (library.deletingCount > 0 ? `${t("Deleting", "Đang xóa")} ${photoCount(library.deletingCount)}…` : fresh.text)}</div>
     </div>
