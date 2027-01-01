@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Library } from "../library.ts";
 import { type Choices as MuscleChoices, isMuscle } from "../lib/muscles.ts";
+import { USUAL_TARGET } from "../lib/progress.ts";
 import { KG_PER_LB, type BarWeights, readExports, type TrainingLog, USUAL_BARS } from "../lib/workouts.ts";
 import { type AppError, toAppError } from "../storage/errors.ts";
 import { lang } from "../lib/lang.ts";
@@ -60,15 +61,15 @@ export function useWorkouts(library: Library): { log?: TrainingLog; problem?: Ap
 }
 
 export type Unit = "kg" | "lb";
-interface Choices { unit: Unit; bars: BarWeights; muscles: MuscleChoices }
+interface Choices { unit: Unit; bars: BarWeights; muscles: MuscleChoices; target: number }
 const KEY = "memories.workout";
 export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
   const [choices, set] = useState<Choices>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-      return { unit: saved.unit === "lb" ? "lb" : "kg", bars: { ...USUAL_BARS, ...saved.bars }, muscles: Object.fromEntries(Object.entries(saved.muscles ?? {}).filter((e): e is [string, MuscleChoices[string]] => isMuscle(e[1]))) };
+      return { unit: saved.unit === "lb" ? "lb" : "kg", bars: { ...USUAL_BARS, ...saved.bars }, muscles: Object.fromEntries(Object.entries(saved.muscles ?? {}).filter((e): e is [string, MuscleChoices[string]] => isMuscle(e[1]))), target: saved.target >= 1 && saved.target <= 40 ? saved.target : USUAL_TARGET };
     } catch {
-      return { unit: "kg", bars: USUAL_BARS, muscles: {} };
+      return { unit: "kg", bars: USUAL_BARS, muscles: {}, target: USUAL_TARGET };
     }
   });
   return [choices, (change) => set((old) => {

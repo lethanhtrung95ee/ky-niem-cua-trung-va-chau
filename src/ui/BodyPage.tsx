@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import back from "../assets/body-back.webp";
 import front from "../assets/body-front.webp";
 import shapes from "../assets/body-shapes.json";
 import { type DateKey, formatDate, today as todayKey } from "../lib/dates.ts";
 import { t } from "../lib/lang.ts";
 import { type Choices, factsOf, isMuscle, type Muscle, MUSCLES, muscleName, unknownIn } from "../lib/muscles.ts";
+import { needsOf, trendOf } from "../lib/progress.ts";
 import { type BarWeights, type TrainingLog } from "../lib/workouts.ts";
+import { NeedFacts, NeedGroups, type Tone, TrendFacts, TrendGroups } from "./BodyModes.tsx";
 import { formatNumber, inUnit, type Unit } from "./useWorkouts.ts";
 
 interface Props {
@@ -16,22 +18,35 @@ interface Props {
   onMuscles: (muscles: Choices) => void;
   onExercise: (name: string) => void;
 }
+type Mode = "numbers" | "trend" | "next";
+const MODES: [Mode, string][] = [["numbers", t("Weights", "Mức tạ")], ["trend", t("Trend", "Xu hướng")], ["next", t("What next", "Nên tập gì")]];
 
 const ago = (days: number) => (days <= 0 ? t("today", "hôm nay") : days === 1 ? t("yesterday", "hôm qua") : t(`${days} days ago`, `cách đây ${days} ngày`));
 const reps = (n: number) => `${formatNumber(n)} reps`;
 
 /** The body from the front and from the back. A muscle that is picked tells what it has lifted. */
-export default function BodyPage({ log, bars, unit, muscles, onMuscles, onExercise }: Props) {
+export default function BodyPage({ target, onTarget, ...props }: Props & { target: number; onTarget: (sets: number) => void }) {
+  const { log, bars, muscles, onMuscles, onExercise } = props, today: DateKey = todayKey();
+  const [mode, setMode] = useState<Mode>("numbers");
   const [picked, setPicked] = useState<Muscle>();
   const [over, setOver] = useState<Muscle>();
+  const trends = useMemo(() => new Map(MUSCLES.map((m) => [m, trendOf(log, m, bars, today, muscles)])), [log, bars, today, muscles]);
+  const needs = useMemo(() => needsOf(log, today, target), [log, today, target]);
+  const need = (m: Muscle) => needs.find((n) => n.muscle === m)!;
+  const toneOf = (m: Muscle): Tone => {
+    const state = need(m).state;
+    return mode === "trend" ? trends.get(m)!.direction ?? "" : mode === "next" && state !== "minor" ? state : "";
+  };
+  const pick = { picked, onPick: setPicked, onOver: setOver };
   const figure = (name: string, picture: string, parts: Partial<Record<Muscle, string>>) => (
     <figure>
-      <svg viewBox="0 0 720 1560" role="group" aria-label={name}>
+      <svg className={mode} viewBox="0 0 720 1560" role="group" aria-label={name}>
         <image href={picture} width="720" height="1560" />
         {(Object.entries(parts) as [string, string][]).map(([muscle, shape]) => isMuscle(muscle) && (
-          <path key={muscle} d={shape} className={`${picked === muscle ? "on" : ""} ${over === muscle ? "over" : ""}`}
+          <path key={muscle} d={shape} className={`${toneOf(muscle)} ${picked === muscle ? "on" : ""} ${over === muscle ? "over" : ""}`}
             onClick={() => setPicked(muscle)} onPointerEnter={(e) => e.pointerType === "mouse" && setOver(muscle)} onPointerLeave={() => setOver(undefined)} />
         ))}
+        {mode !== "numbers" && picked && parts[picked] && <path className="outline" d={parts[picked]} />}
       </svg>
       <figcaption>{name}</figcaption>
     </figure>
@@ -40,16 +55,21 @@ export default function BodyPage({ log, bars, unit, muscles, onMuscles, onExerci
   return (
     <div className="body-page">
       <div className="body-figures">
+        <div className="clocks body-modes" role="group" aria-label={t("Show", "Xem")}>
+          {MODES.map(([m, name]) => <button key={m} className={mode === m ? "on" : ""} aria-pressed={mode === m} onClick={() => setMode(m)}>{name}</button>)}
+        </div>
         <p className="body-name" aria-hidden="true">{shown ? muscleName(shown) : t("Pick a muscle", "Bấm vào một nhóm cơ")}</p>
         {figure(t("Front", "Mặt trước"), front, shapes.front)}
         {figure(t("Back", "Mặt sau"), back, shapes.back)}
       </div>
       <div className="body-side">
-        {picked && <Facts key={picked} log={log} muscle={picked} bars={bars} unit={unit} muscles={muscles} onMuscles={onMuscles} onExercise={onExercise} />}
-        <div className="body-list" role="group" aria-label={t("Muscles", "Các nhóm cơ")}>
+        {picked && (mode === "numbers" ? <Facts key={picked} muscle={picked} {...props} /> : mode === "trend" ? <TrendFacts muscle={picked} trend={trends.get(picked)!} onExercise={onExercise} /> : <NeedFacts log={log} need={need(picked)} target={target} today={today} />)}
+        {mode === "trend" && <TrendGroups trends={trends} {...pick} />}
+        {mode === "next" && <NeedGroups log={log} needs={needs} target={target} onTarget={onTarget} today={today} {...pick} />}
+        {mode === "numbers" && <div className="body-list" role="group" aria-label={t("Muscles", "Các nhóm cơ")}>
           {MUSCLES.map((m) => <button key={m} className={picked === m ? "on" : ""} aria-pressed={picked === m} onClick={() => setPicked(m)} onPointerEnter={(e) => e.pointerType === "mouse" && setOver(m)} onPointerLeave={() => setOver(undefined)}>{muscleName(m)}</button>)}
-        </div>
-        {unknown.length > 0 && <div className="body-facts">
+        </div>}
+        {mode !== "next" && unknown.length > 0 && <div className="body-facts">
           <p className="muted">{t("Exercises without a muscle yet:", "Bài chưa biết tập cơ nào:")}</p>
           <Exercises names={unknown} muscles={muscles} onMuscles={onMuscles} />
         </div>}

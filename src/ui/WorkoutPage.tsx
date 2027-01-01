@@ -21,7 +21,7 @@ const BARS: [Bar, string][] = [
 
 export function WorkoutPage({ library, view, onView }: { library: Library; view: WorkoutView; onView: (view: WorkoutView) => void }) {
   const { log, problem, busy, look } = useWorkouts(library);
-  const [{ unit, bars, muscles }, choose] = useChoices();
+  const [{ unit, bars, muscles, target }, choose] = useChoices();
   const today = todayKey();
   const latest = log?.workouts.at(-1);
   const [week, setWeek] = useState<DateKey>();
@@ -53,7 +53,7 @@ export function WorkoutPage({ library, view, onView }: { library: Library; view:
       {problem && (problem.kind === "missing-repo" ? <NoAccess onRetry={look} /> : <div className="notice" role="alert"><p>{problem.message}</p><button className="button outline" onClick={look}>{t("Try again", "Thử lại")}</button></div>)}
       {!log && !problem && <p className="workout-empty">{t("Reading your training…", "Đang đọc dữ liệu tập…")}</p>}
       {log && !latest && !problem && !busy && <p className="workout-empty">{t("No workouts yet. Send an export from MacroFactor with the Shortcut and it shows up here.", "Chưa có buổi tập nào. Gửi file export từ MacroFactor bằng Shortcut là hiện ở đây.")}</p>}
-      {log && latest && view === "body" && <Suspense fallback={<p className="workout-empty">{t("Opening…", "Đang mở…")}</p>}><BodyPage log={log} bars={bars} unit={unit} muscles={muscles} onMuscles={(next) => choose({ muscles: next })} onExercise={setExercise} /></Suspense>}
+      {log && latest && view === "body" && <Suspense fallback={<p className="workout-empty">{t("Opening…", "Đang mở…")}</p>}><BodyPage log={log} bars={bars} unit={unit} muscles={muscles} onMuscles={(next) => choose({ muscles: next })} target={target} onTarget={(next) => choose({ target: next })} onExercise={setExercise} /></Suspense>}
       {log && latest && view === "workout" && <>
         <WeekHead log={log} monday={monday} workouts={inWeek} onWeek={goWeek} last={weekOf(today > latest.date ? today : latest.date)} first={weekOf(first!)} />
         <div className="week-days">
