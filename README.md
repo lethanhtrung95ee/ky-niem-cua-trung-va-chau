@@ -87,7 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
-- Chọn xem lịch theo giờ Mỹ hay giờ Việt Nam ở góc trên. Hôm nay, ngày và giờ của mọi việc đổi theo, tính cả daylight saving. Khi ghi việc thì chọn luôn giờ đó là giờ nước nào. Việc kéo qua nửa đêm hiện ở cả hai ngày.
+- Chọn xem lịch theo giờ Mỹ hay giờ Việt Nam ở góc trên. Hôm nay, ngày và giờ của mọi việc đổi theo, tính cả daylight saving. Việc cả ngày cũng dời một ngày. Khi ghi việc thì chọn luôn giờ đó là giờ nước nào. Việc kéo qua nửa đêm hiện ở cả hai ngày.
 
 **30/12/2026**
 

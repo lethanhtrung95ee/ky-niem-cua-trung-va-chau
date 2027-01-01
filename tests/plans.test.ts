@@ -49,7 +49,12 @@ it("shows a plan on either clock, daylight saving time included", () => {
   }
   expect(on(vn("2027-01-02", "11:00", "15:00"), "America/Chicago")).toEqual(["2027-01-01", "22:00", "02:00", true]);
   expect(on(plan("a", { date: "2027-01-02", time: "22:00", end: "02:00", zone: "America/Chicago" }), VIETNAM)).toEqual(["2027-01-03", "11:00", "15:00", false]);
-  expect(on(plan("a", { date: "2027-01-02" }), "America/Chicago")).toEqual(["2027-01-02", undefined, undefined, false]); // the whole day
+  // A whole day moves by one, in winter and summer, and comes back to where it was.
+  for (const us of ["America/New_York", "America/Chicago", "America/Los_Angeles"]) for (const [there, here] of [["2027-01-01", "2027-01-02"], ["2027-06-30", "2027-07-01"]]) {
+    expect(on(plan("a", { date: there, zone: us }), VIETNAM)).toEqual([here, undefined, undefined, false]);
+    expect(on(plan("a", { date: here, zone: VIETNAM }), us)).toEqual([there, undefined, undefined, false]);
+  }
+  expect(on(plan("a", { date: "2027-01-01", zone: "America/Los_Angeles" }), "America/New_York")[0]).toBe("2027-01-01");
   expect(on(plan("a", { date: "2027-01-02", time: "09:00" }), "America/Chicago").slice(0, 2)).toEqual(["2027-01-01", "20:00"]); // an older plan without a zone
   expect(nowIn(VIETNAM, Date.parse("2027-01-01T17:30:00Z"))).toEqual({ date: "2027-01-02", time: "00:30" });
 });

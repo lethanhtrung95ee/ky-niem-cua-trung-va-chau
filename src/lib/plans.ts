@@ -48,12 +48,16 @@ export interface Shown extends Plan {
   overnight: boolean; // ends the next day
 }
 
-/** The plan on a clock in `zone`. A plan for the whole day keeps its date everywhere. `home` is where an older plan without a zone was meant. */
+/** The plan on a clock in `zone`. A whole day in the US is mostly the next day in Vietnam, and the other way round the day before, so those move by a day. `home` is where an older plan without a zone was meant. */
 export function shownIn(plan: Plan, zone: string, home: string): Shown {
   const { date, time, end, zone: own = home } = plan, overnight = !!time && !!end && end <= time;
   const same = { ...plan, source: plan, overnight };
-  if (!time || own === zone) return same;
+  if (own === zone) return same;
   try {
+    if (!time) {
+      const noon = `${date}T12:00`, ahead = asUtc(clockIn(momentOf(noon, own), zone)) - asUtc(noon);
+      return { ...same, zone, date: addDays(date, Math.abs(ahead) > 6 * 36e5 ? Math.sign(ahead) : 0) };
+    }
     const from = clockIn(momentOf(`${date}T${time}`, own), zone), to = end && clockIn(momentOf(`${addDays(date, overnight ? 1 : 0)}T${end}`, own), zone);
     return { ...same, zone, date: from.slice(0, 10), time: from.slice(11), ...(to && { end: to.slice(11) }), overnight: !!to && to.slice(0, 10) > from.slice(0, 10) };
   } catch {

@@ -108,7 +108,8 @@ function PlanDialog({ library, draft, onClose }: { library: Library; draft: Draf
   const empty = !!time && end === time, overnight = !!time && !!end && end < time;
   const ready = !!text && !!person && isDateKey(date) && !empty;
   const zone = zones[clock];
-  const there = isDateKey(date) ? otherTime({ ...plan, zone } as Plan, clock, zones) : "";
+  const other = CLOCKS.find((c) => c.id !== clock)!;
+  const there = !isDateKey(date) ? "" : time ? otherTime({ ...plan, zone } as Plan, clock, zones) : `${other.short} ${formatLong(shownIn({ ...plan, zone } as Plan, zones[other.id], zone).date)}`;
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -149,11 +150,11 @@ function PlanDialog({ library, draft, onClose }: { library: Library; draft: Draf
           <label>{t("From", "Từ")}<input className="field" type="time" value={time ?? ""} disabled={busy} onChange={(e) => set({ time: e.target.value || undefined })} /></label>
           <label>{t("To", "Đến")}<input className="field" type="time" value={(time && end) ?? ""} disabled={busy || !time} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
         </div>
-        {time && <div className="frame segments plan-clock" role="group" aria-label={t("Which clock the times are on", "Giờ này là giờ nước nào")}>
+        <div className="frame segments plan-clock" role="group" aria-label={t("Which country the day and times are for", "Ngày giờ này là của nước nào")}>
           {CLOCKS.map((c) => <button key={c.id} type="button" className={clock === c.id ? "on" : ""} aria-pressed={clock === c.id} disabled={busy} onClick={() => { setClock(c.id); setDirty(true); }}>{c.name}</button>)}
-        </div>}
+        </div>
         <p className="muted small">{empty ? <span className="error">{t("The start and the end are the same.", "Giờ bắt đầu và kết thúc đang giống nhau.")}</span>
-          : !time ? t("Without a time it is an all-day plan, on this date in both countries.", "Không chọn giờ thì là việc cả ngày, ghi đúng ngày này ở cả hai nước.")
+          : !time ? <>{t("Without a time it is an all-day plan.", "Không chọn giờ thì là việc cả ngày.")}{there && ` ${t("It shows as", "Bên kia hiện là")} ${there}.`}</>
           : <>{there && `${t("That is", "Lúc đó là")} ${there}.`}{overnight && ` ${t("Ends the next day.", "Kết thúc vào hôm sau.")}`}</>}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="dialog-end">
