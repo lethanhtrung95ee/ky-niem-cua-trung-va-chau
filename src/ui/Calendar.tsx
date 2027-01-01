@@ -21,6 +21,9 @@ import { SelectPhotos } from "./SelectPhotos.tsx";
 import { useFileDrop } from "./useFileDrop.ts";
 import { lookBack, type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
 import { YearView } from "./YearView.tsx";
+import { WorkoutPage } from "./WorkoutPage.tsx";
+import { useWorkoutPage } from "./useWorkouts.ts";
+import { useProfile } from "../lib/profile.ts";
 import { hueOfImage } from "../lib/tone.ts";
 import { APP_NAME, lang, photoCount, t } from "../lib/lang.ts";
 
@@ -48,6 +51,8 @@ export function Calendar({ library, onForget }: Props) {
     await library.personal.put("own-wallpaper", new Uint8Array(await file.arrayBuffer()));
   };
   const { year, month } = view;
+  const mine = useProfile()?.id === "trung"; // the training is only his
+  const [training, setTraining] = useWorkoutPage();
 
   const index = library.month(year, month);
   const missing = library.missingYears.has(year);
@@ -199,7 +204,7 @@ export function Calendar({ library, onForget }: Props) {
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.("input, textarea")) return;
-      if (document.querySelector("dialog[open]:not(.viewer), :popover-open")) return;
+      if (training || document.querySelector("dialog[open]:not(.viewer), :popover-open")) return;
       const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
       if (step) {
         e.preventDefault();
@@ -255,6 +260,7 @@ export function Calendar({ library, onForget }: Props) {
     else setSheet(d);
   };
 
+  if (training && mine) return <><FadeImage className="ambient" url={tint} look="soft" /><WorkoutPage library={library} onClose={() => setTraining(false)} /></>;
   return (
     <div className={`app ${view.mode}`}>
       <FadeImage className="ambient" url={tint} look="soft" />
@@ -262,6 +268,7 @@ export function Calendar({ library, onForget }: Props) {
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday} choices={<><WhoseFilter library={library} whose={whose} onChange={setWhose} /><ClockSwitch /></>}>
+          {mine && <button className="button workout-button" aria-label="Workout" onClick={() => mayLeave() && setTraining(true)}><Icon name="dumbbell" /><span>Workout</span></button>}
           <NewsBell library={library} onOpen={openNews} />
           <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>

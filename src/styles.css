@@ -634,3 +634,138 @@ body:has(dialog[open]) .pet { visibility: hidden; }
   .draft-fields > .field { flex: 1 1 130px; width: auto; min-width: 0; }
   .draft-photos { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Training: a page of its own, on the same ground */
+.workout-button { display: inline-flex; align-items: center; gap: 7px; }
+.workout { --push: #e76624; --pull: #338ced; --legs: #00a888; --other: #9887ef; --kind: var(--other); min-height: 100dvh; max-width: 1560px; margin: 0 auto; padding: 20px 36px 28px; }
+.workout .push { --kind: var(--push); } .workout .pull { --kind: var(--pull); } .workout .legs { --kind: var(--legs); } .workout .other { --kind: var(--other); }
+.workout-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.workout-top .back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-left: -12px; }
+.workout-tools { display: flex; align-items: center; justify-content: flex-end; gap: 20px; }
+.workout > .notice { margin-top: 20px; }
+.workout-empty { padding: 48px 0; color: var(--dim); text-align: center; text-wrap: balance; }
+.workout-source { margin-top: 32px; color: var(--dim); font-size: 15px; }
+
+.week-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; margin: 30px 0 16px; }
+.week-name { display: flex; align-items: center; gap: 6px; margin-left: -8px; }
+.week-name h2 { min-width: 190px; font-size: 32px; font-weight: 500; line-height: 1.2; text-align: center; white-space: nowrap; }
+.arrow:disabled { opacity: .25; cursor: default; }
+.week-head dl { display: flex; flex-wrap: wrap; gap: 10px 40px; margin: 0; }
+.week-head dt { color: var(--dim); font-size: 15px; }
+.week-head dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.week-head small { color: var(--dim); font-size: 14px; }
+
+.week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.week-day { display: flex; flex-direction: column; min-width: 0; min-height: 138px; padding: 12px 14px; border-radius: var(--medium); background: color-mix(in srgb, var(--kind) 30%, var(--ground)); transition: background-color .15s, transform .16s var(--out); }
+button.week-day:hover { background: color-mix(in srgb, var(--kind) 42%, var(--ground)); }
+button.week-day:active { transform: scale(.98); }
+.week-day.on { background: color-mix(in srgb, var(--kind) 62%, var(--ground)); box-shadow: 0 0 0 2px var(--text); }
+.week-day.rest { padding: 12px 6px; border-top: 1px solid var(--frame); border-radius: 0; background: none; color: var(--dim); }
+.week-date { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.week-date b { font: 700 28px/1.1 var(--display); font-variant-numeric: lining-nums; }
+.week-day.now .week-date b { padding: 0 7px; border-radius: var(--small); background: var(--accent); color: #17181b; }
+.week-day strong { margin-top: auto; font: 700 23px/1.2 var(--display); }
+.week-day small { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 15px; }
+.week-day.rest small { margin-top: auto; }
+
+.workout-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 340px); gap: 56px; margin-top: 34px; }
+.workout-body aside { display: grid; align-content: start; gap: 34px; }
+.workout-body aside h2 { font-size: 23px; line-height: 1.3; }
+.session + .session { margin-top: 40px; }
+.session-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+.session-head h2 { font-size: 32px; line-height: 1.2; }
+.session-head p { color: var(--dim); }
+.ladder-key { display: flex; align-items: center; gap: 7px; margin-left: auto; font-size: 15px; }
+.ladder-key i { width: 11px; height: 11px; border-radius: 3px; background: var(--kind); }
+.ladder-key .bar { margin-left: 9px; }
+.session .bar { background: #ffffff59; }
+.exercises { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 30px 36px; margin-top: 18px; }
+.exercise { display: flex; flex-direction: column; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.exercise h3 { font-size: 18px; line-height: 1.3; }
+.exercise h3 button { font-weight: 700; }
+.exercise h3 button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.exercise h3 .icon { width: 13px; height: 13px; margin-left: 5px; opacity: .65; }
+.exercise > p { display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 1.45em; margin-bottom: auto; color: var(--dim); font-size: 15px; }
+.exercise .up { color: #7ddc80; } .exercise .down { color: var(--dim); }
+.ladder { display: flex; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ladder li { flex: 0 1 64px; min-width: 0; text-align: center; line-height: 1.25; }
+.ladder-space { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 112px; padding-top: 22px; }
+/* The number stands in the space above: it must not press the bar down, or the heights no longer compare. */
+.ladder-space b, .weeks b { flex: none; }
+.ladder-space b { margin-bottom: 3px; font-size: 16px; line-height: 18px; }
+.ladder-bar { display: flex; flex: none; flex-direction: column; gap: 2px; width: 24px; min-height: 2px; }
+.ladder-bar i { flex: 1 1 0; min-height: 2px; background: var(--kind); }
+.ladder-bar i:first-child { border-radius: 4px 4px 0 0; }
+.ladder .reps { display: block; padding-top: 5px; border-top: 1px solid var(--frame); font-weight: 700; }
+.ladder small { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.ladder .warm { opacity: .55; }
+
+.weeks { display: flex; align-items: stretch; gap: 2px; height: 120px; margin-top: 10px; border-bottom: 1px solid var(--frame); }
+.weeks button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; max-width: 40px; padding-top: 22px; }
+.weeks i { flex: none; width: min(18px, 80%); border-radius: 4px 4px 0 0; background: #ffffff59; transition: background-color .15s; }
+.weeks button:hover i { background: #ffffff8c; }
+.weeks .on i { background: var(--accent); }
+.weeks b { font-size: 14px; line-height: 20px; }
+.weeks-ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--dim); font-size: 14px; }
+.muscles { display: grid; gap: 7px; margin: 14px 0 12px; padding: 0; list-style: none; }
+.muscles li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 34px; align-items: center; gap: 10px; line-height: 1.3; }
+.muscles i { display: block; }
+.muscles i b { display: block; height: 12px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.muscles em { font-style: normal; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; text-align: right; }
+
+.bars label { display: grid; grid-template-columns: minmax(0, 1fr) 92px 22px; align-items: center; gap: 10px; margin: 14px 0; }
+.bars label span { display: grid; line-height: 1.3; }
+.bars small { color: var(--dim); font-size: 14px; }
+.bars p { font-size: 15px; }
+.bars .link { margin-top: 10px; }
+.dialog.history { width: min(680px, 94vw); }
+.history h2 { padding-right: 48px; }
+.history .close { top: 18px; right: 18px; }
+.history > p { margin-top: 8px; }
+.progress { margin: 18px 0 0; }
+.progress figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--dim); }
+.progress figcaption b { color: var(--text); font-size: 20px; white-space: nowrap; }
+.progress figcaption small { margin-left: 8px; color: var(--dim); font-size: 15px; font-weight: 500; }
+.progress svg { display: block; width: 100%; margin-top: 6px; overflow: visible; touch-action: pan-y; }
+.progress text { fill: var(--dim); font-size: 14px; font-variant-numeric: lining-nums tabular-nums; }
+.progress .rule { stroke: var(--line); } .progress .cross { stroke: var(--dim); }
+.progress polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.progress circle { fill: var(--accent); stroke: var(--solid); stroke-width: 2; }
+.history table { width: 100%; margin-top: 18px; border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.history th { color: var(--dim); font-size: 15px; font-weight: 600; text-align: left; }
+.history :is(th, td) { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.history td small { display: block; color: var(--dim); font-size: 14px; }
+.history td:nth-child(2) { font-weight: 700; white-space: nowrap; }
+
+@media (max-width: 1000px) {
+  .workout { padding-inline: 20px; }
+  .workout-body { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .week-day { padding: 10px; }
+  .week-day strong { font-size: 19px; }
+  .week-date { flex-direction: column; gap: 0; }
+}
+@media (max-width: 820px) {
+  .workout { padding: 10px 14px 20px; }
+  .toolbar .workout-button { justify-content: center; width: 38px; height: 38px; padding: 0; }
+  .workout-button span { display: none; }
+  .workout-top { grid-template-columns: auto 1fr; }
+  .workout-top h1 { grid-row: 2; grid-column: 1 / -1; }
+  .workout-tools { gap: 14px; }
+  .week-head { margin-top: 14px; }
+  .week-name h2 { min-width: 160px; font-size: 26px; }
+  .week-head dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; width: 100%; }
+  .week-head dd { font-size: 22px; }
+  /* A line for each day */
+  .week-days { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .week-day { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; }
+  .week-day.rest { min-height: 38px; padding: 4px 12px; }
+  .week-date { flex-direction: row; gap: 8px; font-size: 14px; }
+  .week-date b { font-size: 22px; }
+  .week-day strong { margin: 0; }
+  .week-day small, .week-day.rest small { flex-direction: column; margin: 0; font-size: 13px; line-height: 1.25; text-align: right; }
+  .week-day.rest small { grid-column: 3; }
+  .exercises { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .ladder-key { margin-left: 0; }
+  .progress text { font-size: 22px; } /* the drawing is shrunk to half its size here */
+  .history td:nth-child(3) { font-size: 15px; }
+}

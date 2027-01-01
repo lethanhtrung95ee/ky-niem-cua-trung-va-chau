@@ -6,6 +6,7 @@ const hub = new FakeGitHub();
 hub.create("memories-2026", { empty: true });
 hub.create("memories-2025");
 hub.create("memories-2027");
+hub.create("fitness-data");
 let failBlobs = 0;
 
 createServer(async (req, res) => {

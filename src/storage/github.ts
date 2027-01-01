@@ -5,6 +5,7 @@ import { mergeDay, mergePlans } from "../lib/merge.ts";
 import { isPlan, type Plan, type PlansEdit, sortPlans } from "../lib/plans.ts";
 import { petPath } from "../lib/pets.ts";
 import type { OurDay } from "../lib/holidays.ts";
+import type { ExportedFile } from "../lib/workouts.ts";
 import type { Cache } from "./cache.ts";
 import { AppError } from "./errors.ts";
 import { avatarPath, type Day, type DayEdit, dayFolder, type DaySummary, type ExportFile, type MonthIndex, type NewFile, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider, summarize, upgradeDay } from "./types.ts";
@@ -13,6 +14,8 @@ export const API = import.meta.env?.VITE_API_BASE ?? "https://api.github.com";
 
 /** Each year lives in its own repository. */
 export const repoForYear = (year: number) => `memories-${year}`;
+/** Training is in a repository of its own, and only read here. A Shortcut on the phone puts the files there. */
+export const FITNESS_REPO = "fitness-data";
 export const repoForDate = (date: DateKey) => repoForYear(yearOf(date));
 
 interface Entry { sha: string; size: number }
@@ -85,8 +88,8 @@ export class GitHubStorageProvider implements StorageProvider {
   // --- Requests ---
 
   /** Statuses listed in `expect` are returned to the caller; other failures throw. */
-  private async request(year: number, path: string, init: { method?: string; body?: unknown; raw?: boolean; etag?: string | null; expect?: number[]; graphql?: boolean } = {}): Promise<Response> {
-    const { method = "GET", body, raw, etag, expect = [], graphql } = init;
+  private async request(year: number, path: string, init: { method?: string; body?: unknown; raw?: boolean; etag?: string | null; expect?: number[]; graphql?: boolean; repo?: string } = {}): Promise<Response> {
+    const { method = "GET", body, raw, etag, expect = [], graphql, repo = repoForYear(year) } = init;
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.options.token}`,
       Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
@@ -97,7 +100,7 @@ export class GitHubStorageProvider implements StorageProvider {
     let response: Response;
     try {
       // no-store: the browser would otherwise reuse an answer for a minute and hide new commits
-      response = await this.options.fetch(graphql ? `${API}/graphql` : `${API}/repos/${this.options.owner}/${repoForYear(year)}${path}`, {
+      response = await this.options.fetch(graphql ? `${API}/graphql` : `${API}/repos/${this.options.owner}/${repo}${path}`, {
         method, headers, cache: "no-store", body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(body ? 300_000 : 60_000),
       });
     } catch {
@@ -309,6 +312,40 @@ export class GitHubStorageProvider implements StorageProvider {
     return [...repo.files].filter(([path]) => !/^pets\/|\/(thumbs|previews)\//.test(path)).map(([path, { size }]) => ({
       path, size, read: async () => new Blob([(await this.read(repo, path, false))!]),
     }));
+  }
+
+  // --- Training ---
+
+  async getWorkoutFiles(saved = false): Promise<ExportedFile[] | null> {
+    const LIST = "fitness:files", { cache } = this.options;
+    const from = (path: string, more: { raw?: boolean; expect?: number[] } = {}) => this.patiently(() => this.request(0, path, { repo: FITNESS_REPO, ...more }));
+    let files: { name: string; sha: string }[];
+    if (saved) {
+      const list = await cache.get(LIST);
+      if (!list) return null;
+      files = JSON.parse(fromUtf8(list));
+    } else {
+      const answer = await from("/git/trees/HEAD?recursive=1", { expect: [404, 409] });
+      if (answer.status === 404) throw new AppError("missing-repo", t(`The token has no access to ${FITNESS_REPO}.`, `Token chưa được cấp quyền vào repo ${FITNESS_REPO}.`));
+      const items: { path: string; type: string; sha: string; size: number }[] = answer.status === 409 ? [] : (await answer.json()).tree;
+      files = items.filter((i) => i.type === "blob" && i.size > 0 && /^inbox\/[^/]+\.xlsx$/i.test(i.path)).map((i) => ({ name: i.path.slice(6), sha: i.sha }));
+    }
+    const out: ExportedFile[] = [], todo = [...files];
+    const worker = async () => {
+      for (let file = todo.pop(); file; file = todo.pop()) {
+        const { name, sha } = file;
+        let bytes = await cache.get(sha);
+        if (!bytes && saved) continue;
+        if (!bytes) {
+          bytes = new Uint8Array(await (await from(`/git/blobs/${sha}`, { raw: true })).arrayBuffer().catch(() => { throw offlineError(); }));
+          await cache.put(sha, bytes);
+        }
+        out.push({ name, bytes });
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (!saved) await cache.put(LIST, utf8(JSON.stringify(files)));
+    return out;
   }
 
   // --- Saving ---

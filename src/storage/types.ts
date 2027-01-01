@@ -2,6 +2,7 @@ import type { DateKey } from "../lib/dates.ts";
 import type { OurDay } from "../lib/holidays.ts";
 import type { Plan, PlansEdit } from "../lib/plans.ts";
 import type { AppError } from "./errors.ts";
+import type { ExportedFile } from "../lib/workouts.ts";
 
 export interface PhotoLocation {
   lat?: number; // decimal degrees, WGS84; missing when only a name was typed
@@ -82,6 +83,8 @@ export interface StorageProvider {
   /** Looks for changes made elsewhere. Resolves to true when cached months and days are out of date. */
   refresh(year: number): Promise<boolean>;
   listForExport(year: number): Promise<ExportFile[]>;
+  /** The training exports. With `saved`, only what this browser already has: null when that is nothing. */
+  getWorkoutFiles(saved?: boolean): Promise<ExportedFile[] | null>;
   /** Called for problems that did not stop the work, such as showing saved data while offline. */
   onWarning?: (error: AppError) => void;
   /** Called when a check in the background found that a year is not as it was first shown. */

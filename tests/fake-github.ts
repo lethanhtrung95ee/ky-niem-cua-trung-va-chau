@@ -109,7 +109,7 @@ export class FakeGitHub {
     if (kind === "commits") return { status: 200, body: { tree: { sha: repo.commits.get(sha)!.tree } } };
     if (kind === "blobs") return repo.blobs.has(sha) ? { status: 200, raw: repo.blobs.get(sha) } : { status: 404, body: {} };
     if (kind === "trees") {
-      const files = repo.trees.get(repo.commits.get(sha)?.tree ?? sha)!;
+      const files = repo.trees.get(repo.commits.get(sha === "HEAD" ? head : sha)?.tree ?? sha)!;
       return { status: 200, body: { truncated: false, tree: [...files].map(([p, s]) => ({ path: p, type: "blob", sha: s, size: repo.blobs.get(s)!.length })) } };
     }
     return { status: 404, body: { message: "Not Found" } };
