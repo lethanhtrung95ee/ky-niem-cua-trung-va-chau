@@ -34,14 +34,27 @@ main { container-type: inline-size; display: flex; flex-direction: column; min-w
 .pane { display: flex; flex-direction: column; min-height: 0; padding: 20px 24px 20px 0; overflow: auto; scrollbar-width: thin; }
 /* The leaf of a wall calendar: the picture whole, and everything written stays below it */
 .poster { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 16px 0 20px 28px; container-type: inline-size; }
-.poster-frame { position: relative; flex: 0 1 auto; width: 100%; min-height: 0; aspect-ratio: 3 / 4; margin-top: 8px; overflow: hidden; border-radius: var(--medium); background: var(--track); box-shadow: 0 14px 40px #0006; }
+.poster-frame { position: relative; flex: 0 1 auto; width: 100%; min-height: 0; aspect-ratio: 3 / 4; margin-top: 16px; overflow: hidden; border-radius: var(--medium); background: var(--track); box-shadow: 0 10px 30px #0004; }
 .poster-picture, .poster-frame button { position: absolute; inset: 0; width: 100%; height: 100%; }
 .poster-frame button:focus-visible { outline-offset: -5px; }
-h1 { position: relative; margin-top: 16px; font-size: clamp(54px, 21cqi, 116px); font-weight: 700; line-height: .95; letter-spacing: -.025em; white-space: nowrap; }
+h1 { font-size: clamp(44px, 7.6cqi, 78px); font-weight: 700; line-height: 1; letter-spacing: -.025em; white-space: nowrap; }
+/* Whose calendar it is */
+.couple { display: flex; align-items: center; gap: 14px; }
+.couple-faces { display: flex; flex: none; }
+.couple-faces .avatar + .avatar { margin-left: -.9em; }
+.couple > .couple-faces .avatar { width: clamp(52px, 16cqi, 76px); height: clamp(52px, 16cqi, 76px); box-shadow: 0 0 0 3px #fff; font-size: 24px; }
+.couple-names { font: 700 clamp(31px, 10.5cqi, 54px)/1.15 var(--signature); white-space: nowrap; }
+.couple-names i { color: var(--accent); font-style: normal; }
+.couple-since { color: var(--dim); font-size: 16px; }
+.couple-since b { color: var(--text); }
+/* About the photo above it, and nothing else */
+.photo-note { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; margin-top: 10px; }
+.photo-note b { font: 600 20px/1.3 var(--display); }
+.photo-note span { color: var(--dim); font-size: 15px; }
 /* The page lies on the colours of that picture */
 .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--ground); }
 .ambient > i { position: absolute; inset: 0; animation: fade 1.6s both; }
-.ambient .blurred { inset: -140px; background-position: center; filter: blur(90px) brightness(.33) saturate(2.1); }
+.ambient .blurred { inset: -140px; background-position: center; filter: blur(46px) brightness(.38) saturate(1.6); }
 .wallpaper, .veil { position: fixed; inset: 0; z-index: -1; }
 .wallpaper { background: #465062; filter: brightness(1.08); }
 /* The picture keeps its own colours; only the strip behind the title is a little darker. */
@@ -66,7 +79,6 @@ h1 { position: relative; margin-top: 16px; font-size: clamp(54px, 21cqi, 116px);
 .add-button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px 9px 13px; background: var(--accent); color: #17181b; font-weight: 800; }
 .add-button:hover { background: #ffd368; }
 .add-button .icon { stroke-width: 3; }
-.toolbar > .button:not(.add-button) { background: var(--surface); }
 .toolbar > .button:not(.add-button):hover { background: var(--hover); }
 .toolbar > .button:disabled { display: none; }
 .round .icon { width: 22px; height: 22px; stroke-width: 2.6; }
@@ -81,22 +93,34 @@ h1 { position: relative; margin-top: 16px; font-size: clamp(54px, 21cqi, 116px);
 
 /* Header */
 .header { flex: none; margin-bottom: 12px; }
-.app-name { font: 700 27px/1.35 var(--signature); text-wrap: balance; }
-.whose { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 15px; font-weight: 700; }
-.whose button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; white-space: nowrap; }
-.whose button:has(.avatar) { padding-left: 4px; }
-.whose b { font-weight: inherit; }
+.whose { display: flex; align-items: center; gap: 4px; }
+.whose button { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 99px; color: var(--dim); font-weight: 700; white-space: nowrap; transition: background-color .15s, color .15s; }
+.whose button:hover { background: var(--hover); color: var(--text); }
+.whose button:not(.on) .avatar { opacity: .75; }
+.whose .on { background: #ffffff2b; color: var(--text); }
 .choices { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; margin-top: 14px; }
-.clocks b { opacity: .75; }
-.clocks time { font-variant-numeric: lining-nums tabular-nums; }
-:is(.day-sheet, .viewer) .clocks { margin-top: 12px; }
-.whose .avatar { width: 22px; height: 22px; font-size: 11px; }
+/* Two clocks. The bright one is what the calendar goes by. */
+.clocks { display: flex; }
+.clocks button { padding: 0 22px; border-left: 1px solid var(--frame); color: var(--dim); transition: color .15s; }
+.clocks button:first-child { padding-left: 0; border: 0; }
+.clocks button:hover { color: var(--text); }
+.clocks span { display: block; font-size: 15px; line-height: 1.3; white-space: nowrap; }
+.clocks time { display: inline-block; margin-top: 2px; border-bottom: 3px solid #0000; font: 500 34px/1.1 var(--display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.01em; }
+.clocks .on { color: var(--text); }
+.clocks .on time { border-color: var(--accent); font-weight: 700; }
+:is(.day-sheet, .viewer) .clocks { margin: 12px 0; }
+:is(.day-sheet, .viewer) .clocks time { font-size: 25px; }
+.whose .avatar { width: 36px; height: 36px; font-size: 15px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.toolbar .push { margin-left: auto; }
-.year-number { padding: 0 4px; font-size: 18px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.title { display: flex; flex: 1; flex-wrap: wrap; align-items: flex-end; gap: 0 18px; min-width: 0; }
+.title-year { display: flex; align-items: center; }
+.title-year span { font: 500 clamp(24px, 3.8cqi, 36px)/1 var(--display); font-variant-numeric: lining-nums tabular-nums; }
+.title-year .button { margin-left: 10px; padding: 5px 12px; }
+.title-year .button:disabled { visibility: hidden; }
 /* The months in a row. Those with photos stand on one of them. */
-.months { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
-.months-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; flex: 1; min-width: 0; scrollbar-width: none; }
+.months { display: flex; align-items: center; gap: 4px; margin-top: 14px; }
+.months.year .arrow { visibility: hidden; }
+.months-strip { display: grid; grid-template-columns: max-content repeat(12, minmax(0, 1fr)); gap: 4px; flex: 1; min-width: 0; scrollbar-width: none; }
 .months-strip button { position: relative; height: 46px; overflow: hidden; border-radius: 10px; color: var(--dim); font-size: 16px; font-weight: 700; text-align: center; white-space: nowrap; }
 .months-strip button:hover { background: var(--hover); color: var(--text); }
 .months-strip i { position: absolute; inset: 0; background: var(--surface) 50% 25% / cover; filter: brightness(.55); transition: filter .2s; }
@@ -105,6 +129,8 @@ h1 { position: relative; margin-top: 16px; font-size: clamp(54px, 21cqi, 116px);
 .months-strip .with-photo { color: #fff; text-shadow: var(--shade); }
 .months-strip .on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); font-weight: 800; }
 .months-strip .on i { inset: 2px; border-radius: 8px; }
+
+.months-strip .whole { margin-right: 6px; padding: 0 12px; }
 
 /* Notices */
 a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
@@ -130,7 +156,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .weekdays div { padding-left: 4px; }
 .login-card .language { justify-self: end; }
 .weekdays div:nth-child(n + 6) { color: #ffc2bb; }
-.grid { --width: calc((100cqw - 36px) / 7); flex: none; grid-auto-rows: clamp(calc(var(--width) * .62), calc((100dvh - 272px) / 6), calc(var(--width) * 1.25)); }
+.grid { --width: calc((100cqw - 36px) / 7); flex: none; grid-auto-rows: clamp(min(calc(var(--width) * .62), 84px), calc((100dvh - 330px) / 6), calc(var(--width) * 1.25)); }
 
 .cell { --red: #ffc9c2; position: relative; min-width: 0; overflow: hidden; border-top: 1px solid var(--frame); color: #fff; transition: background-color .15s; }
 .cell:hover { background: var(--hover); }
@@ -185,7 +211,8 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 /* Side pane */
 .card { position: relative; min-height: 0; overflow: auto; border-radius: var(--large); background: var(--surface); scrollbar-width: thin; }
 /* The line of the day */
-.quote { flex: none; margin: 14px 0 0; }
+.quote { flex: none; margin: auto 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.quote h3 { margin-bottom: 8px; color: var(--dim); font-size: 15px; }
 .quote blockquote { margin: 0; font: 500 21px/1.3 var(--display); text-wrap: pretty; }
 .quote p { margin-top: 4px; color: var(--dim); font-size: 16px; line-height: 1.35; text-wrap: pretty; }
 .quote figcaption { margin-top: 6px; color: var(--dim); font-size: 15px; }
@@ -491,6 +518,7 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
   .app { grid-template: auto auto / clamp(250px, 29vw, 360px) minmax(0, 1fr); align-content: start; height: auto; min-height: 100dvh; overflow: visible; }
   .poster { position: sticky; top: 0; grid-row: 1 / 3; align-self: start; height: 100dvh; }
   main { overflow: visible; }
+  .grid { grid-auto-rows: max(96px, calc((100dvh - 330px) / 6)); } /* the page scrolls here */
   .pane { padding: 0 28px 20px; overflow: visible; }
 }
 @media (hover: none) {
@@ -511,31 +539,40 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
   .app, .app.year { grid-template: none / minmax(0, 1fr); }
   /* The parts of the leaf go their own ways: the picture first, the line of the day last */
   .poster { display: contents; }
-  .app-name { order: -3; padding: 10px 14px 0; }
-  .poster-frame { order: -2; width: auto; height: 200px; aspect-ratio: auto; margin: 4px 8px 0; }
-  h1 { order: -1; margin: 10px 14px 0; font-size: 50px; }
-  .quote { order: 1; margin: 6px 14px 24px; }
+  .couple { order: -3; gap: 10px; padding: 12px 12px 0; }
+  .couple > .couple-faces .avatar { width: 46px; height: 46px; font-size: 18px; }
+  .couple-names { font-size: 28px; }
+  .couple-since { font-size: 14px; }
+  .photo-note { order: -1; margin: 6px 12px 0; }
+  .photo-note b { font-size: 17px; }
+  .poster-frame { order: -2; width: auto; height: 200px; aspect-ratio: auto; margin: 10px 8px 0; }
+  h1 { font-size: 40px; }
+  .title { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  .title-year .arrow:first-child { margin-left: -8px; }
+  .quote { margin-top: 10px; }
   main { padding: 10px 8px 14px; }
   .header { margin-bottom: 10px; }
-  .app-name { font-size: 21px; }
-  .whose > span, .whose button:has(.avatar) b { display: none; }
-  .choices { gap: 6px; margin-top: 8px; }
-  .whose button { padding: 0 9px; font-size: 13px; }
-  .whose button:has(.avatar) { padding: 0 5px; }
+  .whose b { display: none; }
+  .choices { flex-wrap: nowrap; gap: 6px; margin-top: 10px; }
+  .clocks button { padding: 0 12px; }
+  .header .clocks b { display: block; }
+  .clocks span { font-size: 13px; }
+  .clocks time { font-size: 26px; }
+  .whose { gap: 0; }
+  .whose button { padding: 4px; }
+  .whose .avatar { width: 30px; height: 30px; }
   .plan-times { grid-template-columns: 1fr 1fr; }
   .plan-times label:first-child { grid-column: 1 / -1; }
   .toolbar { gap: 8px 5px; }
   .toolbar .button { padding: 7px 10px; font-size: 15px; }
   .toolbar .round { width: 38px; height: 38px; padding: 0; }
   .toolbar .add-button { justify-content: center; gap: 0; width: 38px; height: 38px; padding: 0; font-size: 0; } /* only the plus */
-  .toolbar > .button:not(.round, .add-button) { order: 1; }
   .toolbar .arrow { width: 30px; }
-  .toolbar .segments button { padding: 0 9px; }
-  .year-number { font-size: 16px; }
   .months { margin-top: 8px; }
   .months .arrow { display: none; }
   .months-strip { display: flex; margin: 0 -8px; padding: 4px 8px; overflow-x: auto; }
-  .months-strip button { flex: 0 0 66px; height: 42px; }
+  .months-strip button { flex: 0 0 62px; height: 42px; }
+  .months-strip .whole { flex-basis: auto; }
   .weekdays, .grid { gap: 3px; }
   .weekdays { font-size: 12px; }
   .weekdays span { display: none; }

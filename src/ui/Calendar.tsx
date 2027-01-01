@@ -12,7 +12,7 @@ import { DayCell } from "./DayCell.tsx";
 import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { MonthPane } from "./MonthPane.tsx";
-import { Poster } from "./Poster.tsx";
+import { Poster, Quote } from "./Poster.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
 import { ClockSwitch, DaySheet, usePlans, type Whose, WhoseFilter } from "./Plans.tsx";
 import { SelectPhotos } from "./SelectPhotos.tsx";
@@ -235,7 +235,7 @@ export function Calendar({ library, onForget }: Props) {
   return (
     <div className={`app ${view.mode}`}>
       <FadeImage className="ambient" url={tint} look="soft" />
-      <Poster url={wallpaper} look={look} today={today} onOpen={settings.wallpaper === "month" && wall ? () => openPhoto(wall) : undefined}>{view.mode === "year" ? year : monthName(month)}</Poster>
+      <Poster library={library} url={wallpaper} look={look} today={today} photo={settings.wallpaper === "month" ? wall : undefined} onOpen={openPhoto} />
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday} choices={<><ClockSwitch library={library} /><WhoseFilter library={library} whose={whose} onChange={setWhose} /></>}>
@@ -255,6 +255,7 @@ export function Calendar({ library, onForget }: Props) {
       </main>
       <section className="pane" aria-label={t("This month", "Tổng hợp tháng")}>
         <MonthPane library={library} year={year} month={month} missing={missing} index={index} hero={hero} back={back} onBack={openPhoto} today={today} plans={plans} onDay={openDay} onOpen={(p: Item = inMonth[0]) => open({ date: p.date, photoId: p.photo.id, wholeMonth: true })} onSelect={() => setChoosing({})} />
+        <Quote today={today} />
       </section>
       {selected && items.length > 0 && <DayViewer library={library} items={items} index={itemIndex} day={library.day(items[itemIndex].date)} onPick={pick} onAdd={() => add(items[itemIndex].date)} onClose={() => open(null)} onDirty={(d) => { dirty.current = d; }} mayLeave={mayLeave} onMoved={showMoved} onDelete={remove} onSelect={(first) => setChoosing({ first })} />}
       {sheet && <DaySheet key={sheet} library={library} date={sheet} onAddPhotos={() => { setSheet(null); add(sheet); }} onClose={() => setSheet(null)} />}

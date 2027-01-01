@@ -1,6 +1,6 @@
 import { type CSSProperties, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { chooseClock, type ClockId, CLOCKS, clockOf, useClock, usZone, VIETNAM } from "../lib/clock.ts";
-import { type DateKey, dayOf, formatDate, formatLong, isDateKey, monthOf, weekday, weekdayShort, yearOf } from "../lib/dates.ts";
+import { type DateKey, dayOf, formatDate, formatLong, formatShort, isDateKey, monthOf, weekday, weekdayShort, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { t } from "../lib/lang.ts";
 import { toLunar } from "../lib/lunar.ts";
@@ -47,14 +47,11 @@ async function savePlan(library: Library, next: Plan, old: Plan | undefined, mes
 export function ClockSwitch({ library }: { library: Library }) {
   const { clock, zones } = usePlans(library);
   return (
-    <div className="whose clocks" role="group" aria-label={t("Show times in", "Xem theo giờ")}>
-      <span>{t("Times in", "Theo giờ")}</span>
-      <div className="frame segments">
-        {CLOCKS.map((c) => {
+    <div className="clocks" role="group" aria-label={t("Show times in", "Xem theo giờ")}>
+      {CLOCKS.map((c) => {
           const now = nowIn(zones[c.id]);
-          return <button key={c.id} type="button" className={clock === c.id ? "on" : ""} aria-pressed={clock === c.id} title={`${c.name} (${zones[c.id].split("/").at(-1)!.replaceAll("_", " ")})\n${formatLong(now.date)}, ${now.time}`} onClick={() => chooseClock(c.id)}><b>{c.short}</b><time>{weekdayShort(now.date)} {now.time}</time></button>;
+          return <button key={c.id} type="button" className={clock === c.id ? "on" : ""} aria-pressed={clock === c.id} title={`${c.name} (${zones[c.id].split("/").at(-1)!.replaceAll("_", " ")})\n${formatLong(now.date)}, ${now.time}`} onClick={() => chooseClock(c.id)}><span><b>{c.name}</b> {weekdayShort(now.date)}, {formatShort(now.date)}</span><time>{now.time}</time></button>;
         })}
-      </div>
     </div>
   );
 }
@@ -62,11 +59,8 @@ export function ClockSwitch({ library }: { library: Library }) {
 export function WhoseFilter({ library, whose, onChange }: { library: Library; whose: Whose; onChange: (whose: Whose) => void }) {
   return (
     <div className="whose" role="group" aria-label={t("Whose plans to show", "Xem việc của ai")}>
-      <span>{t("Plans of", "Việc của")}</span>
-      <div className="frame segments">
-        <button className={whose ? "" : "on"} aria-pressed={!whose} onClick={() => onChange("")}>{t("Both", "Cả hai")}</button>
+        <button className={whose ? "" : "on"} aria-pressed={!whose} onClick={() => onChange("")}><span className="couple-faces">{PEOPLE.map((p) => <Avatar key={p.id} library={library} name={p.name} />)}</span><b>{t("Both", "Cả hai")}</b></button>
         {PEOPLE.map((p) => <button key={p.id} className={whose === p.id ? "on" : ""} aria-pressed={whose === p.id} aria-label={p.name} title={p.name} onClick={() => onChange(p.id)}><Avatar library={library} name={p.name} /><b>{p.name}</b></button>)}
-      </div>
     </div>
   );
 }

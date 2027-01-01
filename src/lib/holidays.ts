@@ -8,6 +8,8 @@ export interface Holiday { name: string; country: "US" | "VN" | "OURS" }
 export interface OurDay { date: string; en: string; vi: string; since?: number } // date is "month-day", e.g. "12-14"
 let ourDays: OurDay[] = [];
 export const setOurDays = (days: OurDay[]) => { ourDays = days; };
+/** The first day the two of them celebrate, if one is known with its year. */
+export const sinceWhen = () => ourDays.filter((d) => d.since).map((d) => `${d.since}-${d.date}`).sort()[0] as string | undefined;
 
 function oursOn(y: number, m: number, d: number): Holiday[] {
   return ourDays.filter(({ date, since }) => date.split("-").map(Number).join("-") === `${m}-${d}` && y >= (since ?? 0)).map(({ en, vi, since }) => {
