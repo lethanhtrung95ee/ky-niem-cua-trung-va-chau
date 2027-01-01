@@ -47,25 +47,23 @@ export function Header({ view, isCurrent, library, onChange, onToday, choices, c
     <header className="header">
       <div className="toolbar">
         <div className="title">
-          <h1>{mode === "month" ? monthName(month) : t("All year", "Cả năm")}</h1>
-          <div className="title-year">
-            {arrow(-1, `${year - 1}`, () => onChange({ ...view, year: year - 1 }))}
-            <span>{year}</span>
-            {arrow(1, `${year + 1}`, () => onChange({ ...view, year: year + 1 }))}
-            <button className="button outline" disabled={isCurrent} onClick={onToday}>{t("Today", "Hôm nay")}</button>
+          <h1>{mode === "month" && <>{monthName(month)} </>}<span>{year}</span></h1>
+          <div className="title-arrows">
+            {mode === "month" ? arrow(-1, t("Previous month", "Tháng trước"), () => shift(-1)) : arrow(-1, `${year - 1}`, () => onChange({ ...view, year: year - 1 }))}
+            {mode === "month" ? arrow(1, t("Next month", "Tháng sau"), () => shift(1)) : arrow(1, `${year + 1}`, () => onChange({ ...view, year: year + 1 }))}
           </div>
+          <button className="button outline" disabled={isCurrent} onClick={onToday}>{t("Today", "Hôm nay")}</button>
         </div>
         {children}
       </div>
-      <nav className={`months ${mode}`} aria-label={t("Months", "Chọn tháng")}>
-        {arrow(-1, t("Previous month", "Tháng trước"), () => shift(-1))}
-        <div className="months-strip" ref={strip}>
-          <button className={`whole ${mode === "year" ? "on" : ""}`} aria-current={mode === "year" || undefined} onClick={() => onChange({ ...view, mode: "year" })}>{t("All year", "Cả năm")}</button>
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-            <MonthButton key={m} library={library} year={year} month={m} on={mode === "month" && m === month} onPick={() => onChange({ year, month: m, mode: "month" })} />
-          ))}
-        </div>
-        {arrow(1, t("Next month", "Tháng sau"), () => shift(1))}
+      {/* The year as a line: the one before, all of this one, its months, the one after */}
+      <nav className="months-strip" ref={strip} aria-label={t("Months", "Chọn tháng")}>
+        <button className="other-year" onClick={() => onChange({ ...view, year: year - 1 })}>{year - 1}</button>
+        <button className={`whole ${mode === "year" ? "on" : ""}`} aria-current={mode === "year" || undefined} onClick={() => onChange({ ...view, mode: "year" })}>{t("All year", "Cả năm")}</button>
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+          <MonthButton key={m} library={library} year={year} month={m} on={mode === "month" && m === month} onPick={() => onChange({ year, month: m, mode: "month" })} />
+        ))}
+        <button className="other-year" onClick={() => onChange({ ...view, year: year + 1 })}>{year + 1}</button>
       </nav>
       {mode === "month" && <div className="choices">{choices}</div>}
     </header>

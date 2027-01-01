@@ -238,7 +238,7 @@ export function Calendar({ library, onForget }: Props) {
       <Poster library={library} url={wallpaper} look={look} today={today} photo={settings.wallpaper === "month" ? wall : undefined} onOpen={openPhoto} />
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
-          onChange={go} onToday={goToday} choices={<><ClockSwitch library={library} /><WhoseFilter library={library} whose={whose} onChange={setWhose} /></>}>
+          onChange={go} onToday={goToday} choices={<><WhoseFilter library={library} whose={whose} onChange={setWhose} /><ClockSwitch /></>}>
           <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
         </Header>

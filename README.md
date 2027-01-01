@@ -87,7 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
-- Đầu trang rõ hơn: hai đồng hồ Mỹ và Việt Nam lớn, cái sáng là giờ của lịch; tên tháng và năm nằm trên lịch. Dưới hình chỉ còn tiêu đề và ngày của chính hình đó; câu của ngày dời sang cột phải. Tên hai đứa lớn hơn, có hình đại diện và số ngày từ ngày đầu. Các nút không còn hộp nền, nền trang giữ màu thật của hình.
+- Đầu trang xếp như thiệp cưới: tên hai đứa ở giữa, dưới là số ngày từ ngày đầu, mỗi bên là hình của một người với giờ ở nơi người đó. Tháng và năm nằm một dòng trên lịch; hai đầu hàng tháng là năm trước và năm sau. Chọn lịch theo giờ nước nào ở ngay trên các thứ. Dưới hình chỉ còn tiêu đề và ngày của chính hình đó; câu của ngày dời sang cột phải. Các nút không còn hộp nền, nền trang giữ màu thật của hình.
 - Giao diện mới kiểu lịch treo tường: hình của tháng đứng riêng bên trái, tên tháng và câu của ngày nằm dưới hình, lịch không còn đè lên mặt người trong hình. Màu nền lấy từ chính tấm hình. Tháng chưa có hình thì nhìn lại tháng gần nhất có hình, thay cho cảnh vẽ. Chữ thường đổi sang Alegreya Sans.
 - Chọn xem lịch theo giờ Mỹ hay giờ Việt Nam ở góc trên. Hôm nay, ngày và giờ của mọi việc đổi theo, tính cả daylight saving. Việc cả ngày cũng dời một ngày. Khi ghi việc thì chọn luôn giờ đó là giờ nước nào. Việc kéo qua nửa đêm hiện ở cả hai ngày.
 

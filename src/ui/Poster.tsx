@@ -1,11 +1,11 @@
-import { type DateKey, daysBetween, formatDate, formatLong, formatShort, yearOf } from "../lib/dates.ts";
+import { type DateKey, daysBetween, formatDate } from "../lib/dates.ts";
 import { sinceWhen } from "../lib/holidays.ts";
 import { APP_NAME, dayCount, lang, t } from "../lib/lang.ts";
 import { PEOPLE } from "../lib/profile.ts";
 import { quoteOf } from "../lib/quotes.ts";
 import type { Library } from "../library.ts";
 import { FadeImage, type Look } from "./bits.tsx";
-import { Avatar } from "./Profile.tsx";
+import { PersonNow } from "./Plans.tsx";
 import type { MonthPhoto } from "./useRotation.ts";
 
 /** Whose calendar this is, and a large photo. What stands under the photo is about that photo only. */
@@ -14,17 +14,18 @@ export function Poster({ library, url, look, today, photo, onOpen }: { library: 
   return (
     <header className="poster">
       <div className="couple" role="group" aria-label={APP_NAME}>
-        <span className="couple-faces">{PEOPLE.map((p) => <Avatar key={p.id} library={library} name={p.name} />)}</span>
-        <div>
+        <PersonNow library={library} person={PEOPLE[0]} />
+        <div className="couple-card">
           <p className="couple-names">{PEOPLE[0].name} <i>{t("&", "và")}</i> {PEOPLE[1].name}</p>
-          <p className="couple-since">{since && since <= today ? <>{t("Memories since", "Kỷ niệm từ")} {lang === "vi" ? formatDate(since) : `${formatShort(since)}, ${yearOf(since)}`}, <b>{dayCount(daysBetween(since, today))}</b></> : t("Our memories", "Kỷ niệm của hai đứa")}</p>
+          <p className="couple-since">{since && since <= today ? <>{dayCount(daysBetween(since, today))} {t("since", "kể từ")} <span>{formatDate(since)}</span></> : t("Our memories", "Kỷ niệm của hai đứa")}</p>
         </div>
+        <PersonNow library={library} person={PEOPLE[1]} />
       </div>
       <div className="poster-frame">
         <FadeImage className="poster-picture" url={url} look={look} />
         {photo && <button aria-label={open} title={open} onClick={() => onOpen(photo)} />}
       </div>
-      {photo && <p className="photo-note">{photo.title && <b>{photo.title}</b>}<span>{formatLong(photo.date)}</span></p>}
+      {photo && <p className="photo-note">{photo.title && <b>{photo.title}</b>}<span>{formatDate(photo.date)}</span></p>}
     </header>
   );
 }

@@ -1,6 +1,6 @@
 import { type CSSProperties, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { chooseClock, type ClockId, CLOCKS, clockOf, useClock, usZone, VIETNAM } from "../lib/clock.ts";
-import { type DateKey, dayOf, formatDate, formatLong, formatShort, isDateKey, monthOf, weekday, weekdayShort, yearOf } from "../lib/dates.ts";
+import { type DateKey, dayOf, formatDate, formatLong, isDateKey, monthOf, weekday, weekdayShort, yearOf } from "../lib/dates.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { t } from "../lib/lang.ts";
 import { toLunar } from "../lib/lunar.ts";
@@ -43,15 +43,24 @@ async function savePlan(library: Library, next: Plan, old: Plan | undefined, mes
   if (old && yearOf(old.date) !== yearOf(next.date)) await library.changePlans(yearOf(old.date), "Move plan to another year", (all) => all.filter((p) => p.id !== next.id), atOnce);
 }
 
-/** What time it is in both countries, and by which of the two the calendar goes. */
-export function ClockSwitch({ library }: { library: Library }) {
-  const { clock, zones } = usePlans(library);
+/** By which country's time the calendar goes. */
+export function ClockSwitch() {
+  const clock = useClock();
   return (
     <div className="clocks" role="group" aria-label={t("Show times in", "Xem theo giờ")}>
-      {CLOCKS.map((c) => {
-          const now = nowIn(zones[c.id]);
-          return <button key={c.id} type="button" className={clock === c.id ? "on" : ""} aria-pressed={clock === c.id} title={`${c.name} (${zones[c.id].split("/").at(-1)!.replaceAll("_", " ")})\n${formatLong(now.date)}, ${now.time}`} onClick={() => chooseClock(c.id)}><span><b>{c.name}</b> {weekdayShort(now.date)}, {formatShort(now.date)}</span><time>{now.time}</time></button>;
-        })}
+      {CLOCKS.map((c) => <button key={c.id} type="button" className={clock === c.id ? "on" : ""} aria-pressed={clock === c.id} onClick={() => chooseClock(c.id)}>{c.name}</button>)}
+    </div>
+  );
+}
+
+/** One of the two, with the time where that person lives. */
+export function PersonNow({ library, person }: { library: Library; person: Person }) {
+  const { zones } = usePlans(library), home = person.id === "chau" ? "vn" : "us", now = nowIn(zones[home]);
+  return (
+    <div className="person-now" title={`${person.name}: ${formatLong(now.date)}, ${now.time} (${clockOf(home).name})`}>
+      <Avatar library={library} name={person.name} />
+      <time>{now.time}</time>
+      <small>{weekdayShort(now.date)}, {home === "vn" ? "VN" : t("US", "Mỹ")}</small>
     </div>
   );
 }
@@ -191,7 +200,7 @@ export function DayPlans({ library, date }: { library: Library; date: DateKey })
   const add = (person?: Person["id"], time?: string) => setDraft({ date, ...(person && { person }), ...(time && { time }) });
   return (
     <>
-    <ClockSwitch library={library} />
+    <ClockSwitch />
     <div className={`day-calendar ${ghost ? "dragging" : ""}`} ref={calendar}>
       <div className="day-row day-names"><span>{clockOf(clock).short}</span>{columns.map(({ person }) => <b key={person.id}><Avatar library={library} name={person.name} />{person.name}</b>)}</div>
       <div className="day-row whole-day"><span>{t("All day", "Cả ngày")}</span>
