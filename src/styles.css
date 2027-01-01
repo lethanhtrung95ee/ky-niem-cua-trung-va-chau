@@ -126,6 +126,7 @@ h1 span { color: var(--dim); font-weight: 400; }
 .months-strip .on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); font-weight: 800; }
 .months-strip .on i { inset: 2px; border-radius: 8px; }
 
+.months-strip em { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #0009; }
 .months-strip .whole { padding: 0 10px; }
 .months-strip .other-year { padding: 0 8px; font-weight: 500; }
 
@@ -202,6 +203,7 @@ ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .country { margin-right: 3px; padding: 0 2px; border: 1px solid; border-radius: 4px; font-size: 10px; font-weight: 800; }
 .count { position: absolute; right: 8px; bottom: 7px; padding: 1px 8px; border-radius: 99px; background: #000a; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .count em { font-style: normal; }
+.count.new { background: var(--accent); color: #17181b; font-weight: 800; }
 .cell-add { text-shadow: none; position: absolute; bottom: 7px; left: 7px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #17181b; opacity: 0; }
 .cell:hover .cell-add, .cell-add:focus-visible { opacity: 1; }
 
@@ -492,6 +494,16 @@ dialog::backdrop { background: #000b; animation: fade .2s; }
   position: fixed; bottom: 28px; left: 50%; z-index: 4; max-width: 92vw; padding: 12px 20px; border-radius: var(--medium); background: var(--button); color: var(--on-button); font-weight: 700; box-shadow: 0 8px 40px #0008; transform: translateX(-50%); pointer-events: none; }
 .toast:empty { display: none; }
 .appearance { position: fixed; inset: auto; width: min(420px, 94vw); max-height: calc(100dvh - 80px); scrollbar-width: thin; margin: 0; padding: 18px 20px; overflow: auto; border: 1px solid var(--frame); border-radius: var(--large); background: var(--solid); color: var(--text); box-shadow: 0 10px 50px #0007; }
+.bell { position: relative; }
+.bell b { position: absolute; top: 0; right: -2px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #17181b; font-size: 12.5px; font-weight: 800; line-height: 20px; text-align: center; }
+.news ul { display: grid; gap: 2px; margin: 10px -8px 12px; padding: 0; list-style: none; }
+.news li button { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 12px; width: 100%; padding: 8px; border-radius: var(--medium); text-align: left; }
+.news li button:hover { background: var(--hover); }
+.news li i { width: 60px; height: 60px; border-radius: var(--medium); background: var(--track) 50% 25% / cover; }
+.news li span { display: grid; align-content: center; line-height: 1.35; }
+.news small { color: var(--dim); font-size: 14px; }
+.news q { overflow: hidden; color: var(--dim); text-overflow: ellipsis; white-space: nowrap; }
+.news > p { margin-top: 8px; color: var(--dim); }
 .appearance h2 { font-size: 26px; font-weight: 700; line-height: 1.2; }
 .appearance h3 { margin-top: 16px; font-size: 15px; }
 .appearance .segments { margin: 12px 0 6px; }

@@ -21,12 +21,13 @@ export interface Photo {
   preview?: string; // missing when the original is already small enough to show
   tone?: "light" | "dark"; // brightness behind the text in a calendar cell
   location?: PhotoLocation;
+  by?: string; // who added it, an id of PEOPLE
 }
 
 export interface Comment { id: string; author: string; text: string; createdAt: string }
 
 /** Title, note and comments belong to the day, so they are the same whichever of its photos is on show. */
-export interface Day { date: DateKey; title: string; note?: string; photos: Photo[]; comments: Comment[] }
+export interface Day { date: DateKey; title: string; note?: string; titleBy?: string; noteBy?: string; photos: Photo[]; comments: Comment[] }
 
 /** Early versions kept a note and comments with each photo. Moves them to the day. */
 export function upgradeDay(day: Day): Day {
@@ -37,7 +38,8 @@ export function upgradeDay(day: Day): Day {
     return rest;
   });
   const comments = day.comments.map(({ id, author, text, createdAt }) => ({ id, author, text, createdAt }));
-  return { date: day.date, title: day.title, ...(notes.size && { note: [...notes].join("\n\n") }), photos, comments };
+  const { titleBy, noteBy } = day;
+  return { date: day.date, title: day.title, ...(titleBy && { titleBy }), ...(noteBy && { noteBy }), ...(notes.size && { note: [...notes].join("\n\n") }), photos, comments };
 }
 
 export type PhotoRef = Pick<Photo, "id" | "original" | "thumb" | "preview" | "tone">;
@@ -65,6 +67,8 @@ export interface StorageProvider {
   getImage(date: DateKey, photo: PhotoRef, size: PhotoSize): Promise<Blob>;
   /** All edits must be in the same year. Saves them together and returns what was stored. */
   save(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress, plans?: PlansEdit): Promise<Day[]>;
+  /** The Git id of what is written about each day of a year. It changes with any change to the day. */
+  getDayVersions(year: number): Promise<Map<DateKey, string>>;
   /** What the two have to do in a year. */
   getPlans(year: number): Promise<Plan[]>;
   /** The days that come back every year, or null when this year's repository does not list any. */

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { addMonths, monthName, monthShort } from "../lib/dates.ts";
+import { addMonths, monthName, monthOf, monthShort, yearOf } from "../lib/dates.ts";
 import { type Library, useImage } from "../library.ts";
 import { background, Icon } from "./bits.tsx";
 import { coverOf } from "./useRotation.ts";
@@ -8,12 +8,12 @@ import { t } from "../lib/lang.ts";
 export interface View { year: number; month: number; mode: "month" | "year" }
 
 /** A month in the row: on its first photo, or only its name while there is none. */
-function MonthButton({ library, year, month, on, onPick }: { library: Library; year: number; month: number; on: boolean; onPick: () => void }) {
+function MonthButton({ library, year, month, on, news, onPick }: { library: Library; year: number; month: number; on: boolean; news: boolean; onPick: () => void }) {
   const cover = coverOf(library.month(year, month));
   const url = useImage(library, cover?.date, cover?.photo, "thumb");
   return (
-    <button className={`${on ? "on" : ""} ${cover ? "with-photo" : ""}`} aria-label={monthName(month)} aria-current={on || undefined} onClick={onPick}>
-      {cover && <i style={background(url)} />}<span>{monthShort(month)}</span>
+    <button className={`${on ? "on" : ""} ${cover ? "with-photo" : ""}`} aria-label={news ? `${monthName(month)}, ${t("new", "có mới")}` : monthName(month)} aria-current={on || undefined} onClick={onPick}>
+      {cover && <i style={background(url)} />}<span>{monthShort(month)}</span>{news && <em />}
     </button>
   );
 }
@@ -61,7 +61,7 @@ export function Header({ view, isCurrent, library, onChange, onToday, choices, c
         <button className="other-year" onClick={() => onChange({ ...view, year: year - 1 })}>{year - 1}</button>
         <button className={`whole ${mode === "year" ? "on" : ""}`} aria-current={mode === "year" || undefined} onClick={() => onChange({ ...view, mode: "year" })}>{t("All year", "Cả năm")}</button>
         {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-          <MonthButton key={m} library={library} year={year} month={m} on={mode === "month" && m === month} onPick={() => onChange({ year, month: m, mode: "month" })} />
+          <MonthButton key={m} library={library} year={year} month={m} on={mode === "month" && m === month} news={library.news.some((n) => yearOf(n.date) === year && monthOf(n.date) === m)} onPick={() => onChange({ year, month: m, mode: "month" })} />
         ))}
         <button className="other-year" onClick={() => onChange({ ...view, year: year + 1 })}>{year + 1}</button>
       </nav>

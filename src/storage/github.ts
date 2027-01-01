@@ -251,6 +251,15 @@ export class GitHubStorageProvider implements StorageProvider {
     return this.readDay(await this.repo(yearOf(date)), date);
   }
 
+  async getDayVersions(year: number): Promise<Map<DateKey, string>> {
+    const versions = new Map<DateKey, string>();
+    for (const [path, { sha }] of (await this.repo(year)).files) {
+      const m = /^(\d\d)\/(\d\d)\/day\.json$/.exec(path);
+      if (m) versions.set(`${year}-${m[1]}-${m[2]}`, sha);
+    }
+    return versions;
+  }
+
   async getOurDays(year: number): Promise<OurDay[] | null> {
     const days = await this.readJson<OurDay[]>(await this.repo(year), OUR_DAYS);
     return Array.isArray(days) ? days.filter((d) => typeof d?.date === "string" && !!d.en && !!d.vi) : null;

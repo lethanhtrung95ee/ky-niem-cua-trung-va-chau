@@ -20,11 +20,12 @@ interface Props {
   isToday: boolean;
   selected: boolean;
   fresh: boolean;
+  news: boolean; // something came in that was not looked at yet
   onOpen: (date: DateKey) => void;
   onAdd?: (date: DateKey) => void;
 }
 
-export function DayCell({ library, date, summary, holidays, plans, isToday, selected, fresh, onOpen, onAdd }: Props) {
+export function DayCell({ library, date, summary, holidays, plans, isToday, selected, fresh, news, onOpen, onAdd }: Props) {
   const photos = summary?.photos ?? [];
   const [hovering, setHovering] = useState(false);
   const [index, setIndex] = useState(0);
@@ -45,7 +46,7 @@ export function DayCell({ library, date, summary, holidays, plans, isToday, sele
   return (
     <div className={classes.filter(Boolean).join(" ")} data-date={date} onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
       {photo && <FadeImage className="cell-photo" url={url} />}
-      <button className="cell-open" onClick={() => onOpen(date)} aria-label={[formatLong(date), `${lunar.day}/${lunar.month} ${t("lunar", "âm lịch")}`, summary?.title, ...holidays.map((h) => h.name), ...plans.map(planLabel), summary && photoCount(summary.count)].filter(Boolean).join(", ")}>
+      <button className="cell-open" onClick={() => onOpen(date)} aria-label={[formatLong(date), `${lunar.day}/${lunar.month} ${t("lunar", "âm lịch")}`, summary?.title, ...holidays.map((h) => h.name), ...plans.map(planLabel), summary && photoCount(summary.count), news && t("new", "mới")].filter(Boolean).join(", ")}>
         <span className="cell-text">
           <span className="number">{dayOf(date)}</span>
           <span className={`lunar ${lunar.day === 1 || lunar.day === 15 ? "moon" : ""}`} title={t("Lunar date", "Ngày âm lịch")}>{lunar.day}{(lunar.day === 1 || dayOf(date) === 1) && <i>/{lunar.month}</i>}</span>
@@ -54,7 +55,7 @@ export function DayCell({ library, date, summary, holidays, plans, isToday, sele
           <CellPlans library={library} plans={plans} room={2 - (summary?.title ? 1 : 0) - Math.min(2, holidays.length)} />
         </span>
       </button>
-      {photos.length > 1 && <span className="count" aria-hidden="true">{photos.length}<em>{t(" photos", " hình")}</em></span>}
+      {news ? <span className="count new" aria-hidden="true">{t("New", "Mới")}</span> : photos.length > 1 && <span className="count" aria-hidden="true">{photos.length}<em>{t(" photos", " hình")}</em></span>}
       {onAdd && <button className="cell-add" aria-label={`${t("Add photos to", "Thêm hình vào")} ${formatLong(date)}`} title={t("Add photos", "Thêm hình")} onClick={() => onAdd(date)}><Icon name="plus" /></button>}
     </div>
   );

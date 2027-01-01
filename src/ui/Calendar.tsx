@@ -4,7 +4,7 @@ import { exportYear } from "../lib/download.ts";
 import { holidaysOn } from "../lib/holidays.ts";
 import { plansOn } from "../lib/plans.ts";
 import { sceneOf, useSettings } from "../lib/settings.ts";
-import { type Library, type PhotoAt, useImage, useLibrary } from "../library.ts";
+import { FIRST_YEAR, type Library, type PhotoAt, useImage, useLibrary } from "../library.ts";
 import { AddPhotos, type Incoming } from "./AddPhotos.tsx";
 import { Appearance, sceneUrl } from "./Appearance.tsx";
 import { FadeImage, Icon } from "./bits.tsx";
@@ -12,6 +12,7 @@ import { DayCell } from "./DayCell.tsx";
 import { DayViewer, type Item } from "./DayViewer.tsx";
 import { Header, type View } from "./Header.tsx";
 import { MonthPane } from "./MonthPane.tsx";
+import { NewsBell } from "./NewsBell.tsx";
 import { Poster, Quote } from "./Poster.tsx";
 import { MissingRepo, Problem } from "./Problem.tsx";
 import { ClockSwitch, DaySheet, usePlans, type Whose, WhoseFilter } from "./Plans.tsx";
@@ -20,7 +21,7 @@ import { useFileDrop } from "./useFileDrop.ts";
 import { lookBack, type MonthPhoto, photosOf, useRotation } from "./useRotation.ts";
 import { YearView } from "./YearView.tsx";
 import { hueOfImage } from "../lib/tone.ts";
-import { lang, photoCount, t } from "../lib/lang.ts";
+import { APP_NAME, lang, photoCount, t } from "../lib/lang.ts";
 
 const WEEKDAYS = lang === "vi" ? ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"]
   : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -61,25 +62,40 @@ export function Calendar({ library, onForget }: Props) {
 
   useEffect(() => void library.loadOurDays(yearOf(today)), [library, today]);
   useEffect(() => void library.loadAvatars(), [library]);
+  useEffect(() => void library.checkNews(), [library]);
+  // The day on show has been looked at.
+  useEffect(() => {
+    if (selected && library.day(selected.date) && !document.hidden) void library.markSeen([selected.date]);
+  });
+  useEffect(() => {
+    document.title = library.news.length ? `(${library.news.length}) ${APP_NAME}` : APP_NAME;
+  }, [library.news.length]);
 
   // Look for changes from another computer when coming back to this window.
   useEffect(() => {
     let last = Date.now();
-    const check = () => {
-      if (document.hidden || Date.now() - last < 30_000) return;
+    // News can be in this year or the last one while another year is on show.
+    const look = (quiet: boolean) => {
       last = Date.now();
-      void library.refresh(year);
+      void library.refresh(year, quiet);
+      for (const y of [yearOf(today), yearOf(today) - 1]) if (y !== year && y >= FIRST_YEAR && !library.missingYears.has(y)) void library.refresh(y, true);
     };
+    const check = () => {
+      if (!document.hidden && Date.now() - last >= 30_000) look(false);
+    };
+    // And every two minutes while it stays open. Asking when nothing changed does not count against GitHub's limit.
+    const timer = setInterval(() => !document.hidden && !library.missingYears.has(year) && look(true), 120_000);
     const online = () => void library.refresh(year);
     addEventListener("focus", check);
     document.addEventListener("visibilitychange", check);
     addEventListener("online", online);
     return () => {
+      clearInterval(timer);
       removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
       removeEventListener("online", online);
     };
-  }, [library, year]);
+  }, [library, year, today]);
   const [adding, setAdding] = useState<{ day: DateKey | ""; incoming: Incoming } | null>(null);
   const [whose, setWhose] = useState<Whose>("");
   const [sheet, setSheet] = useState<DateKey | null>(null); // a day without photos
@@ -223,6 +239,12 @@ export function Calendar({ library, onForget }: Props) {
     setSelected({ date: p.date, photoId: p.photo.id, wholeMonth: true });
   };
 
+  const openNews = (date: DateKey, photoId?: string) => {
+    if (!mayLeave()) return;
+    setView({ year: yearOf(date), month: monthOf(date), mode: "month" });
+    setSelected({ date, photoId });
+  };
+
   const byDate = new Map(index?.days.map((d) => [d.date, d]));
   const grid = monthGrid(year, month);
   const plans = allPlans.filter((p) => !whose || p.person === whose);
@@ -239,6 +261,7 @@ export function Calendar({ library, onForget }: Props) {
       <main>
         <Header view={view} isCurrent={view.mode === "month" && year === yearOf(today) && month === monthOf(today)} library={library}
           onChange={go} onToday={goToday} choices={<><WhoseFilter library={library} whose={whose} onChange={setWhose} /><ClockSwitch /></>}>
+          <NewsBell library={library} onOpen={openNews} />
           <Appearance library={library} settings={settings} update={update} monthPhoto={wall ? wallThumb : scenery} own={own ?? undefined} onOwn={chooseOwn} year={year} onExport={exportZip} onForget={onForget} />
           <button className="button add-button" onClick={() => add("")}><Icon name="plus" />{t("Add photos", "Thêm hình")}</button>
         </Header>
@@ -248,7 +271,7 @@ export function Calendar({ library, onForget }: Props) {
           <div className="weekdays">{WEEKDAYS.map((d) => <div key={d}>{lang === "vi" ? d : <>{d.slice(0, 3)}<span>{d.slice(3)}</span></>}</div>)}</div>
           <div className="grid">
           {grid.map((date, i) => date
-            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} plans={plans.filter((p) => p.date === date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} onOpen={openDay} onAdd={add} />
+            ? <DayCell key={date} library={library} date={date} summary={byDate.get(date)} holidays={holidaysOn(date)} plans={plans.filter((p) => p.date === date)} isToday={date === today} selected={selected?.date === date} fresh={fresh.dates.includes(date)} news={library.news.some((n) => n.date === date)} onOpen={openDay} onAdd={add} />
             : <div key={i} />)}
         </div>
         </>}

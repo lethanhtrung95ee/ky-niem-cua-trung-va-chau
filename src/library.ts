@@ -4,7 +4,8 @@ import { setOurDays } from "./lib/holidays.ts";
 import { planMove } from "./lib/move.ts";
 import { type Plan, sortPlans } from "./lib/plans.ts";
 import { type Cache, memoryCache } from "./storage/cache.ts";
-import { PEOPLE } from "./lib/profile.ts";
+import { type News, newsOf, type SeenDays, seenOf, signed, withMine } from "./lib/news.ts";
+import { currentProfile, PEOPLE } from "./lib/profile.ts";
 import { type AppError, toAppError } from "./storage/errors.ts";
 import { avatarPath, type Day, type DayEdit, dayFolder, type MonthIndex, type NewFile, type PhotoLocation, type PhotoRef, type PhotoSize, type SaveProgress, type StorageProvider } from "./storage/types.ts";
 
@@ -44,6 +45,10 @@ export class Library {
   private planChanges: { year: number; change: (plans: Plan[]) => Plan[] }[] = [];
   private pending = new Map<string, Promise<unknown>>();
   private urls = new Map<string, Promise<string>>();
+  /** What came in since it was last looked at in this browser, the latest day first. */
+  news: News[] = [];
+  private seen?: SeenDays;
+  private newsWork: Promise<unknown> = Promise.resolve();
   private listeners = new Set<() => void>();
   version = 0;
 
@@ -171,6 +176,77 @@ export class Library {
     this.showAvatar(id, blob);
   }
 
+  /**
+   * Compares every day with what this browser has shown before. The very first time there is nothing to
+   * compare with, so everything that is there counts as seen. A day is only read when it changed.
+   */
+  checkNews(): Promise<void> {
+    return this.onNews(async () => {
+      const first = !this.seen && !(await this.readSeen()), seen = this.seen ?? {};
+      const last = new Date(Date.now() + 864e5).getFullYear(); // in Vietnam the year begins earlier
+      const versions = new Map<DateKey, string>(), closed = new Set<number>();
+      for (let year = FIRST_YEAR; year <= last; year++) {
+        try {
+          for (const [date, version] of await this.provider.getDayVersions(year)) versions.set(date, version);
+        } catch (e) {
+          if (toAppError(e).kind !== "missing-repo") return; // offline: later
+          closed.add(year);
+        }
+      }
+      const known = new Set(Object.values(seen).flatMap((s) => s.photos)), me = currentProfile()?.id, news: News[] = [], next: SeenDays = {};
+      for (const date in seen) if (closed.has(yearOf(date))) next[date] = seen[date];
+      const todo = [...versions];
+      const worker = async () => {
+        for (let item = todo.pop(); item; item = todo.pop()) {
+          const [date, version] = item, old = seen[date];
+          if (old?.version === version) {
+            next[date] = old;
+            continue;
+          }
+          const day = await this.provider.getDay(date), found = day && !first ? newsOf(day, old, me, known) : null;
+          if (found) news.push(found);
+          if (found && old) next[date] = old;
+          else if (!found && day) next[date] = seenOf(day, version);
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      this.news = news.sort((a, b) => b.date.localeCompare(a.date));
+      await this.keepSeen(next);
+      this.changed();
+    });
+  }
+  /** One after the other: each step starts from what the one before it has kept. */
+  private onNews(work: () => Promise<void>): Promise<void> {
+    const run = this.newsWork.then(work);
+    this.newsWork = run.catch(() => {}); // only a help: a failure must not get in the way
+    return run.catch(() => {});
+  }
+  private async readSeen(): Promise<SeenDays | undefined> {
+    const bytes = await this.personal.get("seen");
+    return (this.seen = bytes ? JSON.parse(new TextDecoder().decode(bytes)) : undefined);
+  }
+  private keepSeen(seen: SeenDays) {
+    this.seen = seen;
+    return this.personal.put("seen", new TextEncoder().encode(JSON.stringify(seen)));
+  }
+  /** These days have been looked at; without any, all of them. */
+  markSeen(dates: DateKey[] = this.news.map((n) => n.date)): Promise<void> {
+    const gone = this.news.filter((n) => dates.includes(n.date));
+    if (!gone.length) return Promise.resolve();
+    this.news = this.news.filter((n) => !gone.includes(n));
+    this.changed();
+    return this.onNews(async () => {
+      const seen = { ...(this.seen ?? {}) };
+      for (const { date } of gone) {
+        const day = await this.provider.getDay(date);
+        if (day) seen[date] = seenOf(day);
+      }
+      await this.keepSeen(seen);
+      this.news = this.news.filter((n) => !gone.some((g) => g.date === n.date)); // a check may have run in between
+      this.changed();
+    });
+  }
+
   /** Reads the places used in this browser, and those of the latest days on show. */
   loadPlaces() {
     this.readPlaces ??= this.personal.get("places").then((bytes) => {
@@ -250,7 +326,8 @@ export class Library {
   }
 
   private async saveNow(year: number, edits: DayEdit[], files: NewFile[], message: string, progress?: SaveProgress): Promise<Day[]> {
-    const saved = await this.provider.save(year, edits, files, message, progress);
+    const me = currentProfile()?.id, mine = edits.map((e) => signed(e, me));
+    const saved = await this.provider.save(year, mine, files, message, progress);
     for (const day of saved) {
       this.setDay(day.date, day.photos.length ? day : null);
       const y = yearOf(day.date), m = monthOf(day.date);
@@ -258,6 +335,12 @@ export class Library {
     }
     this.problem = null;
     this.changed();
+    void this.onNews(async () => {
+      if (!this.seen && !(await this.readSeen())) return;
+      const seen = { ...this.seen };
+      for (const e of mine) seen[e.mine.date] = withMine(seen[e.mine.date], e);
+      await this.keepSeen(seen);
+    }).then(() => this.checkNews());
     return saved;
   }
 
@@ -283,12 +366,12 @@ export class Library {
     this.changed();
   }
 
-  async refresh(year: number) {
+  async refresh(year: number, quiet = false) {
     try {
       if (await this.provider.refresh(year)) await Promise.all([this.reload(year), this.loadOurDays(new Date().getFullYear()), year === FIRST_YEAR && this.loadAvatars()]);
       if (this.problem?.kind === "network") this.dismissProblem();
     } catch (e) {
-      this.report(e);
+      if (!quiet) this.report(e);
     }
   }
   /** Reads again what was loaded for a year. The old version stays on screen until the new one is here. */
@@ -307,6 +390,7 @@ export class Library {
       months.forEach((id, i) => this.setMonth(id, newMonths[i]));
       days.forEach((date, i) => this.setDay(date, newDays[i]));
       this.changed();
+      void this.checkNews();
     } catch (e) {
       if (toAppError(e).kind !== "missing-repo") return this.report(e);
       this.missingYears.add(year);

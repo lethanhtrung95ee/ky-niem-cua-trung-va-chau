@@ -87,6 +87,7 @@ Mỗi lần đổi gì thì ghi thêm một dòng ở trên cùng. Bản đầy 
 
 **01/01/2027**
 
+- Nút chuông "Có gì mới": người kia thêm hình, viết nhật ký, đặt tiêu đề hay bình luận thì hiện số, danh sách để bấm vào xem, và chữ "Mới" trên ngày đó. Xem rồi thì tự hết.
 - Sửa lỗi mở hình của tháng có nhiều hình thì hình bị dời ra khỏi màn hình.
 - Đầu trang xếp như thiệp cưới: tên hai đứa ở giữa, dưới là số ngày từ ngày đầu, mỗi bên là hình của một người với giờ ở nơi người đó. Tháng và năm nằm một dòng trên lịch; hai đầu hàng tháng là năm trước và năm sau. Chọn lịch theo giờ nước nào ở ngay trên các thứ. Dưới hình chỉ còn tiêu đề và ngày của chính hình đó; câu của ngày dời sang cột phải. Các nút không còn hộp nền, nền trang giữ màu thật của hình.
 - Giao diện mới kiểu lịch treo tường: hình của tháng đứng riêng bên trái, tên tháng và câu của ngày nằm dưới hình, lịch không còn đè lên mặt người trong hình. Màu nền lấy từ chính tấm hình. Tháng chưa có hình thì nhìn lại tháng gần nhất có hình, thay cho cảnh vẽ. Chữ thường đổi sang Alegreya Sans.

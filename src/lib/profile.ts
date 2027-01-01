@@ -15,6 +15,14 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
+/** The same, outside of the screens. */
+export function currentProfile(): Person | undefined {
+  try {
+    return personOf(localStorage.getItem(KEY) ?? "");
+  } catch {
+    return undefined;
+  }
+}
 /** Who uses this browser. Chosen once, then remembered. */
 export const useProfile = () => useSyncExternalStore(subscribe, () => personOf(localStorage.getItem(KEY) ?? ""));
 export function chooseProfile(person: Person) {

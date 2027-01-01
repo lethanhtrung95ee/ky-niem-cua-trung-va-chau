@@ -48,9 +48,14 @@ export function mergeDay(base: Day | null, mine: Day, theirs: Day | null): Day {
   const photos = mergeById(base?.photos ?? [], mine.photos, other.photos, mergePhoto);
   const comments = mergeById(base?.comments ?? [], mine.comments, other.comments, (b, m, t) => pick(b ?? m, m, t, (x) => x));
   const note = pick(base?.note, mine.note, other.note, joinNotes); // never lose text: keep both
+  const title = pick(base?.title ?? "", mine.title, other.title, (m, t) => m || t);
+  const titleBy = title === mine.title ? mine.titleBy : other.titleBy;
+  const noteBy = note === mine.note ? mine.noteBy : note === other.note ? other.noteBy : undefined; // both wrote
   return {
     date: mine.date,
-    title: pick(base?.title ?? "", mine.title, other.title, (m, t) => m || t),
+    title,
+    ...(titleBy && { titleBy }),
+    ...(noteBy && { noteBy }),
     ...(note && { note }),
     photos: sortPhotos(photos),
     comments: comments.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
